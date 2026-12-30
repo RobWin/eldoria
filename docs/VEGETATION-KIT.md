@@ -84,7 +84,7 @@ Replaces old plants in place, in edit mode, without another module (paste it, or
 | opts | What | Restore |
 |---|---|---|
 | none, `sectors`, `templates`, `villages` | saved trees, tree templates `Baum_*`, village trees | no, only the record at each part |
-| `{ shrubs = true }` | berry, holly, hazel, starberry, lumen hazel, alpine willow (with snow), ash scrub (orc thorn bush), bramble, greenvale bush and berry bush in `VierReiche_Natur`, `VierReiche` and the showcase `Boden`; the silver sapling only in the showcase, elsewhere it belongs to the tree runs | yes |
+| `{ shrubs = true }` | berry, holly, hazel, starberry, lumen hazel, alpine willow (with snow), ash scrub and ember thorn (orc thorn bush), bramble, greenvale bush and berry bush in `VierReiche_Natur`, `VierReiche` and the showcase `Boden`; the silver sapling only in the showcase, elsewhere it belongs to the tree runs | yes |
 | `{ showcase = true }` | the forest `VR_Showcase.village_silberwurzel.Wald`: one slim silverleaf per `Stamm` | yes, surplus `Krone` parts wait in `ServerStorage.VR_ToyCrownBackup` |
 | `{ floor = true }` | floor templates in `ReplicatedStorage.EldoriaForestScatter` | yes |
 
@@ -92,4 +92,4 @@ Replaces old plants in place, in edit mode, without another module (paste it, or
 - The visible trunk of a showcase tree is about 9 studs wide at a height of 110, the invisible `Stamm` stays about 5 wide, so a player can walk about 2 studs into the visible trunk. The trunk is compared with the boxes of all built parts and with the painted paths; it shrinks down to 0.6, otherwise the old tree stays and is listed.
 - Run `M.restore({ showcase = true })` before `vr_showcase.clear()`. Crowns in the store that belong to an earlier forest are never mixed into a new one (`crownsLeft`).
 - `ServerStorage.VR_ToyMeshBackup` and `VR_ToyTreeBackup` hold what `restore` needs; do not delete them.
-- Tested with Lune fakes only (`tests/studio-tools/toytrees.test.luau`, `toyplants.test.luau`). Counts in the real place, look, frame rate and restore in Studio are unverified.
+- Tested with Lune fakes only (`tests/studio-tools/toytrees.test.luau`, `toyplants.test.luau`). Run on the unpublished Vier Reiche draft (version 219, 2026-12-30): 18 floor templates, 703 showcase trees and about 17,000 shrubs swapped; 2 shrubs stay old (no room) and 108 `Bone Thorn Spikes` have no rule. Checked with a few screenshots only: not playtested; frame rate and restore in Studio are unverified.
