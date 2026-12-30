@@ -379,16 +379,15 @@ Rules.SPECIES = {
 	frostLog = species(105442902145925, "env-veg-war-fallen-log-dwarf", 18.37, 2.23, 12.2, 311, "log", 0.12),
 	ashFern = species(139338249539331, "env-veg-ash-fern", 5.88, 1.14, 5.91, 464, "stand", 0.06),
 	ashScrub = toy(
-		75586948956763,
-		"env-toy-bush-a",
-		5.469,
-		3.447,
-		5.527,
-		276,
+		105049002691466,
+		"env-toy-orc-thorn-bush-a",
+		6.466,
+		3.647,
+		6.908,
+		189,
 		"stand",
 		0.05,
-		2.18,
-		{ 150, 130, 140 }
+		1.74
 	),
 	emberThorn = toy(
 		105049002691466,

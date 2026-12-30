@@ -86,7 +86,14 @@ for _, row in
 		{ "Alpine Willow Shrub B | MOD mesh", "dwarf-alpine-willow-b" },
 		{ "Alpine Willow Shrub A (snow) | MOD mesh", "dwarf-alpine-willow-a-snow" },
 		{ "env-veg-alpine-willow-b-snow", "dwarf-alpine-willow-b-snow" },
-		{ "Ash Scrub B | MOD mesh", "bush-a" },
+		{ "Ash Scrub B | MOD mesh", "orc-thorn-bush-a" },
+		{ "Ash Scrub A | MOD mesh", "orc-thorn-bush-a" },
+		{ "Greenvale Berry Bush | MOD mesh", "berry-bush-a" },
+		{ "env-greenvale-bush", "berry-bush-a" },
+		{ "Bramble A | MOD mesh", "bramble-a" },
+		{ "Bramble B | MOD mesh", "bramble-b" },
+		{ "Bramble C | MOD mesh", "bramble-a" },
+		{ "env-veg-bramble-c", "bramble-a" },
 		{ "Ember Thorn C | MOD mesh", "orc-thorn-bush-a" },
 		{ "env-veg-sapling-silver", "elf-silver-sapling-a" },
 	} :: { any }
@@ -97,8 +104,12 @@ end
 for name, want in
 	{
 		["Lumen Hazel | MOD mesh | glow1"] = "extra",
-		["Bramble A | MOD mesh"] = "unmapped",
-		["env-greenvale-bush"] = "unmapped",
+		["Bramble A | MOD mesh"] = "shrub",
+		["Bramble D | MOD mesh"] = "unmapped",
+		["Bramble C | MOD mesh"] = "shrub",
+		["env-greenvale-bush"] = "shrub",
+		["Greenvale Berry Bush | MOD mesh"] = "shrub",
+		["Ash Scrub A | MOD mesh"] = "shrub",
 		["Moon Willow | MOD mesh"] = "none",
 		["Thorn Tree | MOD mesh"] = "none",
 		["Hedge wall"] = "none",
@@ -111,7 +122,7 @@ do
 end
 local _, tint = tool.shrubAssetFor("Ash Scrub A | MOD mesh")
 local _, plainTint = tool.shrubAssetFor("Holly A | MOD mesh")
-check("only the ash scrub has a colour", tint ~= nil and tint ~= WHITE and plainTint == nil)
+check("no shrub has a colour (ash scrub is white, no tint)", tint == nil and plainTint == nil)
 
 local ids = {}
 local catalog = fs.readFile("assets/catalog/roblox-vegetation-asset-ids.md")
@@ -161,7 +172,7 @@ for id, spec in rules.SPECIES do
 			and near(color.R, r / 255)
 			and near(color.G, g / 255)
 			and near(color.B, b / 255)
-			and (id == "ashScrub") == (color ~= WHITE)
+			and color == WHITE
 	)
 end
 
@@ -247,7 +258,7 @@ local scrub = shrub("Ash Scrub A | MOD mesh", 100, sector)
 scrub.CanCollide = true
 local tilted = shrub("Hazel A | MOD mesh", 200, sector, CFrame.Angles(math.rad(20), 0, 0))
 shrub("Silverleaf Sapling | MOD mesh", 300, sector)
-shrub("Bramble A | MOD mesh", 400, sector)
+shrub("Bramble D | MOD mesh", 400, sector)
 -- A thorn bush of 8 studs height is 15.2 wide, the old one 10: contained at 0.66. The wall stands 6 beside the middle.
 local beside = shrub("Ember Thorn A | MOD mesh", 500, village, CFrame.new())
 local wall = make("Part", "Wall", village)
@@ -267,20 +278,24 @@ end)
 
 local before = snapshot(workspace)
 local dry = tool.dryRun(SHRUBS)
-check("shrub dry run", dry.ok and dry.shrubs == 7 and dry.mapped == 6, dry.error or dry.mapped)
+check(
+	"shrub dry run",
+	dry.ok and dry.shrubs == 8 and dry.mapped == 7,
+	dry.error or (dry.shrubs .. "," .. dry.mapped)
+)
 check("shrub dry run writes nothing", snapshot(workspace) == before and #storage:GetChildren() == 0)
 check(
 	"shrub counts",
 	dry.counts["Holly A | MOD mesh"]["env-toy-holly-a"] == 1
 		and dry.counts["env-veg-holly-a"]["env-toy-holly-a"] == 1
-		and dry.places["VR_Showcase.village_silberwurzel"] == 2
+		and dry.places["VR_Showcase.village_silberwurzel"] == 3
 		and dry.places["VierReiche_Natur.humans"] == 3
 )
 check(
 	"shrubs that are left out are named",
-	dry.unmapped == 2
-		and dry.unmappedNames["Bramble A | MOD mesh"] == 1
-		and dry.unmappedNames["env-greenvale-bush"] == 1
+	dry.unmapped == 1
+		and dry.unmappedNames["Bramble D | MOD mesh"] == 1
+		and dry.unmappedNames["env-greenvale-bush"] == nil
 		and dry.treePass == 1
 		and dry.onlyCounted.Dunkelwald_Pflanzen["Holly B | MOD mesh"] == 1
 		and dry.onlyCounted.Ambiente_VierReiche["env-veg-berry-bush-b"] == 1
@@ -299,7 +314,7 @@ check(
 )
 
 local result = tool.apply(SHRUBS)
-check("shrub apply", result.ok and result.changed == 6 and result.remaining == 1, result.error)
+check("shrub apply", result.ok and result.changed == 7 and result.remaining == 1, result.error)
 local TOY_HOLLY = "rbxassetid://9" .. string.format("%d", tool.PLANTS["env-toy-holly-a"][1])
 check(
 	"old height, foot and yaw",
@@ -315,7 +330,11 @@ check(
 		and not holly.CanCollide
 		and scrub.CanCollide
 		and holly.Color == WHITE
-		and near(scrub.Color.R, 150 / 255)
+		and scrub.Color == WHITE
+		and scrub.MeshId == "rbxassetid://9" .. string.format(
+			"%d",
+			tool.PLANTS["env-toy-orc-thorn-bush-a"][1]
+		)
 		and #holly:GetChildren() == 0
 )
 check("a leaning shrub leans on", tilted.CFrame.UpVector:Dot(Vector3.new(0, 1, 0)) < 0.95)
@@ -329,7 +348,7 @@ local state = snapshot(workspace)
 local again = tool.apply(SHRUBS)
 check(
 	"a second shrub run changes nothing",
-	again.ok and again.changed == 0 and again.marked == 6 and snapshot(workspace) == state
+	again.ok and again.changed == 0 and again.marked == 7 and snapshot(workspace) == state
 )
 
 local samples = storage:FindFirstChild("VR_ToyMeshBackup")
@@ -341,7 +360,7 @@ samples.Parent = nil
 local refused = tool.restore(SHRUBS)
 check("no restore without the samples", not refused.ok and snapshot(workspace) == state, refused.error)
 samples.Parent = storage
-check("restore can be interrupted", interrupted("restore", SHRUBS) == 5)
+check("restore can be interrupted", interrupted("restore", SHRUBS) == 6)
 check("shrub restore gives the old place back", snapshot(workspace) == before)
 if tinted then
 	local copy: any = holly:FindFirstChildOfClass("SurfaceAppearance")
@@ -351,7 +370,7 @@ if tinted then
 	)
 end
 check("nothing left to restore", tool.restore(SHRUBS).restored == 0)
-check("apply can be interrupted", interrupted("apply", SHRUBS) == 5 and snapshot(workspace) == state)
+check("apply can be interrupted", interrupted("apply", SHRUBS) == 6 and snapshot(workspace) == state)
 tool.restore(SHRUBS)
 
 -- ------------------------------------------------------------------------------------------ the forest
@@ -529,7 +548,7 @@ check(
 		and near(fern.CFrame.Position.Y, fern.Size.Y / 2)
 		and fern.Color == WHITE
 		and #fern:GetChildren() == 0
-		and near(ash.Color.G, 130 / 255)
+		and ash.Color == WHITE
 )
 check(
 	"the others stay",

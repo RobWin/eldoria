@@ -178,7 +178,7 @@ add("toy species: uniform scale, white unless they name a colour", function(s)
 			end
 			expect(spec.triangles == modules, name .. " triangles")
 			local white = r == 255 and g == 255 and b == 255
-			expect(white == (name ~= "ashScrub"), name .. " colour")
+			expect(white, name .. " colour defaults to white")
 		else
 			table.insert(old, name)
 			expect(r == nil and spec.scale == nil and spec.color == nil, name .. " keeps its look")

@@ -56,7 +56,7 @@
 
 	SHRUBS    MeshParts below VierReiche_Natur, below VierReiche and in VR_Showcase.village_silberwurzel.Boden, by name:
 	          "Holly A | MOD mesh" or the item id "env-veg-holly-a". Old height, foot and yaw stay, collision and query flags
-	          are not touched, colour white (ash scrub: grey). One that would grow into a part the old one did not touch gets
+	          are not touched, colour white. One that would grow into a part the old one did not touch gets
 	          as narrow as the old one (scaled); below 0.6 the old one stays (blocked). treePass = silver saplings of nature
 	          and villages, the tree runs swap them. Dunkelwald_Pflanzen and Ambiente_VierReiche are only counted.
 	RESULT    { shrubs, marked, mapped, counts, places, unmapped, unmappedNames, extraParts, onlyCounted, treePass, blocked,
@@ -136,6 +136,8 @@ local NOMINAL = {
 local PLANTS = {
 	["env-toy-berry-bush-a"] = { 80123631796007, 3.664, 5.852 },
 	["env-toy-berry-bush-b"] = { 103906662077666, 3.663, 5.697 },
+	["env-toy-bramble-a"] = { 139479816855171, 3.694, 9.783 },
+	["env-toy-bramble-b"] = { 79221904586351, 3.52, 10.024 },
 	["env-toy-holly-a"] = { 71258404560303, 7.067, 7.782 },
 	["env-toy-holly-b"] = { 115352364684263, 5.417, 6.873 },
 	["env-toy-hazel-a"] = { 133026740159167, 8.404, 9.34 },
@@ -163,7 +165,6 @@ local PLANTS = {
 }
 local SILVERLEAF, SAPLING = "env-toy-elf-silverleaf-tree-b", "env-toy-elf-silver-sapling-a"
 local WHITE = Color3.new(1, 1, 1)
-local SCRUB_TINT = Color3.fromRGB(150, 130, 140) -- grey over the green blocks of the bush
 -- Floor template -> asset, scale, colour; the same as ForestScatterRules.SPECIES (tested).
 local FLOOR = {
 	litter = { "env-toy-leaf-litter-a", 1.03 },
@@ -182,7 +183,7 @@ local FLOOR = {
 	alpineWillow = { "env-toy-dwarf-alpine-willow-b", 0.74 },
 	pineLitter = { "env-toy-dwarf-pine-litter-a", 1.08 },
 	lichen = { "env-toy-dwarf-lichen-patch-a", 0.87 },
-	ashScrub = { "env-toy-bush-a", 2.18, SCRUB_TINT },
+	ashScrub = { "env-toy-orc-thorn-bush-a", 1.74 },
 	emberThorn = { "env-toy-orc-thorn-bush-a", 1.14 },
 }
 -- Plain name of a shrub (M.shrubName) -> asset, colour. A snowy one gets asset .. "-snow" where that exists.
@@ -190,6 +191,11 @@ local SHRUBS = {
 	["berry bush a"] = { "env-toy-berry-bush-a" },
 	["berry bush b"] = { "env-toy-berry-bush-b" },
 	["berry bush c"] = { "env-toy-berry-bush-a" },
+	["greenvale berry bush"] = { "env-toy-berry-bush-a" },
+	["env greenvale bush"] = { "env-toy-berry-bush-a" },
+	["bramble a"] = { "env-toy-bramble-a" },
+	["bramble b"] = { "env-toy-bramble-b" },
+	["bramble c"] = { "env-toy-bramble-a" },
 	["holly a"] = { "env-toy-holly-a" },
 	["holly b"] = { "env-toy-holly-b" },
 	["holly c"] = { "env-toy-holly-b" },
@@ -201,8 +207,8 @@ local SHRUBS = {
 	["lumen hazel"] = { "env-toy-elf-lumen-hazel-a" },
 	["alpine willow a"] = { "env-toy-dwarf-alpine-willow-a" },
 	["alpine willow b"] = { "env-toy-dwarf-alpine-willow-b" },
-	["ash scrub a"] = { "env-toy-bush-a", SCRUB_TINT },
-	["ash scrub b"] = { "env-toy-bush-a", SCRUB_TINT },
+	["ash scrub a"] = { "env-toy-orc-thorn-bush-a" },
+	["ash scrub b"] = { "env-toy-orc-thorn-bush-a" },
 	["ember thorn a"] = { "env-toy-orc-thorn-bush-a" },
 	["ember thorn b"] = { "env-toy-orc-thorn-bush-a" },
 	["ember thorn c"] = { "env-toy-orc-thorn-bush-a" },

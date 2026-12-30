@@ -71,7 +71,7 @@ Support audit: 0 floating parts. Status: uploaded (private, owner account, 2026-
 
 `src/client/EldoriaForestScatter.client.luau` shows three layers around the camera only: the floor (litter, ferns, shrubs, fallen trunks, elf bluebell carpet, range 150 studs) trees between the saved ones (range 420 studs, own cap) and, in the elf realm only, giant trees of 80 to 130 studs (range 700 studs, own cap). Every layer has a plant cap and a triangle cap (full meshes); a low frame rate lowers both. Trunks collide on the client only and take no raycasts; the server and enemies do not know them, so no client tree stands within spawn radius + leash + 8 of a camp; guard camps with SpawnPoint parts count per point with their own `LeashRange`, and guards on a deck above their leash count not at all. Elf villages keep only their middle open and get a closed wood around them; the elf city and the tree houses get the wood inside as well, except where something is built at any height.
 
-The floor uses the toy uploads (`env-toy-*`, one uniform scale per species, about the footprint of the plant they replaced; the bluebell is smaller, or it would be twice as tall). `scale` and the optional `color` are in `ForestScatterRules.SPECIES`; `ForestScatterRules.colorOf` gives white for every toy species without a `color` (only `ashScrub` has one, a grey), and the bake paints the template with it. No approved toy upload exists for `root`, `charredRoot`, `mushroom`, `stoneCap`, `ashFern`, `cinderLitter` and the four logs, they keep the old assets.
+The floor uses the toy uploads (`env-toy-*`, one uniform scale per species, about the footprint of the plant they replaced; the bluebell is smaller, or it would be twice as tall). `scale` and the optional `color` are in `ForestScatterRules.SPECIES`; `ForestScatterRules.colorOf` gives white for every toy species without a `color` (none does now; the ash scrub is the white orc thorn bush at scale 1.74), and the bake paints the template with it. No approved toy upload exists for `root`, `charredRoot`, `mushroom`, `stoneCap`, `ashFern`, `cinderLitter` and the four logs, they keep the old assets.
 
 Every forest area has one tree family: broadleaf or conifer by low-frequency noise for the humans, broadleaf for the elves, conifer for the dwarves, burnt trees for the orcs. Crowns without a texture get one narrow green (`leafColor`). `F.unify()` of the bake tool applies the same rule to the saved trees in place, `F.restore()` takes it back.
 
@@ -84,7 +84,7 @@ Replaces old plants in place, in edit mode, without another module (paste it, or
 | opts | What | Restore |
 |---|---|---|
 | none, `sectors`, `templates`, `villages` | saved trees, tree templates `Baum_*`, village trees | no, only the record at each part |
-| `{ shrubs = true }` | berry, holly, hazel, starberry, lumen hazel, alpine willow (with snow), ash scrub, ember thorn in `VierReiche_Natur`, `VierReiche` and the showcase `Boden`; the silver sapling only in the showcase, elsewhere it belongs to the tree runs | yes |
+| `{ shrubs = true }` | berry, holly, hazel, starberry, lumen hazel, alpine willow (with snow), ash scrub (orc thorn bush), bramble, greenvale bush and berry bush in `VierReiche_Natur`, `VierReiche` and the showcase `Boden`; the silver sapling only in the showcase, elsewhere it belongs to the tree runs | yes |
 | `{ showcase = true }` | the forest `VR_Showcase.village_silberwurzel.Wald`: one slim silverleaf per `Stamm` | yes, surplus `Krone` parts wait in `ServerStorage.VR_ToyCrownBackup` |
 | `{ floor = true }` | floor templates in `ReplicatedStorage.EldoriaForestScatter` | yes |
 
@@ -92,4 +92,4 @@ Replaces old plants in place, in edit mode, without another module (paste it, or
 - The visible trunk of a showcase tree is about 9 studs wide at a height of 110, the invisible `Stamm` stays about 5 wide, so a player can walk about 2 studs into the visible trunk. The trunk is compared with the boxes of all built parts and with the painted paths; it shrinks down to 0.6, otherwise the old tree stays and is listed.
 - Run `M.restore({ showcase = true })` before `vr_showcase.clear()`. Crowns in the store that belong to an earlier forest are never mixed into a new one (`crownsLeft`).
 - `ServerStorage.VR_ToyMeshBackup` and `VR_ToyTreeBackup` hold what `restore` needs; do not delete them.
-- Tested with Lune fakes only (`tests/studio-tools/toytrees.test.luau`, `toyplants.test.luau`). Counts in the real place, look, tint, frame rate and restore in Studio are unverified.
+- Tested with Lune fakes only (`tests/studio-tools/toytrees.test.luau`, `toyplants.test.luau`). Counts in the real place, look, frame rate and restore in Studio are unverified.
