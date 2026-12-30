@@ -65,25 +65,29 @@ A fall costs a part of MaxHealth. Its height is the last ground the character st
 
 ## Steep ground and falling water
 
-Mountains, cliffs and walls steer the route, so nobody walks, hops or swims up them ([#589](https://github.com/RobWin/eldoria/issues/589)). The numbers are in `ClimbRules`; `EldoriaClimbGuard.client` applies them to the player's own character. Tested in Lune only, not verified in Studio.
+Mountains, cliffs and walls steer the route, so nobody walks, hops or swims up them ([#589](https://github.com/RobWin/eldoria/issues/589)). The numbers are in `ClimbRules`; `EldoriaClimbGuard.client` applies them to the player's own character. A Studio test on 2026-12-30 (copy of the elf glade look-dev place) confirmed the 50 degree limit on smooth ramps and the pull of falling terrain water, but a character still hopped 16 to 38 studs up all 18 steep rock and terrain faces. With the rules below the fourth test still got above 20 studs on 5 of 18 faces, all over ledges on which a character can stand; faces without such a ledge ended at 7 to 14 studs. One jump along a wall gives at most 9.5 studs instead of 28 (sixth test); a jump in the open is unchanged.
 
 - Ground steeper than 50 degrees (`MAX_SLOPE`) does not carry a character: it slides down. Intended ways reach at most 44.3 degrees; new stairs, ramps and paths must stay below 50.
-- With only such ground under the feet there is no jump. One flat spot under the feet is enough to jump. Jumping out of the water, off a ladder and out of a seat always works.
+- With only such ground under the feet there is no jump. Broad ground (at least about 1.4 studs of ledge, at most 45 degrees) is a new start for jumps once the character has stood there for 0.1 seconds. Without a new start a jump works only up to 3 studs (`MAX_GAIN`) above the last one from a narrow flat spot, and up to 1 stud (`WALL_GAIN`) from a contact beside the body, so nobody hops from ledge to ledge up a wall. Jumping out of the water, off a ladder and out of a seat always works.
+- A jump along a wall is cut to about the height of one in the open (7.3 studs): the guard ends the push of the engine after 0.05 seconds (`TAKEOFF_SECONDS`). A few studs more remain possible.
+- On ground between 45 and 50 degrees a character walks, but higher than 3 studs above the last start it cannot jump.
 - Climbing works only at a `TrussPart`. Stacks of thin parts that look like a ladder to the engine cannot be climbed; a new ladder needs a `TrussPart`.
 - Terrain water that drops by 4 studs or more to a neighbouring terrain cell, or by 8 studs into open air, is falling water. It carries a swimmer down with 14 studs per second (`CARRY_SPEED`). Lakes, calm rivers and the pool below a fall are not affected.
 - Known limits:
   - The client owns the physics of its character, so a cheating client can switch this off.
-  - Small flat spots on a rough cliff still allow a jump each.
+  - Ledges wide enough to stand on still allow a jump each.
+  - From the top of a fence or post higher than 3 studs nobody jumps further up.
   - A raised pool with a rim of parts 8 studs or more above the ground around it counts as falling water at its edge.
 
 ## Air and swimming
 
-Nobody stays in the water forever ([#590](https://github.com/RobWin/eldoria/issues/590), owner decision 2026-12-29). The numbers are start values in `BreathRules`, not tuned in play. Tested in Lune only, not verified in Studio.
+Nobody stays in the water forever ([#590](https://github.com/RobWin/eldoria/issues/590), owner decision 2026-12-29). The numbers are start values in `BreathRules`, not tuned in play. Air, damage, refill and Energy cost were measured in Studio on 2026-12-30 and match; a tired swimmer, also with the sprint key held, got out of the moon pool of the elf glade with full health in 8 of 8 tries.
 
 - Air empties in 15 seconds while the head is under water and refills in 4 seconds above it. The air bar shows only while the air is not full.
 - Without air a character loses 10 % of MaxHealth every second. Armour does not help. Drowning is a normal death with the normal loss of the run.
 - Swimming without ground under the feet costs 2 Energy per second, so a rested character swims about 50 seconds. Energy does not come back meanwhile. Sprinting in water costs extra as on land.
-- Without Energy a swimmer sinks with 4 studs per second and loses air, until 15 Energy are back or the character is out of the water. Near the bed it no longer sinks and can walk ashore.
+- Who sank cannot sprint in the water until 40 Energy are back (`RESTED`), also with the key held.
+- Without Energy a swimmer sinks with 4 studs per second and loses air, until 15 Energy are back or the character is out of the water. Near the bed (feet up to 3 studs above it, 5 while it sinks) it pays nothing and gets Energy back, so it can swim up again or walk ashore; its air keeps running out while the head is under water.
 - Standing in shallow water costs nothing. A new character starts with full air.
 - On in the realms and the sandbox, off in the hub (`PlaceConfig` `drowning`), like fall damage.
 - Known limits: only terrain water counts. A cheating client can refuse to sink, but the server still takes its air.

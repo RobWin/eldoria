@@ -29,6 +29,8 @@ local MARK = "EldoriaSolid" -- on a changed part: "part", on a created one: "tru
 local OLD_QUERY, OLD_FIDELITY = "EldoriaSolidQuery", "EldoriaSolidFidelity"
 local LARGE = 24 -- studs; a hull around something larger closes too much
 local LOW = 1.2 -- studs; lower than this is a step, not an obstacle
+local LOW_ROCK = 0.8 -- a low rock is no obstacle either, but nobody should wade through it
+local MIN_ROCK = 1.5 -- studs; rocks and trees are searched from this size, everything else from minSize
 local MAX_NOTES = 200
 local YIELD_EVERY = 200
 -- Trunk like vegetation.luau: share of the crown width and of the tree height.
@@ -82,6 +84,40 @@ local SOFT = set({
 	"portcullis",
 	"marker",
 	"bird",
+})
+-- Plants that are soft unless the name is that of a tree (env-elfland-tree-blossom-a has a trunk).
+local PLANT = set({
+	"petal",
+	"blossom",
+	"clover",
+	"daisy",
+	"buttercup",
+	"foxglove",
+	"hazel",
+	"cattail",
+	"flower",
+	"wildflower",
+	"wildmix",
+	"heather",
+	"lavender",
+	"lily",
+	"poppy",
+	"bluebell",
+	"sunflower",
+	"starflower",
+	"moonbell",
+	"gentian",
+	"edelweiss",
+	"bramble",
+	"holly",
+	"tuft",
+	"weed",
+	"plant",
+	"crop",
+	"lichen",
+	"scrub",
+	"creeper",
+	"starvine",
 })
 local TREE = set({
 	"tree",
@@ -148,7 +184,7 @@ end
 
 local function anyIn(words, wanted)
 	for word in words do
-		if wanted[word] then
+		if wanted[word] or wanted[string.match(word, "^(.+)s$") or ""] then
 			return true
 		end
 	end
@@ -159,7 +195,13 @@ end
 -- f = { partName, modelName, width, height, depth } (world box) -> "soft" | "tree" | "structure" | "rock" | "prop"
 function M.classify(f)
 	local part, model = wordsOf(f.partName), wordsOf(f.modelName)
-	if anyIn(part, SOFT) or anyIn(model, SOFT) or f.height < LOW then
+	local rock = anyIn(part, ROCK) or anyIn(model, ROCK)
+	local tree = anyIn(part, TREE) or anyIn(model, TREE)
+	if anyIn(part, SOFT) or anyIn(model, SOFT) or f.height < (if rock then LOW_ROCK else LOW) then
+		return "soft"
+	elseif part.tree and part.crown or model.tree and model.crown then
+		return "soft" -- the crown of a tree that is built from modules
+	elseif not tree and (anyIn(part, PLANT) or anyIn(model, PLANT)) then
 		return "soft"
 	end
 	-- Before the trees: a tree house or a stair around a trunk is a building.
@@ -167,9 +209,9 @@ function M.classify(f)
 		return "structure"
 	elseif anyIn(part, WOOD) or anyIn(model, WOOD) then
 		return "prop"
-	elseif anyIn(part, TREE) or anyIn(model, TREE) then
+	elseif tree then
 		return "tree"
-	elseif anyIn(part, ROCK) or anyIn(model, ROCK) then
+	elseif rock then
 		return "rock"
 	elseif math.max(f.width, f.height, f.depth) > LARGE then
 		return "structure"
@@ -236,6 +278,25 @@ local function modelOf(part, world)
 	return if model ~= nil and model ~= world then model else nil
 end
 
+-- The model is this one tree, not a scene or a forest that has the tree as a loose part.
+local function isTreeModel(model)
+	return model ~= nil and anyIn(wordsOf(model.Name), TREE)
+end
+
+-- Where a tree has its trunk: a thin column in the middle of the lower half. The core box of check.luau is so wide that
+-- it finds the trunk of the neighbour in a dense forest.
+local function trunkBox(x0, y0, z0, x1, y1, z1)
+	local across = math.max(2, 0.2 * math.min(x1 - x0, z1 - z0))
+	return {
+		cx = (x0 + x1) / 2,
+		cy = y0 + (y1 - y0) / 4,
+		cz = (z0 + z1) / 2,
+		sx = across,
+		sy = (y1 - y0) / 2,
+		sz = across,
+	}
+end
+
 local function hasSolid(model)
 	for _, inst in model:GetDescendants() do
 		if inst:IsA("BasePart") and inst.CanCollide then
@@ -299,13 +360,18 @@ function M.apply(plan, services)
 		local model = modelOf(part, services.Workspace)
 		local modelName = if model then model.Name else ""
 		local size = part.Size
+		local words, modelWords = wordsOf(part.Name), wordsOf(modelName)
+		local natural = anyIn(words, ROCK)
+			or anyIn(words, TREE)
+			or anyIn(modelWords, ROCK)
+			or anyIn(modelWords, TREE)
 		local verdict = check.collisionCandidate({
 			transparency = part.Transparency,
 			canCollide = part.CanCollide,
 			sizeX = size.X,
 			sizeY = size.Y,
 			sizeZ = size.Z,
-			minSize = plan.minSize,
+			minSize = if natural then math.min(MIN_ROCK, plan.minSize) else plan.minSize,
 			partName = part.Name,
 			modelName = modelName,
 		})
@@ -316,11 +382,6 @@ function M.apply(plan, services)
 			return
 		end
 		local x0, y0, z0, x1, y1, z1 = boundsOf(part)
-		for _, hit in partsInBox(check.coreBox(x0, y0, z0, x1, y1, z1), { part, services.Terrain }) do
-			if hit.CanCollide then
-				return
-			end
-		end
 		local kind = M.classify({
 			partName = part.Name,
 			modelName = modelName,
@@ -331,6 +392,14 @@ function M.apply(plan, services)
 		if kind == "soft" then
 			count.soft += 1
 			return
+		end
+		local core = if kind == "tree"
+			then trunkBox(x0, y0, z0, x1, y1, z1)
+			else check.coreBox(x0, y0, z0, x1, y1, z1)
+		for _, hit in partsInBox(core, { part, services.Terrain }) do
+			if hit.CanCollide then
+				return
+			end
 		end
 		table.insert(found, {
 			part = part,
@@ -344,7 +413,7 @@ function M.apply(plan, services)
 	local notes, changed, trees = {}, 0, {}
 	for _, item in found do
 		local part, model, kind = item.part, item.model, item.kind
-		if kind == "tree" and model ~= nil then
+		if kind == "tree" and isTreeModel(model) then
 			-- One trunk per tree; a tree that already has something solid keeps it.
 			if trees[model] == nil then
 				trees[model] = not hasSolid(model)

@@ -790,17 +790,24 @@ function Movement.start(_options: { [string]: any }?)
 			local free = fightsForFree() -- neither block nor roll holds the regeneration back
 			local mayRegen = free
 				or (not blocking and (dodgeRules == nil or dodgeRules.mayRegen(state.dodge, os.clock())))
+			-- Eldoria change (issue #590): no sprint for a swimmer who ran out of Energy (attribute set by EldoriaBreath); a
+			-- held key would use up what comes back over the bed.
+			local tired = player.Character ~= nil and player.Character:GetAttribute("EldoriaTired") == true
+			if tired then
+				sprintAllowed = false
+			end
 			local shouldSprint = state.sprintRequested and sprintAllowed and moving and energy > 0
 
 			if shouldSprint then
 				SurvivalStats.adjust(player, "Energy", -c.Energy.SprintDrainPerSecond * step)
 				state.lastEnergyUseTime = os.clock()
 			elseif
-				not swimming
+				-- Eldoria change (issue #590): with the bed under the feet (attribute set by EldoriaBreath) a swimmer recovers.
+				(not swimming or (player.Character and player.Character:GetAttribute("EldoriaWaterFooting") == true))
 				and mayRegen
 				-- Eldoria change: walking regenerates slowly, but not while sprint or block is requested
 				-- (a guard-broken held shield therefore does not recover while walking either). Prototype: block never counts.
-				and (not moving or (not state.sprintRequested and (free or not state.blockRequested)))
+				and (not moving or ((tired or not state.sprintRequested) and (free or not state.blockRequested)))
 				and not regenBlocked(player)
 				and os.clock() - state.lastEnergyUseTime >= c.Energy.RegenDelaySeconds
 			then
