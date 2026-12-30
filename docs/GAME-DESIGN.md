@@ -65,7 +65,7 @@ A fall costs a part of MaxHealth. Its height is the last ground the character st
 
 ## Steep ground and falling water
 
-Mountains, cliffs and walls steer the route, so nobody walks, hops or swims up them ([#589](https://github.com/RobWin/eldoria/issues/589)). The numbers are in `ClimbRules`; `EldoriaClimbGuard.client` applies them to the player's own character. A Studio test on 2026-12-30 (copy of the elf glade look-dev place) confirmed the 50 degree limit on smooth ramps and the pull of falling terrain water, but a character still hopped 16 to 38 studs up all 18 steep rock and terrain faces. With the rules below the fourth test still got above 20 studs on 5 of 18 faces, all over ledges on which a character can stand; faces without such a ledge ended at 7 to 14 studs. One jump along a wall gave 7.5 to 8.0 studs in the fifth test instead of up to 28.
+Mountains, cliffs and walls steer the route, so nobody walks, hops or swims up them ([#589](https://github.com/RobWin/eldoria/issues/589)). The numbers are in `ClimbRules`; `EldoriaClimbGuard.client` applies them to the player's own character. A Studio test on 2026-12-30 (copy of the elf glade look-dev place) confirmed the 50 degree limit on smooth ramps and the pull of falling terrain water, but a character still hopped 16 to 38 studs up all 18 steep rock and terrain faces. With the rules below the fourth test still got above 20 studs on 5 of 18 faces, all over ledges on which a character can stand; faces without such a ledge ended at 7 to 14 studs. One jump along a wall gives at most 9.5 studs instead of 28 (sixth test); a jump in the open is unchanged.
 
 - Ground steeper than 50 degrees (`MAX_SLOPE`) does not carry a character: it slides down. Intended ways reach at most 44.3 degrees; new stairs, ramps and paths must stay below 50.
 - With only such ground under the feet there is no jump. Broad ground (at least about 1.4 studs of ledge, at most 45 degrees) is a new start for jumps once the character has stood there for 0.1 seconds. Without a new start a jump works only up to 3 studs (`MAX_GAIN`) above the last one from a narrow flat spot, and up to 1 stud (`WALL_GAIN`) from a contact beside the body, so nobody hops from ledge to ledge up a wall. Jumping out of the water, off a ladder and out of a seat always works.
@@ -81,7 +81,7 @@ Mountains, cliffs and walls steer the route, so nobody walks, hops or swims up t
 
 ## Air and swimming
 
-Nobody stays in the water forever ([#590](https://github.com/RobWin/eldoria/issues/590), owner decision 2026-12-29). The numbers are start values in `BreathRules`, not tuned in play. Air, damage, refill and Energy cost were measured in Studio on 2026-12-30 and match; the rest on the bed below is newer and tested in Lune only.
+Nobody stays in the water forever ([#590](https://github.com/RobWin/eldoria/issues/590), owner decision 2026-12-29). The numbers are start values in `BreathRules`, not tuned in play. Air, damage, refill and Energy cost were measured in Studio on 2026-12-30 and match; a tired swimmer, also with the sprint key held, got out of the moon pool of the elf glade with full health in 8 of 8 tries.
 
 - Air empties in 15 seconds while the head is under water and refills in 4 seconds above it. The air bar shows only while the air is not full.
 - Without air a character loses 10 % of MaxHealth every second. Armour does not help. Drowning is a normal death with the normal loss of the run.

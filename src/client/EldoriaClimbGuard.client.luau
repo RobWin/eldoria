@@ -9,7 +9,7 @@
 	          BreathRules) until the bed is close, where it rests until it can swim again
 
 	This client simulates its own character, so the rules act here and a cheating client can switch them off.
-	Studio test 2026-12-30 (docs/GAME-DESIGN.md): the ledge rule and the rest on the bed are newer and UNVERIFIED there.
+	Studio test 2026-12-30 (docs/GAME-DESIGN.md): six runs in the elf glade; phones, controllers and several players are UNVERIFIED.
 ]]
 
 local Players = game:GetService("Players")

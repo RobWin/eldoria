@@ -6,7 +6,7 @@
 
 	PlaceConfig drowning has the places: off in the hub, like fall damage. Water comes from the voxels (WaterProbe) and
 	ground from a ray, not from the Humanoid state of a client-owned character. Damage goes to Humanoid:TakeDamage, so
-	armour does not help and drowning is a normal death. Studio test 2026-12-30; the footing is newer and UNVERIFIED there.
+	armour does not help and drowning is a normal death. Studio test 2026-12-30; several players are UNVERIFIED.
 ]]
 
 local Players = game:GetService("Players")
