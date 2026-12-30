@@ -87,6 +87,15 @@ def hinge(g, joint, radius, side, corner=.17):
     return g
 
 
+def joint_ball(g, joint, radius, side):
+    """Like hinge, but round in every direction: the walk and idle clips also twist the shin by about 40 degrees. Towards the limb the limit widens again."""
+    c = A([(g.v[:, 0].min() + g.v[:, 0].max()) / 2, 0.0, joint])
+    d = g.v - c
+    n = np.maximum(np.linalg.norm(d, axis=1), 1e-9)
+    g.v[:] = c + d * np.minimum(1, (radius + 2.0 * np.maximum(-d[:, 2] * side, 0)) / n)[:, None]
+    return g
+
+
 def grow(outline, d):
     """Closed outline moved out by d (mitred, mitres limited)."""
     o = A(outline, float)
@@ -292,8 +301,8 @@ def belt(kit, f):
 def leg_armour(kit, f):
     kn, hp, an = f.kn, f.hp, f.an
     kit.put("legs", OPT, "LowerTorso", "fixed", [f.pelvis.solid(C["trousers"], bevel=.10, top=.03, m=2, arc=4, flat=1, seg=2)])
-    kit.lr("legs", OPT, "UpperLeg", "fixed", [hinge(f.uleg.solid(C["trousers"], kn - .35, off=-.03, bevel=.10, top=.10, m=6, arc=4, flat=1, seg=2), kn, .35, -1), *plates(f.uleg, [(kn + .10, kn + .52, 0), (kn + .33, hp + .10, .09)], (C["steel"], C["steel_hi"]), flat=3)])
-    kit.lr("legs", OPT, "LowerLeg", "fixed", [hinge(f.lleg.solid(C["trousers"], None, kn + .32, off=-.03, bevel=.05, top=.10, m=6, arc=4, flat=1, seg=2), kn, .33, 1)])
+    kit.lr("legs", OPT, "UpperLeg", "fixed", [joint_ball(f.uleg.solid(C["trousers"], kn - .37, off=-.03, bevel=.10, top=.10, m=6, arc=4, flat=1, seg=2), kn, .375, -1), *plates(f.uleg, [(kn + .10, kn + .52, 0), (kn + .33, hp + .10, .09)], (C["steel"], C["steel_hi"]), flat=3)])
+    kit.lr("legs", OPT, "LowerLeg", "fixed", [joint_ball(f.lleg.solid(C["trousers"], None, kn + .32, off=-.03, bevel=.05, top=.10, m=6, arc=4, flat=1, seg=2), kn, .36, 1)])
     kit.lr("shins", OPT, "LowerLeg", "fixed", plates(f.lleg, [(an + .10, an + .50, 0), (an + .33, kn + .06, .09)], (C["steel"], C["steel_hi"]), flat=3))
 
 
@@ -492,7 +501,7 @@ def write_glbs(rig, base, own, out):
     sets = {"kit_robelior_axe_knight.glb": [n for n in own if own[n]["key"][0] != "weapon"], "figure_robelior_axe_knight.glb": enemy_names(base, own), "weapon_axe_knight_axe.glb": [n for n in own if own[n]["key"][0] == "weapon"]}
     worn = worn_enemy(base, own)
     allm.update(worn)
-    sets["enemy-axe_knight_common-v3.glb"] = list(worn)
+    sets["enemy-axe_knight_common-v4.glb"] = list(worn)
     for file, names in sets.items():
         bpy.ops.wm.read_factory_settings(use_empty=True)
         objs = []
@@ -531,7 +540,9 @@ def render(rig, base, own, items, out, views, res, samples):
     scenes["bare"] = ([n for n in full if n in base or "armhair" in n], (36, 8))
     scenes["player"] = (body + pick(("face", "human_m_smile"), ("ears", "standard"), ("hairstyle", "human_m_blond_messy")) + armour + items["axe"], (36, 8))
     scenes["player-helm"] = (body + pick(("face", "human_m_smile")) + items["helmet"], (36, 8))
-    poses = {f"pose-{k}": k for k in X.POSES if k != "rest"}
+    twist = {f"twist-{b}": {"RightUpperLeg": (-b * .6, 0, 0), "RightLowerLeg": (b, 0, -40), "LeftUpperLeg": (-b * .6, 0, 0), "LeftLowerLeg": (b, 0, 40)} for b in (20, 80)}   # the clips twist the shin
+    table = {**X.POSES, **twist}
+    poses = {f"pose-{k}": k for k in table if k != "rest"}
     scenes.update({k: ("worn", (52, 6)) for k in poses})
     scenes.update({"worn": ("worn", (36, 8)), "worn-back": ("worn", (150, 8))})
     for v in views:
@@ -568,7 +579,7 @@ def render(rig, base, own, items, out, views, res, samples):
                 allm.update(worn_enemy(base, own))
                 ns = [n for n in allm if n.startswith("body__axe_knight__") or n.startswith("weapon__")]
             F = X.dress(rig, allm, ns, skin, hair, mat)
-            lb.pose_worn(F, X.POSES[poses[v]] if v in poses else STAND)
+            lb.pose_worn(F, table[poses[v]] if v in poses else STAND)
             lb.shot(cam, tt, out / f"{v}.png", (0, 0, h * .5), h * 3.5, az, el, 85, (int(res * 1.12), res))
             X.clear(F)
 
