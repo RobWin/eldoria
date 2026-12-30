@@ -101,15 +101,15 @@
     ]
   },
   "maxTriangles": 62000,
-  "triangles": 58268,
-  "pieceTriangles": 31684,
+  "triangles": 58748,
+  "pieceTriangles": 32164,
   "collision": "none defined (visual parts only); use the standard R15 hit boxes",
   "presets": [
     {
       "id": "axe_knight_common",
       "role": "guard",
       "tier": "Common",
-      "triangles": 36108,
+      "triangles": 36588,
       "meshCount": 16,
       "maxTriangles": 37000
     }
@@ -299,7 +299,7 @@
       "wearSlots": [
         "outfit"
       ],
-      "triangles": 5188,
+      "triangles": 5476,
       "meshes": [
         "outfit__axe_knight__LeftUpperArm__fixed",
         "outfit__axe_knight__RightUpperArm__fixed",
@@ -346,7 +346,7 @@
         "legs",
         "shins"
       ],
-      "triangles": 5376,
+      "triangles": 5568,
       "meshes": [
         "legs__axe_knight__LeftLowerLeg__fixed",
         "legs__axe_knight__LeftUpperLeg__fixed",
@@ -555,11 +555,11 @@
       "item": "leg_armour",
       "r15Part": "LeftLowerLeg",
       "wearSlot": "legs",
-      "triangles": 432,
+      "triangles": 480,
       "sizeStuds": [
-        0.8173,
-        1.4206,
-        0.8426
+        0.7614,
+        1.5603,
+        0.7691
       ]
     },
     {
@@ -567,10 +567,10 @@
       "item": "leg_armour",
       "r15Part": "LeftUpperLeg",
       "wearSlot": "legs",
-      "triangles": 1272,
+      "triangles": 1320,
       "sizeStuds": [
         1.0859,
-        1.562,
+        1.7132,
         1.1333
       ]
     },
@@ -591,11 +591,11 @@
       "item": "leg_armour",
       "r15Part": "RightLowerLeg",
       "wearSlot": "legs",
-      "triangles": 432,
+      "triangles": 480,
       "sizeStuds": [
-        0.8173,
-        1.4206,
-        0.8426
+        0.7614,
+        1.5603,
+        0.7691
       ]
     },
     {
@@ -603,10 +603,10 @@
       "item": "leg_armour",
       "r15Part": "RightUpperLeg",
       "wearSlot": "legs",
-      "triangles": 1272,
+      "triangles": 1320,
       "sizeStuds": [
         1.0859,
-        1.562,
+        1.7132,
         1.1333
       ]
     },
@@ -615,11 +615,11 @@
       "item": "cuirass",
       "r15Part": "LeftUpperArm",
       "wearSlot": "outfit",
-      "triangles": 432,
+      "triangles": 576,
       "sizeStuds": [
-        0.8081,
-        1.054,
-        0.8524
+        0.8551,
+        1.154,
+        0.8994
       ]
     },
     {
@@ -627,11 +627,11 @@
       "item": "cuirass",
       "r15Part": "RightUpperArm",
       "wearSlot": "outfit",
-      "triangles": 432,
+      "triangles": 576,
       "sizeStuds": [
-        0.8081,
-        1.054,
-        0.8524
+        0.8551,
+        1.154,
+        0.8994
       ]
     },
     {

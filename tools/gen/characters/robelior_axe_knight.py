@@ -73,6 +73,20 @@ def plates(block, rows, cols, off=.03, **k):
     return out
 
 
+def hinge(g, joint, radius, side, corner=.17):
+    """Round one end of a limb piece to a cylinder about the joint axis (x), so that it turns in place when the limb bends instead of
+    pushing its rim through the neighbouring part. side -1: the part below the joint, +1: above. The radius shrinks towards the left and right edge like the rounded corners of the limb."""
+    x = np.abs(g.v[:, 0] - (g.v[:, 0].min() + g.v[:, 0].max()) / 2)
+    q = np.clip(x - x.max() + corner, 0, corner)
+    radius = radius - corner + np.sqrt(corner ** 2 - q ** 2)
+    d = g.v[:, 1:] - A([0.0, joint])
+    past = d[:, 1] * side > 0
+    n = np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)
+    k = np.where(past & (n > radius), radius / n, 1.0)
+    g.v[:, 1:] = A([0.0, joint]) + d * k[:, None]
+    return g
+
+
 def grow(outline, d):
     """Closed outline moved out by d (mitred, mitres limited)."""
     o = A(outline, float)
@@ -218,7 +232,7 @@ def cuirass(kit, f):
     ring = np.radians(np.linspace(0, 360, 20, endpoint=False))
     out.append(sweep(np.stack([.52 * np.sin(ring), -.40 * np.cos(ring), 0 * ring + z0 - .03], 1), .10, .10, (0, 0, 1), C["leather_dk"], 6, 20, 2.6, True))
     kit.put("outfit", OPT, "UpperTorso", "fixed", out)
-    kit.lr("outfit", OPT, "UpperArm", "fixed", [f.uarm.solid(C["pad"], bevel=.24, top=.12, m=3, arc=4, flat=1, seg=3)])
+    kit.lr("outfit", OPT, "UpperArm", "fixed", [hinge(f.uarm.solid(C["pad"], f.el - .36, off=.02, bevel=.10, top=.12, m=6, arc=4, flat=1, seg=3), f.el, .365, -1)])
 
 
 def shoulders(kit, f):
@@ -278,8 +292,8 @@ def belt(kit, f):
 def leg_armour(kit, f):
     kn, hp, an = f.kn, f.hp, f.an
     kit.put("legs", OPT, "LowerTorso", "fixed", [f.pelvis.solid(C["trousers"], bevel=.10, top=.03, m=2, arc=4, flat=1, seg=2)])
-    kit.lr("legs", OPT, "UpperLeg", "fixed", [f.uleg.solid(C["trousers"], bevel=.22, top=.10, m=3, arc=4, flat=1, seg=3), *plates(f.uleg, [(kn + .10, kn + .52, 0), (kn + .33, hp + .10, .09)], (C["steel"], C["steel_hi"]), flat=3)])
-    kit.lr("legs", OPT, "LowerLeg", "fixed", [f.lleg.solid(C["trousers"], bevel=.05, top=.22, m=3, arc=4, flat=1, seg=3)])
+    kit.lr("legs", OPT, "UpperLeg", "fixed", [hinge(f.uleg.solid(C["trousers"], kn - .35, off=-.03, bevel=.10, top=.10, m=6, arc=4, flat=1, seg=2), kn, .35, -1), *plates(f.uleg, [(kn + .10, kn + .52, 0), (kn + .33, hp + .10, .09)], (C["steel"], C["steel_hi"]), flat=3)])
+    kit.lr("legs", OPT, "LowerLeg", "fixed", [hinge(f.lleg.solid(C["trousers"], None, kn + .32, off=-.03, bevel=.05, top=.10, m=6, arc=4, flat=1, seg=2), kn, .33, 1)])
     kit.lr("shins", OPT, "LowerLeg", "fixed", plates(f.lleg, [(an + .10, an + .50, 0), (an + .33, kn + .06, .09)], (C["steel"], C["steel_hi"]), flat=3))
 
 
@@ -375,8 +389,8 @@ def tris(meshes, names):
 # ---------------------------------------------------------------- checks
 def qa(rig, base, own):
     """The enclosure check of the kit exporter on these pieces, and the shoulders against the helm in every pose of the kit.
-    The bare hands are left out: they are not dressed, only the wrist strap overlaps them at rest."""
-    allm = {**{n: m for n, m in base.items() if m["key"][:2] == ("body", "base") and not m["key"][2].endswith("Hand")}, **{n: m for n, m in own.items() if m["key"][0] != "body"}}
+    The bare hands and forearms are left out: they are not dressed, only the wrist strap and the end of the sleeve overlap them at rest."""
+    allm = {**{n: m for n, m in base.items() if m["key"][:2] == ("body", "base") and not m["key"][2].endswith(("Hand", "LowerArm"))}, **{n: m for n, m in own.items() if m["key"][0] != "body"}}
     report, mat = [], lb.material()
     problems = X.qa(rig, allm, X.tone_rgb("human_light")["skin"], (60, 40, 30), mat, report)
     names = [n for n, m in {**base, **own}.items() if m["key"][:2] == ("face", FACE) or m["key"][0] in ("headgear", "shoulders", "outfit")]
@@ -478,7 +492,7 @@ def write_glbs(rig, base, own, out):
     sets = {"kit_robelior_axe_knight.glb": [n for n in own if own[n]["key"][0] != "weapon"], "figure_robelior_axe_knight.glb": enemy_names(base, own), "weapon_axe_knight_axe.glb": [n for n in own if own[n]["key"][0] == "weapon"]}
     worn = worn_enemy(base, own)
     allm.update(worn)
-    sets["enemy-axe_knight_common-v2.glb"] = list(worn)
+    sets["enemy-axe_knight_common-v3.glb"] = list(worn)
     for file, names in sets.items():
         bpy.ops.wm.read_factory_settings(use_empty=True)
         objs = []
@@ -517,6 +531,8 @@ def render(rig, base, own, items, out, views, res, samples):
     scenes["bare"] = ([n for n in full if n in base or "armhair" in n], (36, 8))
     scenes["player"] = (body + pick(("face", "human_m_smile"), ("ears", "standard"), ("hairstyle", "human_m_blond_messy")) + armour + items["axe"], (36, 8))
     scenes["player-helm"] = (body + pick(("face", "human_m_smile")) + items["helmet"], (36, 8))
+    poses = {f"pose-{k}": k for k in X.POSES if k != "rest"}
+    scenes.update({k: ("worn", (52, 6)) for k in poses})
     scenes.update({"worn": ("worn", (36, 8)), "worn-back": ("worn", (150, 8))})
     for v in views:
         if v == "helm":
@@ -552,7 +568,7 @@ def render(rig, base, own, items, out, views, res, samples):
                 allm.update(worn_enemy(base, own))
                 ns = [n for n in allm if n.startswith("body__axe_knight__") or n.startswith("weapon__")]
             F = X.dress(rig, allm, ns, skin, hair, mat)
-            lb.pose_worn(F, STAND)
+            lb.pose_worn(F, X.POSES[poses[v]] if v in poses else STAND)
             lb.shot(cam, tt, out / f"{v}.png", (0, 0, h * .5), h * 3.5, az, el, 85, (int(res * 1.12), res))
             X.clear(F)
 
