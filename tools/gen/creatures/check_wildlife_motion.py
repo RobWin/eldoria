@@ -154,6 +154,38 @@ def check_wolf_actions(clips, errors):
     need(stands(death, 0.0) and stands(death, death.duration), "death: does not close standing")
 
 
+def check_startled_runs(errors):
+    """Runs of the startled farm animals: a planted foot moves back as fast as the body travels, the lift is only there while
+    no foot is down, the hind pair lands before the fore pair (RUNS of quad_motion.py and bird_motion.py)."""
+    for sp in (*qm.RUNS, *bm.RUNS):
+        bird = sp in bm.RUNS
+        d = (bm.RUNS if bird else qm.RUNS)[sp]
+        c = (bm.CLIPS if bird else qm.CLIPS)[sp]["run"]
+        leg = bm.LEG[sp] if bird else qm.SPECIES[sp]["leg"]
+        feet = ({"Hip_L": 0.0, "Hip_R": 0.5} if bird
+                else dict(zip(("Hip_BL", "Hip_BR", "Shoulder_FL", "Shoulder_FR"), d["down"])))
+        n, air = 200, 0.0
+        for i in range(n):
+            u = i / n
+            pose, root, _ = c.sample(u * c.duration)
+            planted = False
+            for hip, down in feet.items():
+                ph = (u - down) % 1.0
+                if ph > d["duty"]:
+                    continue
+                planted = True
+                foot = leg * math.sin(math.radians(pose[hip][0] + root["pitch"]))  # studs in front of the joint
+                if abs(foot - c.travel * (d["duty"] / 2 - ph)) > 0.05 * c.travel:
+                    errors.append(f"{sp}/run: {hip} slides at {u:.3f}")
+            air = max(air, root["lift"])
+            if planted and root["lift"] > 1e-6:
+                errors.append(f"{sp}/run: lifted at {u:.3f} with a foot down")
+        if air <= 0.02:
+            errors.append(f"{sp}/run: no suspension")
+        if not bird and (list(d["down"]) != sorted(d["down"]) or d["down"][1] - d["down"][0] >= d["down"][2] - d["down"][1]):
+            errors.append(f"{sp}/run: not a gallop or half-bound order (hind pair, then fore pair)")
+
+
 def main():
     spec_joints = {}
     for sp in ("deer", "rabbit", "roedeer", *qm.CLIPS, *bm.CLIPS):
@@ -170,6 +202,7 @@ def main():
     errors += [f"{sp}: no spec, clips not checked" for sp in sorted(missing)]
     check(bm.CLIPS, spec_joints, errors, bm.JOINTS, ("Ankle_L", "Ankle_R"), stripes=False)
     check_wolf_actions(wm.CLIPS["wolf"], errors)
+    check_startled_runs(errors)
     for e in errors:
         print("FAIL", e)
     total = sum(len(c) for c in [*clips.values(), *bm.CLIPS.values()])

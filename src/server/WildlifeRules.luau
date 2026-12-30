@@ -46,6 +46,12 @@ function WildlifeRules.nearest(position: Point, players: { Point }): (number, Po
 	return best, at
 end
 
+-- Is a player sprinting: horizontal speed (studs/s) of at least `enter` times the own base speed of the race
+-- (MovementClips.SPRINT_ENTER and baseSpeed). Walking and jogging at the base speed never count.
+function WildlifeRules.sprinting(velocityX: number, velocityZ: number, base: number, enter: number): boolean
+	return math.sqrt(velocityX ^ 2 + velocityZ ^ 2) >= enter * base
+end
+
 -- Ground height where an animal may stand, else nil.
 function WildlifeRules.standable(probes: any, x: number, z: number): number?
 	local y, material = probes.surfaceAt(x, z)

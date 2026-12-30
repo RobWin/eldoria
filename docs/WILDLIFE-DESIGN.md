@@ -117,7 +117,7 @@ clips leave it closed; the superseded 133244102577103 has no `Jaw` part.
   2-5 s; a graze lasts at least as long as the species' longest graze clip (deer 9 s) and a rest longer than its longest
   rest clip (deer: one 14 s lie, then standing clips; per-species numbers in `WildlifeBrain.SPECIES/TAME`, checked against
   `WildlifeClips` by a test). A threat or alarm ends graze and rest at once (alert, then flee) for wild animals; tame
-  animals never react. Birds never rest (idle / graze = peck / flap / walk).
+  animals ignore both (but see the startle run below). Birds never rest (idle / graze = peck / flap / walk).
 - Variety (client only, presentation): `EldoriaWildlifeAnim` picks a clip with `WildlifeClips.Pick` on every state change and
   again whenever a clip has played to its end, from a client-local random generator: idle plays the base clip or a short
   variation (deer shake; wolf lookaround/shake; tail swish, head shake for the farm animals), graze plays the graze clip,
@@ -125,10 +125,11 @@ clips leave it closed; the superseded 133244102577103 has no `Jaw` part.
   after it (deer lookback and drink, rabbit sit and groom, the idle variations).
 - Clips are authored in `tools/gen/creatures` (`wildlife_motion.py`, `quad_motion.py` for wolf, pig, sheep, goat, cow and
   horse, `bird_motion.py`), ported to `WildlifeClips.luau` and compared by generated parity rows. The motions are modelled
-  on general knowledge of the animals (documented per species in `quad_motion.py`); no footage was analysed. The ground
+  on general knowledge of the animals (documented per species in `quad_motion.py` and `bird_motion.py`); no footage was analysed. The ground
   offsets of the manifest hold 64 samples per clip; the export fails if a standing clip lets the head instead of a foot be
   the lowest point, a lying clip lets head or tail be, or the interpolated offsets sink the body into the ground.
-- Tame animals keep a fixed home, wander 6 studs (showcase) or 9 studs (farm) and never flee. The showcase wolf is tame
+- Tame animals keep a fixed home, wander 6 studs (showcase) or 9 studs (farm) and never flee: no alert or flee state, the
+  home never moves. Farm species only make a short startle run inside that circle (next section). The showcase wolf is tame
   and cannot be hit; in realms the wolf stays the hostile enemy and only takes its model (`Creatures.Wolf_Default`).
 - The hostile wolf uses the wolf `run`, `pounce` and `death` clips of `WildlifeClips` through `EldoriaCreatureAnim`
   (choice and timing in `EnemyWolfClip`, see docs/CREATURE-DESIGN.md). Unit and source-text tests only; not verified in
@@ -167,6 +168,41 @@ commit c996a68e.
 PR 572 also uploaded a second toy wolf as version 2 of 133244102577103. The owner chose the wolf described above, so that
 second wolf and its sources are removed and the id is superseded. Rollback of the wolf is separate: it needs its entry in
 `WildlifeManifest.luau` from before commit c996a68e, asset version 1 of 133244102577103 and the 12-part wolf spec of that time.
+
+### Startle run of the farm animals (implemented; unit tests and Blender poses only, not seen in Studio)
+
+Tame pig, sheep, goat, cow, horse, hen, rooster and goose (showcase and farms) run a few strides when a player sprints past.
+Tame deer, roe deer, rabbit and wolf do not. It is its own `WildlifeState` `startle`, separate from the flight of wild animals.
+
+- Trigger: a living player within 12 studs whose horizontal speed is at least 1.2 times the base speed of the race
+  (`MovementClips.SPRINT_ENTER` and `baseSpeed`, measured by the server from the character's velocity). Walking and jogging
+  never trigger. The result is presentation only, so a faked speed gains nothing.
+- Route (`WildlifeBrain`): straight legs between points of the wander circle, preferring goals away from the nearest player and
+  without turning back. Every leg holds at least one stride before the animal arrives (2.5 studs from its goal) and keeps
+  a species distance (`clear`, half the `Blocker` plus half a player) to every player, or the present distance if a
+  player is already closer. Players are taken where they stand when a leg is chosen; one who runs into a leg afterwards
+  is not avoided.
+- End: at the first arrival after 2 s, after 6 s at the latest, when the animal is stuck, or when no further leg exists. Then idle,
+  15 s without a new run, and the usual calm states. Without any valid way at the start the animal stays calm and tries again
+  after 1 s at the earliest.
+
+| Species | Run speed (studs/s) | Stride (studs / s) | Footfall |
+|---|---|---|---|
+| Pig | 7.8 | 2.8 / 0.36 | transverse gallop, quick and low |
+| Sheep | 7.4 | 2.8 / 0.38 | half-bound |
+| Goat | 7.9 | 3.0 / 0.38 | springy half-bound, two airborne phases |
+| Cow | 6.4 | 3.2 / 0.50 | heavy transverse gallop |
+| Horse | 7.4 | 3.4 / 0.46 | transverse gallop, one gathered suspension |
+| Hen | 5.0 | 1.6 / 0.32 | alternating steps, briefly airborne |
+| Rooster | 5.6 | 1.9 / 0.34 | alternating steps, briefly airborne |
+| Goose | 6.1 | 2.2 / 0.36 | waddling run, one wing beat per step |
+
+The speed equals travel / duration of the `run` clip, so the client plays it at about its natural rate (its limit is 2). The
+strides are much shorter than a real gallop, because one has to fit into 3.5 studs (radius 6 minus the arrival distance,
+from the middle of the circle). The footfall orders are the textbook orders of these gaits, written from general knowledge;
+no video was available or analysed, and the timing and which species gets which gait are modelling choices.
+`check_wildlife_motion.py` checks that planted feet move with the ground and that the lift only occurs with no foot down. All
+speeds, radii and times are balancing placeholders.
 
 Interim deviations from the plan above:
 
