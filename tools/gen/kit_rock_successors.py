@@ -772,8 +772,8 @@ def m_rock_snow_small(m):
     to_snow(m)
 
 
-# not in the kit: ochre, burnt orange and a sandy ochre. The crust is part of the Rock mesh (not Neon), so these are the colours seen in Roblox
-SULFUR = ({"dark": "#7E4A0E", "mid": "#B06F18", "light": "#D09434"}, {"dark": "#5E2A0A", "mid": "#964412", "light": "#BF6420"}, {"dark": "#8E6222", "mid": "#BE8C3A", "light": "#D8B066"})
+# not in the kit: orange, burnt orange and a sandy orange, all hue <= 25, told apart by brightness (the earlier tones, hue about 34, read mustard yellow in Studio). The crust is part of the Rock mesh (not Neon), so these are the colours seen in Roblox
+SULFUR = ({"dark": "#7A380C", "mid": "#B4531A", "light": "#D0682A"}, {"dark": "#5E240A", "mid": "#8F3A10", "light": "#B84E1C"}, {"dark": "#8A4A22", "mid": "#BC6A38", "light": "#D4854E"})
 
 
 def sulfur_patches(p):
@@ -1479,7 +1479,7 @@ _SMALL = "any ground, may be sunk by up to a quarter of its height"
 MODULES += [
     ("ENV-787", "successor_rock_small", "Robelior small basalt rocks", (7.9, 6.4, 3.6), "Small group of upright basalt rocks, three grown together and four stones at the foot",
      ["volcano", "basalt", "small-rock"], m_rock_small, "orc", _SMALL, ["env-toyorc-rock-small"], 20, ["ENV-609", "ENV-772"]),
-    ("ENV-788", "successor_sulfur_vent", "Robelior sulfur vent", (10.1, 8.7, 3.8), "Ring of basalt rocks around an open dark vent hole, broken ochre and burnt orange sulfur plates on the rim and in patches down the flanks; smoke anchor over the hole",
+    ("ENV-788", "successor_sulfur_vent", "Robelior sulfur vent", (10.1, 8.7, 3.8), "Ring of basalt rocks around an open dark vent hole, broken orange and burnt orange sulfur plates on the rim and in patches down the flanks; smoke anchor over the hole",
      ["volcano", "basalt", "sulfur", "vent"], m_sulfur_vent, "orc", "flat ash or rock ground, not sunk (the hole must stay open)", ["env-toyorc-sulfur-vent"], 5, ["ENV-609", "ENV-787"]),
     ("ENV-789", "successor_lava_crust_hump", "Robelior lava crust hump", (22.5, 17, 4), "Low hump of broken basalt crust plates over glowing seams, upright basalt rocks at the edge; walkable",
      ["volcano", "basalt", "lava", "crust"], m_crust_hump, "orc", "flat ash or rock ground, may be sunk by up to 0.5 studs", ["env-ashlands-lava-crust-rock", "env-toyorc-lava-crust-rock"], 8, ["ENV-609", "ENV-798"]),

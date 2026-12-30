@@ -1,6 +1,6 @@
 {
   "id": "ENV-788",
-  "summary": "Ring of basalt rocks around an open dark vent hole, broken ochre and burnt orange sulfur plates on the rim and in patches down the flanks; smoke anchor over the hole",
+  "summary": "Ring of basalt rocks around an open dark vent hole, broken orange and burnt orange sulfur plates on the rim and in patches down the flanks; smoke anchor over the hole",
   "category": "rock",
   "realms": [
     "orc"
@@ -36,5 +36,5 @@
       "ENV-787"
     ]
   },
-  "notes": "Built 2026-12-30 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-30 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: vent (Hull). Anchor smoke at [0.0, 0.0, 3.0] studs (x, y, z up): sulfur smoke or steam emitter, upwards, over the open hole. hochgeladen, nicht platziert: visual mesh and collision GLB uploaded to Roblox, not placed, not walk-tested in Roblox. Visual asset and collision asset updated in place 2026-12-30 (same asset id). Load check 2026-12-30: InsertService:LoadAsset in a new unpublished Baseplate, loads and measures as in the spec."
+  "notes": "Built 2026-12-30 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-30 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: vent (Hull). Anchor smoke at [0.0, 0.0, 3.0] studs (x, y, z up): sulfur smoke or steam emitter, upwards, over the open hole. hochgeladen, nicht platziert: visual mesh and collision GLB uploaded to Roblox, not placed, not walk-tested in Roblox. Visual asset and collision asset updated in place 2026-12-30 (same asset id). Load check 2026-12-30: InsertService:LoadAsset in a new unpublished Baseplate, loads and measures as in the spec of that version. The uploaded visual asset is older than the local source: later changes are not uploaded and not loaded in Studio. The uploaded collision asset matches the local source."
 }

@@ -11,7 +11,7 @@
   "provenance": "procedural",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
   "reuseDecision": "extends the modular rock kit: crag() and palettes of robelior_ridge_kit.py, cap(), checks and exporters of robelior_rock.py; no external asset or dependency",
-  "approval": "candidate, built 2026-12-30, renders reviewed by agent only, no owner sign-off. hochgeladen, nicht platziert: visual mesh and, where the module has collision, collision GLB uploaded to Roblox 2026-12-29, visual meshes and the changed collision assets updated in place 2026-12-30 (same asset ids), load-checked and measured in Studio 2026-12-30, not placed, not walk-tested in Roblox.",
+  "approval": "candidate, built 2026-12-30, renders reviewed by agent only, no owner sign-off. hochgeladen, nicht platziert: visual mesh and, where the module has collision, collision GLB uploaded to Roblox 2026-12-29, visual meshes and the changed collision assets updated in place 2026-12-30 (same asset ids), load-checked and measured in Studio 2026-12-30, not placed, not walk-tested in Roblox. The uploaded asset is older than the local source (GLB differs from the recorded SHA256) for visual: ENV-788; collision: none.",
   "budgets": {
     "module": [
       100,
@@ -1646,7 +1646,7 @@
         3.8
       ],
       "xyTol": 0.057,
-      "notes": "Ring of basalt rocks around an open dark vent hole, broken ochre and burnt orange sulfur plates on the rim and in patches down the flanks; smoke anchor over the hole",
+      "notes": "Ring of basalt rocks around an open dark vent hole, broken orange and burnt orange sulfur plates on the rim and in patches down the flanks; smoke anchor over the hole",
       "realm": "orc",
       "replaces": [
         "env-toyorc-sulfur-vent"

@@ -91,6 +91,9 @@ const UPDATED_COLLISION = ['ENV-770', 'ENV-788', 'ENV-789', 'ENV-801', 'ENV-802'
 // overwritten a second time on 2026-12-30 (revision 3) for the later source change
 const SECOND_VISUAL = [770, 772, 787, 788, 789, 797, 798, 799, 800, 801, 802, 803, 805, 806, 807, 810, 811, 812].map(n => `ENV-${n}`);
 const SECOND_COLLISION = ['ENV-811', 'ENV-812'];
+// source changed after that upload: the asset on Roblox is older than the local GLB
+const NEWER_VISUAL = ['ENV-788'];
+const NEWER_COLLISION = [];
 const NO_COLLISION = ['ENV-793', 'ENV-796', 'ENV-797', 'ENV-798', 'ENV-808', 'ENV-809', 'ENV-810'];
 
 test('sidecars are valid, name the people and record exactly the uploaded assets', () => {
@@ -114,7 +117,12 @@ test('sidecars are valid, name the people and record exactly the uploaded assets
       : collision ? /Visual asset \(collision asset unchanged since 2026-12-29\) updated in place 2026-12-30/ : /Visual asset updated in place 2026-12-30/, id);
     assert.match(s.notes, /Load check 2026-12-30: InsertService:LoadAsset/, id);
     assert.doesNotMatch(s.notes, /recheck pending/, id);
-    assert.doesNotMatch(s.notes, /older than|of that version/, id);
+    if (!NEWER_VISUAL.includes(id)) assert.doesNotMatch(s.notes, /older than|of that version/, id);
+    else {
+      assert.match(s.notes, /loads and measures as in the spec of that version\./, id);
+      assert.ok(s.notes.includes(`The uploaded ${NEWER_COLLISION.includes(id) ? 'visual and collision' : 'visual'} asset is older than the local source: later changes are not uploaded`), id);
+      assert.equal(s.notes.includes('The uploaded collision asset matches the local source.'), !!collision && !NEWER_COLLISION.includes(id), id);
+    }
     const own = rows.filter(r => r[1] === id && r.length === 9);
     assert.equal(own.length, 1, `${id}: rows in the id table`);
     assert.deepEqual(own[0].slice(3, 8), [ASSET_IDS[id], 'Approved', collision ?? 'none', collision ? 'Approved' : '-', 'yes (2026-12-30, current version)'], id);
@@ -122,12 +130,14 @@ test('sidecars are valid, name the people and record exactly the uploaded assets
   }
 });
 
-test('spec, id table and replacement list name no asset as older than the source', () => {
-  assert.doesNotMatch(spec.approval, /older than the local source/);
+test('spec, id table and replacement list name the same assets as older than the source', () => {
+  const [, visual, collision] = spec.approval.match(/older than the local source .* for visual: ([^;]*); collision: ([^.]*)\./);
+  assert.deepEqual(visual.split(', '), NEWER_VISUAL);
+  assert.equal(collision, 'none');
   const table = text('assets/catalog/roblox-rock-successor-asset-ids.md');
   const section = table.split('## Local source newer than the upload')[1].split('\n## ')[0];
-  assert.deepEqual(section.split(/\r?\n/).filter(l => l.startsWith('| ENV-')), []);
-  assert.match(section, /None as of 2026-12-30/);
+  const rows = section.split(/\r?\n/).filter(l => l.startsWith('| ENV-')).map(l => l.split('|').slice(1, 4).map(c => c.trim()));
+  assert.deepEqual(rows, NEWER_VISUAL.map(id => [id, 'older', NO_COLLISION.includes(id) ? 'none' : NEWER_COLLISION.includes(id) ? 'older' : 'same']));
   const doc = text('docs/maps/ROCK-REPLACEMENTS.md');
   assert.doesNotMatch(doc, /Noch nicht hochgeladen/);
   // the part colour stopgap of the older crack meshes must not come back
@@ -152,6 +162,16 @@ test('glow cracks stay ember orange and the sulfur is not a glowing mesh', () =>
   const tones = vein.match(/#[0-9A-F]{6}/g);
   assert.deepEqual([...new Set(tones)].sort(), ['#D93C0E', '#E85412', '#F2651A']);
   assert.ok(!('Lava_Neon' in asset('ENV-788').meshes));
+});
+
+test('every sulfur tone is orange, not mustard yellow', () => {
+  const line = text('tools/gen/kit_rock_successors.py').match(/^SULFUR = .*$/m)[0];
+  const tones = line.match(/#[0-9A-F]{6}/g);
+  assert.equal(new Set(tones).size, 9);
+  for (const tone of tones) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(tone.slice(i, i + 2), 16));
+    assert.ok(r > g && g >= b && 60 * (g - b) / (r - b) <= 25, `${tone}: hue above 25`);
+  }
 });
 
 test('the upload record has a file hash and a revision for every current asset', () => {

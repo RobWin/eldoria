@@ -68,7 +68,13 @@ The collision geometry of all other modules is unchanged.
 
 ## Local source newer than the upload
 
-None as of 2026-12-30: after the second update every uploaded file has the SHA256 of the current export. The part colour stopgap for the cracks of the revision-2 meshes is obsolete: all parts stay white.
+Changed in the source on 2026-12-30 after the second update and not uploaded: the visual asset of ENV-788 on Roblox is older than the local source. "older" = the GLB from the generator no longer has the SHA256 recorded below; "same" = it still has it. Every module that is not listed matches in both files. The load check, "current version" in the table above and the revisions in this file belong to the uploaded versions. The new sulfur colours have not been loaded or checked in Studio.
+
+| Model | Visual asset | Collision asset | Change in the source |
+|---|---|---|---|
+| ENV-788 | older | same | sulfur colours from mustard ochre to orange, mesh unchanged |
+
+The part colour stopgap for the cracks of the revision-2 meshes is obsolete: all parts stay white.
 
 ## Uploaded files
 
