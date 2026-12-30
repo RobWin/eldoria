@@ -96,6 +96,8 @@ local function newWorld(s: any): any
 		end,
 		lowDurability = s.instances.LOW_DURABILITY,
 		slotOrder = s.equipment.SLOT_ORDER,
+		salt = 987654321012,
+		limits = { records = 64, loose = 64, shields = 32 },
 		record = function(player: any): any
 			return gate.store.record(player)
 		end,
@@ -539,20 +541,6 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapon ledger wear: KNOWN GAP, a thrown spear removed before the hit wears nothing (not desired behaviour)",
-		run = function(s)
-			local w = newWorld(s)
-			w.give("a", SPEAR, "Common")
-			w.equip("a", "weapon1")
-			w.store.swing(w.player, SPEAR, "a")
-			w.apply(w.gate.planEquipment(w.player, { remove = { "a" } }))
-			local plans = w.plans
-			eq(w.hit(SPEAR, { source = "throw" }), nil, "no entry left, no notice")
-			eq(w.plans, plans, "nothing written")
-			eq(#w.warnings, 0, "no warning")
-		end,
-	},
-	{
 		name = "weapon ledger shield: 2 per block, told after the commit, a raising listener is harmless",
 		run = function(s)
 			local w = newWorld(s)
@@ -879,6 +867,8 @@ local cases: { Case } = {
 					getDef = s.catalog.Get,
 					lowDurability = 0.25,
 					slotOrder = { "weapon1" },
+					salt = 1,
+					limits = { records = 64, loose = 64, shields = 32 },
 					record = function(): any
 						return { entries = { entry } }
 					end,

@@ -9,15 +9,17 @@ local angleBetween = (require("./RaceGuardCases") :: any).kit.angleBetween
 local stance = (require("./LegStanceCases") :: any).kit
 local shield = (require("./ShieldPoseCases") :: any).kit
 local checksum = (require("./MeleePathReportCases") :: any).checksum
+local sword = (require("./SwordGuardCases") :: any).kit
 
 local SERVER = "src/server/EldoriaLibraryCombat.server.luau"
 local SWITCH = "EldoriaLibraryCombat"
 local CLIPS = { "CombatSliceDiagonal", "CombatSliceHorizontal", "CombatChop" }
 local DIRECTIONAL = "swordDirectional"
 local DIRECTIONAL_CLIPS = { "CombatSwordRight", "CombatSwordLeft", "CombatSwordOverhead" }
+local DIRECTIONAL_LEAD = { 0.2, 0.2, 0.32 } -- seconds; the overhead cut starts furthest from the guard
 -- Pinned pairs: when the retimed clips change, bump CombatClips.REV / DIRECTIONAL_REV and update both.
 local PINNED = { rev = 101, checksum = "4b4d0007" }
-local PINNED_DIRECTIONAL = { rev = 102, checksum = "89068a36" }
+local PINNED_DIRECTIONAL = { rev = 103, checksum = "7f8369d9" }
 
 local function expect(condition: any, message: string)
 	if not condition then
@@ -83,7 +85,7 @@ case("retimed(warp(t)) equals source(t) for every part, also between sparse keys
 	end
 	for step, name in ipairs(DIRECTIONAL_CLIPS) do
 		local cut = s.combat.DIRECTIONAL[step]
-		local clip = s.combat.getDirectional(DIRECTIONAL, step)
+		local clip = s.combat.retime(cut.source, cut.markers, cut.timing) -- before its corrections
 		table.insert(subjects, { name = name, source = cut.source, clip = clip, timing = cut.timing })
 	end
 	for _, subject in ipairs(subjects) do
@@ -198,7 +200,7 @@ case("directional: right, left and overhead are valid clips with Hit at the end 
 			name .. " duration"
 		)
 		local keys = clip.keyframes
-		expect(math.abs(keys[2].time - 0.2) < 1e-9, name .. " lead")
+		expect(math.abs(keys[2].time - DIRECTIONAL_LEAD[step]) < 1e-9, name .. " lead")
 		expect(got.End - keys[#keys - 1].time > 0.15, name .. " has a blend back to the guard")
 	end
 end)
@@ -260,6 +262,242 @@ case("directional: the thrust falls back to the normal clip, and nothing selects
 		expect(not string.find(animator, name, 1, true), "MeleeAnimator does not use " .. name)
 	end
 end)
+
+-- ===== the corrections of the directional cuts =====
+
+local DIRECTIONS = { "right", "left", "overhead" }
+local CLEAR = 0.3 -- studs of the sword to ground, trunk and legs, head and left arm
+local WINDOW = { 0.2, 0.71 } -- seconds: from the first pose of the clip (overhead: during the blend) to the last one
+local FRAME = 4 -- samples of 1/240 s in a frame of 1/60 s
+local POP = { joint = 60, roll = 45, total = 90 } -- degrees per frame, the limits of the swings
+local WRIST = 62 -- degrees between hand and lower arm while the clip shows, the smallest maximum of the converted clips
+local TURN = { 18, 42, 32 } -- largest correction of a joint per cut, degrees: measured 17, 41 and 31
+-- Blade direction at Hit in root space (right = +x, up = +y, forward = -z), without and with the corrections.
+local HIT_BLADE: { { { number } } } = {
+	{ { -0.25, 0.05, -0.97 }, { -0.23, 0.05, -0.97 } },
+	{ { 0.25, -0.16, -0.95 }, { 0.26, -0.16, -0.95 } },
+	{ { -0.05, -0.01, -1 }, { 0.02, 0.11, -0.99 } },
+}
+local LEAD_SPEED = 150 -- studs/s, highest speed of the tip before the overhead clip starts: measured 145 (Dwarf), 245 with a lead of 0.2 s
+
+local measured: { any }? = nil
+
+local function rows(frame: any): any
+	local _, _, _, a, b, c, d, e, f, g, h, i = frame:GetComponents()
+	return { { a, b, c }, { d, e, f }, { g, h, i } }
+end
+
+-- Every directional cut on a block and a measured body of every race, standing, through the real scripts: guard below, race
+-- lean, stance legs. The variant is forced, because nothing selects it yet. Measured once for all cases.
+local function measure(s: any): { any }
+	if measured then
+		return measured
+	end
+	local out = {}
+	for _, entry in ipairs(sword.bodiesOf(s, true)) do
+		for step, direction in ipairs(DIRECTIONS) do
+			local client, character = sword.armed(s, entry.race, entry.body)
+			local animator = sword.animatorOf(s, client, character)
+			animator._variant = function(): string
+				return s.driver.DIRECTIONAL_LIBRARY
+			end
+			local tool = character:FindFirstChildOfClass("Tool")
+			local writer = client.writers.forCharacter(character)
+			expect(animator:playDirectional(tool, direction, 0, s.rules.WINDUP, writer), "started")
+			local result: any = {
+				name = entry.name .. " " .. direction,
+				step = step,
+				low = {},
+				at = {},
+				joint = 0,
+				roll = 0,
+				total = 0,
+				bend = 0,
+				lead = 0,
+			}
+			local clip = s.combat.getDirectional(DIRECTIONAL, step)
+			local first, last = clip.keyframes[2].time, clip.keyframes[#clip.keyframes - 1].time
+			local history: { any } = {}
+			for index = 0, math.ceil((clip.markers.End + s.driver.FADE_OUT) * 60 * FRAME) do
+				if index > 0 then
+					client.frames(1, 1 / (60 * FRAME))
+				end
+				local time = index / (60 * FRAME)
+				local joints = kit.transformsOf(character)
+				local now = sword.swordOf(s, entry, joints)
+				history[index] = { joints = joints, handle = rows(now.handle), tip = now.tip }
+				if time >= WINDOW[1] - 1e-6 and time <= WINDOW[2] + 1e-6 then
+					for group, distance in pairs(sword.clearance(s, entry, now)) do
+						if distance < (result.low[group] or math.huge) then
+							result.low[group], result.at[group] = distance, time
+						end
+					end
+				end
+				if math.abs(time - s.rules.WINDUP) < 1e-6 then
+					result.blade = now.blade
+				end
+				if time >= first and time <= last then
+					local hand, arm = now.frames.RightHand.UpVector, now.frames.RightLowerArm.UpVector
+					result.bend = math.max(result.bend, math.deg(math.acos(math.clamp(hand:Dot(arm), -1, 1))))
+				end
+				if index > 0 and time <= first then
+					local moved = (now.tip - history[index - 1].tip).Magnitude * 60 * FRAME
+					result.lead = math.max(result.lead, moved)
+				end
+				local before = history[index - FRAME]
+				if before then
+					for part, joint in pairs(joints) do
+						if string.find(part, "Arm") or string.find(part, "Hand") or part == "Head" then
+							local turned = angleBetween(before.joints[part], joint)
+							result.joint = math.max(result.joint, math.min(turned, 360 - turned))
+						end
+					end
+					local roll, total = s.race.model.handleTurn(before.handle, history[index].handle)
+					result.roll, result.total = math.max(result.roll, roll), math.max(result.total, total)
+				end
+			end
+			animator:destroy()
+			table.insert(out, result)
+		end
+	end
+	measured = out
+	return out
+end
+
+case("directional corrections: turns on top of the retimed clip, nothing else changes", function(s)
+	for step, name in ipairs(DIRECTIONAL_CLIPS) do
+		local cut = s.combat.DIRECTIONAL[step]
+		local bare = s.combat.retime(cut.source, cut.markers, cut.timing)
+		local untouched = checksum(bare)
+		local clip = s.combat.correct(bare, cut.corrections)
+		expect(checksum(bare) == untouched, name .. " input unchanged")
+		expect(
+			checksum(clip) == checksum(s.combat.getDirectional(DIRECTIONAL, step)),
+			name .. " is what the driver gets"
+		)
+		expect(checksum(s.combat.correct(bare, {})) == untouched, name .. " without corrections")
+		expect(#clip.keyframes == #bare.keyframes and clip.markers == bare.markers, name .. " times")
+
+		local corrected: { [string]: boolean } = {}
+		local previous = 0
+		for _, correction in ipairs(cut.corrections) do
+			expect(correction.time > previous, name .. " corrections in order")
+			previous = correction.time
+			for part, turn in pairs(correction.turns) do
+				corrected[part] = true
+				local _, angle =
+					cframe(s, { x = 0, y = 0, z = 0, rx = turn[1], ry = turn[2], rz = turn[3] }):ToAxisAngle()
+				local label = string.format("%s %s %.3f: %.1f", name, part, correction.time, math.deg(angle))
+				expect(math.deg(angle) <= TURN[step], label)
+			end
+		end
+		local parts = s.melee.partsUsed(clip)
+		for index, key in ipairs(clip.keyframes) do
+			expect(key.time == bare.keyframes[index].time, name .. " key time")
+			local want = s.sample.keyframes(bare.keyframes, parts, key.time)
+			local got = s.sample.keyframes(clip.keyframes, parts, key.time)
+			for i, sample in ipairs(want) do
+				local turned = angleBetween(shown(s, sample), shown(s, got[i]))
+				local limit = if corrected[sample.part] and not key.neutral then TURN[step] else 0
+				local label = string.format("%s %s at %.3f: %.1f", name, sample.part, key.time, turned)
+				expect(turned <= limit + 0.1, label)
+				expect((shown(s, sample).Position - shown(s, got[i]).Position).Magnitude < 1e-6, label)
+				if corrected[sample.part] then
+					expect(key.poses[sample.part], label .. " has a key of its own")
+				end
+			end
+		end
+	end
+end)
+
+case("directional corrections: linear between the entries, held outside them, per part", function(s)
+	local keyframes: { any } = {
+		{ time = 0, easing = "Linear", poses = { Head = {}, RightHand = {} }, neutral = true },
+		{ time = 0.1, easing = "Linear", poses = { Head = { ry = 10 }, RightHand = { rx = 5 } } },
+		{ time = 0.2, easing = "Linear", poses = { RightHand = { rx = 5 } } },
+		{ time = 0.3, easing = "Linear", poses = { RightHand = { rx = 5 } } },
+		{ time = 0.4, easing = "Linear", poses = { RightHand = { rx = 5 } } },
+		{ time = 0.5, easing = "Linear", poses = { Head = { ry = 50 }, RightHand = { rx = 5 } } },
+		{ time = 0.6, easing = "Linear", poses = { Head = {}, RightHand = {} }, neutral = true },
+	}
+	local bare = {
+		name = "Sparse",
+		description = "",
+		markers = { TrailOn = 0.2, Hit = 0.3, TrailOff = 0.4, End = 0.6 },
+		keyframes = keyframes,
+	}
+	local corrections: { any } = {
+		{ time = 0.2, turns = { Head = { 0, 4, 0 }, RightHand = { 1, 0, 0 } } },
+		{ time = 0.3, turns = { RightHand = { 9, 0, 0 } } },
+		{ time = 0.4, turns = { Head = { 0, 8, 0 } } },
+	}
+	local clip = s.combat.correct(bare, corrections)
+	for index, want in ipairs({ { 0, 0 }, { 14, 6 }, { 24, 6 }, { 36, 14 }, { 48, 14 }, { 58, 14 }, { 0, 0 } }) do
+		local poses = clip.keyframes[index].poses
+		expect(math.abs((poses.Head.ry or 0) - want[1]) < 1e-6, "Head " .. index)
+		expect(math.abs((poses.RightHand.rx or 0) - want[2]) < 1e-6, "RightHand " .. index)
+	end
+	expect(bare.keyframes[3].poses.Head == nil, "input unchanged")
+end)
+
+case(
+	"directional corrections: standing, the sword stays 0.3 studs off ground, body, head and left arm, all races",
+	function(s)
+		local failures: { string } = {}
+		local results = measure(s)
+		expect(#results == 24, "3 cuts for 4 races on 2 bodies, got " .. #results)
+		for _, result in ipairs(results) do
+			for _, group in ipairs({ "ground", "body", "head", "left" }) do
+				if not (result.low[group] >= CLEAR) then
+					table.insert(
+						failures,
+						string.format(
+							"%s %s %.2f at %.3f",
+							result.name,
+							group,
+							result.low[group],
+							result.at[group]
+						)
+					)
+				end
+			end
+		end
+		expect(#failures == 0, table.concat(failures, "; "))
+	end
+)
+
+case("directional corrections: the blade at Hit points where the clip points it", function(s)
+	local function off(a: any, b: { number }): number
+		return math.deg(math.acos(math.clamp(a:Dot(s.Vector3.new(b[1], b[2], b[3]).Unit), -1, 1)))
+	end
+	for _, result in ipairs(measure(s)) do
+		local wanted = HIT_BLADE[result.step]
+		local blade = result.blade
+		local text = string.format("%s: %.2f %.2f %.2f", result.name, blade.X, blade.Y, blade.Z)
+		expect(off(blade, wanted[2]) < 2, text .. " moved off the pinned direction")
+		expect(off(blade, wanted[1]) < 10, text .. " is too far from the clip")
+	end
+end)
+
+case(
+	"directional corrections: no pop in the whole swing, no wrist beyond the clips, a calmer overhead lead",
+	function(s)
+		for _, result in ipairs(measure(s)) do
+			local text = string.format(
+				"%s joint %.1f roll %.1f total %.1f wrist %.1f lead %.0f",
+				result.name,
+				result.joint,
+				result.roll,
+				result.total,
+				result.bend,
+				result.lead
+			)
+			expect(result.joint <= POP.joint and result.roll <= POP.roll and result.total < POP.total, text)
+			expect(result.bend <= WRIST, text)
+			expect(result.step ~= 3 or result.lead <= LEAD_SPEED, text)
+		end
+	end
+)
 
 -- ===== the real MeleeAnimator =====
 
