@@ -1075,4 +1075,91 @@ return {
 			{ id = "necromancer_legendary", assetId = 96190024148661, meshCount = 38 },
 		},
 	},
+	{
+		template = "AxeKnight",
+		label = "Axe Knight",
+		hipHeight = 2.4483,
+		parts = {
+			Head = {
+				centre = { 0, 5.1476, 0 },
+				pivot = { 0, 4.5463, 0 },
+				size = { 1.3039, 1.234, 1.2539 },
+			},
+			UpperTorso = {
+				centre = { 0, 3.6973, 0 },
+				pivot = { 0, 2.8483, 0 },
+				size = { 2.215, 1.698, 1.1646 },
+			},
+			LowerTorso = {
+				centre = { 0, 2.6483, 0 },
+				pivot = { 0, 2.4483, 0 },
+				size = { 2.2299, 0.401, 1.1646 },
+			},
+			LeftUpperArm = {
+				centre = { -1.579, 3.8763, 0 },
+				pivot = { -1.1081, 4.2953, 0 },
+				size = { 0.9409, 1.242, 0.9419 },
+			},
+			LeftLowerArm = {
+				centre = { -1.579, 3.2601, 0 },
+				pivot = { -1.579, 3.5213, 0 },
+				size = { 0.9409, 1.0621, 0.9419 },
+			},
+			LeftHand = {
+				centre = { -1.579, 2.5303, 0 },
+				pivot = { -1.579, 2.7547, 0 },
+				size = { 0.7282, 0.5372, 0.7402 },
+				grip = { 0, -0.2686, 0 },
+			},
+			RightUpperArm = {
+				centre = { 1.579, 3.8763, 0 },
+				pivot = { 1.1081, 4.2953, 0 },
+				size = { 0.9409, 1.242, 0.9419 },
+			},
+			RightLowerArm = {
+				centre = { 1.579, 3.2601, 0 },
+				pivot = { 1.579, 3.5213, 0 },
+				size = { 0.9409, 1.0621, 0.9419 },
+			},
+			RightHand = {
+				centre = { 1.579, 2.5303, 0 },
+				pivot = { 1.579, 2.7547, 0 },
+				size = { 0.7282, 0.5372, 0.7402 },
+				grip = { 0, -0.2686, 0 },
+			},
+			LeftUpperLeg = {
+				centre = { -0.5578, 1.9302, 0 },
+				pivot = { -0.5578, 2.4483, 0 },
+				size = { 0.993, 1.4993, 0.9925 },
+			},
+			LeftLowerLeg = {
+				centre = { -0.5578, 1.0093, 0 },
+				pivot = { -0.5578, 1.4363, 0 },
+				size = { 0.993, 1.3452, 0.9925 },
+			},
+			LeftFoot = {
+				centre = { -0.5578, 0.234, 0 },
+				pivot = { -0.5578, 0.393, 0 },
+				size = { 1.0595, 0.468, 1.4514 },
+			},
+			RightUpperLeg = {
+				centre = { 0.5578, 1.9302, 0 },
+				pivot = { 0.5578, 2.4483, 0 },
+				size = { 0.993, 1.4993, 0.9925 },
+			},
+			RightLowerLeg = {
+				centre = { 0.5578, 1.0093, 0 },
+				pivot = { 0.5578, 1.4363, 0 },
+				size = { 0.993, 1.3452, 0.9925 },
+			},
+			RightFoot = {
+				centre = { 0.5578, 0.234, 0 },
+				pivot = { 0.5578, 0.393, 0 },
+				size = { 1.0595, 0.468, 1.4514 },
+			},
+		},
+		presets = {
+			{ id = "axe_knight_common", assetId = 122709265305489, meshCount = 16 },
+		},
+	},
 }

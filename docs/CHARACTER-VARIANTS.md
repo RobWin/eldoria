@@ -314,6 +314,10 @@ and the modular Human parts ("Human player look").
   has no cloak. The tag `EldoriaCloth` tells `src/client/EldoriaCloth.client.luau` to swing it (`ClothSim`). The race selection preview
   removes its bones; how the boneless cloak renders there is untested. The elf man has one, together with his figure without the rigid cape (v2,
   129003685619999).
+- An option of the Robelior knight kit may have the same entry; only the cape has one. `FigureLibrary` loads it beside the two kit assets and then
+  swaps it in for both rigid cape meshes, for players and for bandits that wear the kit (with their outfit tint). The asset is 114153927399013 (seen in a Hub Play session with the code loaded
+  at runtime; synced boot not tested). With id 0 or after a failed load the rigid pair is worn. The race selection preview always shows the rigid pair. The id is
+  `CAPE_CLOTH_ASSET_ID` in `tools/gen/characters/export_robelior_kit.py`, which writes the manifest.
 - Enemies: `OrcRaider`, `DwarfOutlaw` and `ElfRogue` wear the same three figures. The elf women are loaded with
   `playerOnly`, so no enemy wears them, also not while the man is missing (then the `CreatureFactory` model is used).
 - `InsertService:LoadAsset` was verified in Studio only, not in a published place.

@@ -16,6 +16,8 @@
 	  - slots beard, legs, shins, footwear, shoulders, belt, bracers, hairstyle: nil choice key or "none" wears nothing. hairstyle is dropped while
 	    choice.headgear is not "none"; slots.hair (headgear extra) and choice.hair (rgb) are unrelated to it.
 	  - footwear option.hipHeight overrides the outfit's.
+	  - option.cloth: a skinned mesh of its own asset in place of the option's rigid ones (shape: clothProblem of
+	    FigureLibrary, which swaps it in when it is loaded; assetId 0 = not uploaded). Ignored here, never in `meshes`.
 	Human choices add hairstyle, legs, shins and footwear; with bodyVariants the outfit slot needs a "none" option.
 ]]
 

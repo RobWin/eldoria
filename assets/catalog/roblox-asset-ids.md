@@ -659,6 +659,16 @@ imported MeshPart does not move its bones, so export 1 unit = 1 stud. Tested in 
 | spike_flexcloak_elf_studs glb | 124875844856472 | superseded (still metre scale) | ede6b5432c4b93de9971b459dac278f522780a3f84ac9b3e030554eab9fb95ba |
 | spike_flexcloak_elf_v3 glb | 132502298747002 | stud scale, tested | 616ecd0eb147f8aeee70321526efd340a973a00598f6210c35c08f349183a254 |
 
+## Flexible cape of the Robelior human knight (2026-12-30)
+
+Own work, `tools/gen/characters/export_robelior_cloak.py --figure human_m_knight`, named by `CAPE_CLOTH_ASSET_ID` in
+`tools/gen/characters/export_robelior_kit.py`; the two rigid cape meshes stay as the fallback. Creator 12232298137, moderation Approved.
+Play session of the Hub on 2026-12-30 with the code loaded at runtime (nothing saved, one client): worn by the player, one piece under a 55 degree waist twist with bend, while running, turning, jumping and dodging; the belt strap shows through at times while running; synced boot, enemies and many capes at once not tested.
+
+| Asset | Id | GLB SHA-256 |
+|---|---|---|
+| robelior_cloak_human_m_knight-v1-20261230 | 114153927399013 | c4a5786ca5360102b68e57ca0e0bd81e748f115cc02f6056028b247d5ad5b543 |
+
 ## Enemy models v3 (2026-12-29)
 
 Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation Approved). Exporter: `tools/gen/characters/export_enemy_glb.py` at commit 5810872c. No joints or animation in the assets; not inserted or tested in Studio.
@@ -727,6 +737,16 @@ Part of this section because `enemy_rig_data.mjs` reads it; the exporter commit 
 | necromancer_uncommon | 101770844984882 | 716984d870500d21 |
 | necromancer_rare | 83205744211544 | 85eb84432a95e73f |
 | necromancer_legendary | 96190024148661 | 42b94154b925d70b |
+
+### Axe knight (2026-12-30)
+
+Part of this section because `enemy_rig_data.mjs` reads it; the exporter commit above does not apply. Owner design (cardboard figure), uploaded on the owner's request. Exported with `robelior_axe_knight.py --out` (GLB v4, commit c43d802f). Static Model of 16 meshes in studs, moderation Approved (creator 12232298137). Rig built with `EnemyRigBuilder.build` in a throwaway Studio place on 2026-12-30: stands upright, idle, walk, attack and hit clips play, the axe stays in the hand. Spawning, AI, damage and loot not playtested. Superseded, do not use: v1 88575880000513 (exported in metres, too small), v2 136896636988517 and v3 134899594669870 (cloth cut through the armour at bent joints). Wired behind switch `EldoriaEnemyRigs` (default off).
+
+Loot pieces, uploaded only, not wired and without item definitions; exported in metres like the Robelior human kit: armour kit v3 120995112256925 (v1 110053764868463 and v2 78756778472176 superseded), axe v1 85942232282503.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| axe_knight_common | 122709265305489 | dc4c53d95921a092 |
 
 ## Toy goblin and kobold v2 (2026-12-29, superseded)
 

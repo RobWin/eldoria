@@ -50,6 +50,7 @@ local Profiles: { [string]: Profile } = {
 	OrcShaman = copy(ARCHETYPES.biped),
 	ShadowCultist = copy(ARCHETYPES.biped),
 	Necromancer = copy(ARCHETYPES.biped),
+	AxeKnight = copy(ARCHETYPES.biped),
 	Wolf = copy(ARCHETYPES.quad),
 	WildBoar = copy(ARCHETYPES.quad),
 	GiantRat = copy(ARCHETYPES.quad),

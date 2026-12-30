@@ -54,6 +54,7 @@ local TRAIT_ORDER = { "tough", "fierce", "swift", "armored" }
 
 -- Keyed by config.Template (Adapter.ENEMY_TEMPLATES).
 EnemyStats.Templates = {
+	AxeKnight = { race = "Human", role = "guard" },
 	Bandit = { race = "Human", role = "brawler" },
 	CaveSpider = { race = "Neutral", role = "skirmisher" },
 	CaveTroll = { race = "Neutral", role = "brawler" },

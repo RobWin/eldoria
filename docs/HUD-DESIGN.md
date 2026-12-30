@@ -1,6 +1,6 @@
 # HUD design: vitals, icons, navigation and map (first slice)
 
-Status: plan and first slice (2026-12-22), PC-first. Runtime behaviour is **unverified in Studio**. Evidence labels: **[repo]**, **[official]**, **[third-party]**, **[unconfirmed]**. Research found thin sources: most "best practice" statements below are design judgement, not documented facts.
+Status: plan and first slice (2026-12-22), PC-first. Only the idle HUD was **seen in Studio** (2026-12-30); the rest of the runtime behaviour is unverified, the mana bar included. Evidence labels: **[repo]**, **[official]**, **[third-party]**, **[unconfirmed]**. Research found thin sources: most "best practice" statements below are design judgement, not documented facts.
 
 ## 1. State before this design [repo]
 
@@ -13,11 +13,22 @@ Status: plan and first slice (2026-12-22), PC-first. Runtime behaviour is **unve
 | Area | Content |
 |---|---|
 | Top centre | Compass bar (hidden while the map is open), heading box, waypoint distance; toasts stay at y 12 (600 wide) and can cover the compass while shown |
-| Bottom centre, from the bottom | Hotbar, item name, **vitals panel** (navy with gold border, up to 260 wide: from the top **Health** (heart, number/maximum), **Stamina** (bolt, amount), Hardcore only **Hunger** (bread) and **Thirst** (flask)), healing use bar with the air bar beside it, spell label, boss bar. The heal key hint stands right of the panel. |
+| Bottom centre, from the bottom | Hotbar, item name, **vitals panel** (navy with gold border, up to 260 wide: from the top **Health** (heart, number/maximum), **Stamina** (bolt, amount), only with a staff in the hand **Mana** (drop), Hardcore only **Hunger** (bread) and **Thirst** (flask)), healing use bar with the air bar beside it, spell label, boss bar. The heal key hint stands right of the panel. |
 | Bottom left | Inventory and Crafting buttons (navy and gold, position unchanged) |
 | Centre | Kept clear (crosshair, interaction prompts) |
 
-Rules: `UiLayout.bottomStack` places every bottom-centre element; `hud` (mouse, gamepad) and `touchHud` use it, so the design is the same everywhere (only the phone adds touch buttons). Icon column left of every bar (icon + bar, never text alone); health and **stamina are always visible**; fill colours are semantic (health red, stamina yellow, hunger orange, thirst blue); low states (<= 25 %) turn red; health additionally gets a "!" prefix (a "!" marker for the other bars is a follow-up) so colour is not the only signal. The **air** bar (thirst blue, only while the air is not full) has no height of its own: it shares the row of the healing bar, which is always on the view centre: the air bar stands right of it, and on short views left of it. A narrow air cell (about 50 px at 568x320) shows only the percentage. Below 450 px height (touch: 390) healing bar, air bar and spell label share one row (air left, healing in the middle, spell right) and, in Hardcore, health stands beside stamina and hunger beside thirst. Healing bar, air bar, spell label and boss bar are transient: they do not shrink the character sheet. A mouse window below 375 px height has no room for the whole stack under the mission banner. The engine health bar (by `EldoriaHealth`) and player list (by `EldoriaNavigation`) are disabled (`SetCoreGuiEnabled`, pcall with up to 8 retries) because Eldoria owns them.
+Rules: `UiLayout.bottomStack` places every bottom-centre element; `hud` (mouse, gamepad) and `touchHud` use it, so the design is the same everywhere (only the phone adds touch buttons). Icon column left of every bar (icon + bar, never text alone); health and **stamina are always visible**; fill colours are semantic (health red, stamina yellow, mana blue, hunger orange, thirst blue); low states (<= 25 %) turn red; health additionally gets a "!" prefix (a "!" marker for the other bars is a follow-up) so colour is not the only signal. The **air** bar (thirst blue, only while the air is not full) has no height of its own: it shares the row of the healing bar, which is always on the view centre: the air bar stands right of it, and on short views left of it. A narrow air cell (about 50 px at 568x320) shows only the percentage. Below 450 px height (touch: 390) healing bar, air bar and spell label share one row (air left, healing in the middle, spell right) and, in Hardcore, health stands beside stamina and hunger beside thirst. Healing bar, air bar, spell label and boss bar are transient: they do not shrink the character sheet. A mouse window below 375 px height has no room for the whole stack under the mission banner. The engine health bar (by `EldoriaHealth`) and player list (by `EldoriaNavigation`) are disabled (`SetCoreGuiEnabled`, pcall with up to 8 retries) because Eldoria owns them.
+
+**Mana bar** (`EldoriaMana`): shown only while the held Tool's `_ItemId` is a staff (`SpellCastRules.isStaff`). One client module, `ManaHud`, is that signal: every script of the bottom stack re-places itself on its change, and `HitFeedback` and `EnemyNameplate` pass it to `bottomStack`. It is a **placeholder**: there are no mana mechanics, so it is always full, shows no number and nothing drains it. Rows from the top:
+
+| View | Without a staff | With a staff |
+|---|---|---|
+| Tall, Normal | health / stamina | health / stamina / mana (one row more) |
+| Short, Normal | health / stamina | health / stamina and mana side by side |
+| Tall, Hardcore | health / stamina / hunger / thirst | health / stamina / mana / hunger and thirst side by side (2 px lower on mouse, no extra row) |
+| Short, Hardcore | health and stamina / hunger and thirst | health and stamina / hunger, thirst and mana |
+
+The character sheet always keeps room for the mana row (`sheetRect`).
 
 ## 3. Icons
 
@@ -46,7 +57,7 @@ Armor/shield row, HUD settings screen and presets, teammate bars (needs the part
 
 ## 7. Touch HUD
 
-Phones and tablets in landscape (`PlayerGui.ScreenOrientation = LandscapeSensor`, no portrait layout). `UiLayout.touchHud(width, height)` gives every rectangle in pixels of a `DeviceSafeInsets` GUI; `TouchHudCases` checks 568x320 to 932x430 and two tablet sizes for overlap. **Not run in Studio or on a device**; the zones of the default thumbstick and jump button are taken from the PlayerModule, not measured.
+Phones and tablets in landscape (`PlayerGui.ScreenOrientation = LandscapeSensor`, no portrait layout). `UiLayout.touchHud(width, height)` gives every rectangle in pixels of a `DeviceSafeInsets` GUI; `TouchHudCases` checks 568x320 to 932x430 and two tablet sizes for overlap. **Only the idle HUD was seen in Studio on 2026-12-30 (section 7 list below); not run on a device**; the zones of the default thumbstick and jump button are taken from the PlayerModule, not measured.
 
 | Area | Content |
 |---|---|

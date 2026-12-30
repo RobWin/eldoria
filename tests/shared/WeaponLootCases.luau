@@ -68,6 +68,7 @@ local cases: { Case } = {
 				OrcShaman = "orc",
 				ShadowCultist = "undead",
 				Necromancer = "undead",
+				AxeKnight = "bandit",
 			}
 			local n = 0
 			for template, people in pairs(s.loot.TEMPLATE_PEOPLE) do
@@ -76,7 +77,7 @@ local cases: { Case } = {
 				eq(s.loot.DROP_CHANCE[people], 0.06, "drop chance " .. people)
 				check(s.loot.rollEnemyDrop(template, s.defs.rows, 0, 0) ~= nil, "empty pool " .. template)
 			end
-			eq(n, 12, "mapped templates")
+			eq(n, 13, "mapped templates")
 			local server = s.read(SERVER)
 			for template in pairs(expected) do
 				check(

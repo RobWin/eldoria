@@ -4191,11 +4191,29 @@ end
 -- Figure enemies: roster templates on Lune's Roblox Instances with a fake loader, and the data of the three types.
 local rosterManifest = loadPure("src/server/RosterManifest.luau", "RosterManifest")
 local banditFigures = loadPure("src/server/BanditFigureManifest.luau", "BanditFigureManifest")
+-- The knight fragment with another asset id of its skinned cape.
+local function withCape(assetId: number): any
+	local function copy(value: any): any
+		if type(value) ~= "table" then
+			return value
+		end
+		local out: any = {}
+		for key, item in value do
+			out[key] = copy(item)
+		end
+		return out
+	end
+	local fragment = copy(robeliorKnight)
+	fragment.slots.cape.options.lion_blue.cloth.assetId = assetId
+	return fragment
+end
 local figureSubject = {
 	-- races: another manifest in place of RobeliorRaceFigureManifest. orcKitId: asset id of the orc kit instead of the one in
 	-- its manifest; without it the kit counts as not uploaded, so that no other test depends on the state of that upload.
-	load = function(races: any?, orcKitId: number?): any
+	-- capeId: the same for the skinned cape of the Robelior knight.
+	load = function(races: any?, orcKitId: number?, capeId: number?): any
 		local raceManifest = races or raceFigures
+		local knight = withCape(capeId or 0)
 		local library = luau.load(fs.readFile("src/server/FigureLibrary.luau"), {
 			debugName = "FigureLibrary",
 			environment = {
@@ -4212,7 +4230,7 @@ local figureSubject = {
 						KitManifestHumanM = humanKits.human_m.manifest,
 						KitManifestHumanF = humanKits.human_f.manifest,
 						KitManifestRobeliorHumanM = robeliorBase,
-						KitManifestRobeliorHumanMKnight = robeliorKnight,
+						KitManifestRobeliorHumanMKnight = knight,
 						KitManifestRobeliorOrc = orcKit,
 						KitRules = kitRules,
 					},
@@ -4225,7 +4243,7 @@ local figureSubject = {
 							or module == humanKits.human_m.manifest
 							or module == humanKits.human_f.manifest
 							or module == robeliorBase
-							or module == robeliorKnight
+							or module == knight
 							or module == orcKit
 							or module == kitRules,
 						"FigureLibrary may only require its manifests and KitRules"
