@@ -1,18 +1,26 @@
 --!strict
--- The converted sword cuts of AnimationClips (KayKit) as swings in the MeleePoseData format: MeleePoseDriver plays them as
--- the variant LIBRARY of the sword combo. Pure presentation data, no Roblox services; see docs/ANIMATION-PIPELINE.md.
+-- The converted sword cuts of AnimationClips as swings in the MeleePoseData format. The KayKit cuts (get) are what
+-- MeleePoseDriver plays as the variant LIBRARY of the sword combo; the gripped UAL2 cuts (getDirectional) are its variant
+-- DIRECTIONAL_LIBRARY of the directional sword, which nothing selects yet. Pure presentation data, no Roblox services; see
+-- docs/ANIMATION-PIPELINE.md.
 --
--- RETIMING: the step keeps the markers and the duration of its MeleePoseData clip, so trails, hit and send time do not
--- change. The library clip is warped piecewise linearly: its start lies LEAD after the start of the swing, its TrailOn, Hit
+-- RETIMING of the combo: the step keeps the markers and the duration of its MeleePoseData clip, so trails, hit and send
+-- time do not change. The library clip is warped piecewise linearly: its start lies LEAD after the start of the swing, its TrailOn, Hit
 -- and TrailOff lie exactly on the markers of the step and its end TAIL before End. The first and last key of the swing are
 -- the neutral pose, like in every other clip.
+-- The directional cuts use the same warp with a Timing of their own, see DIRECTIONAL.
 -- The library keys a part only where it moves. A part with no key at a warp anchor would be eased straight across the change
 -- of speed, so every anchor keys ALL parts with the pose the clip shows there: retimed(warp(t)) == source(t).
 
+local DirectionalMeleeRules = require(script.Parent.DirectionalMeleeRules)
 local MeleePoseData = require(script.Parent.MeleePoseData)
 local PoseSample = require(script.Parent.PoseSample)
 
 export type Anchor = { source: number, target: number }
+-- How a clip is laid into a swing; a missing field is the default of the combo. anchors: the whole list, in place of the one
+-- made from the markers, lead and tail. It must still hit every marker, because each marker needs a key.
+export type Timing = { lead: number?, tail: number?, anchors: { Anchor }? }
+export type DirectionalCut = { source: any, markers: MeleePoseData.Markers, timing: Timing }
 
 local CombatClips = {}
 
@@ -32,15 +40,18 @@ CombatClips.SOURCES = {
 } :: { any }
 
 -- Source times and the swing times they are moved to, both strictly increasing.
-function CombatClips.anchors(source: any, markers: MeleePoseData.Markers): { Anchor }
+function CombatClips.anchors(source: any, markers: MeleePoseData.Markers, timing: Timing?): { Anchor }
 	local from = source.markers
-	local list: { Anchor } = {
-		{ source = 0, target = CombatClips.LEAD },
-		{ source = from.TrailOn, target = markers.TrailOn },
-		{ source = from.Hit, target = markers.Hit },
-		{ source = from.TrailOff, target = markers.TrailOff },
-		{ source = from.End, target = markers.End - CombatClips.TAIL },
-	}
+	local lead = timing and timing.lead or CombatClips.LEAD
+	local tail = timing and timing.tail or CombatClips.TAIL
+	local list: { Anchor } = timing and timing.anchors
+		or {
+			{ source = 0, target = lead },
+			{ source = from.TrailOn, target = markers.TrailOn },
+			{ source = from.Hit, target = markers.Hit },
+			{ source = from.TrailOff, target = markers.TrailOff },
+			{ source = from.End, target = markers.End - tail },
+		}
 	for index = 2, #list do
 		local a, b = list[index - 1], list[index]
 		assert(b.source > a.source and b.target > a.target, "warp anchors must increase")
@@ -65,8 +76,12 @@ function CombatClips.warp(anchors: { Anchor }, time: number): number
 end
 
 -- The library clip `source` as a swing with exactly `markers`. Does not change its inputs.
-function CombatClips.retime(source: any, markers: MeleePoseData.Markers): MeleePoseData.Animation
-	local anchors = CombatClips.anchors(source, markers)
+function CombatClips.retime(
+	source: any,
+	markers: MeleePoseData.Markers,
+	timing: Timing?
+): MeleePoseData.Animation
+	local anchors = CombatClips.anchors(source, markers, timing)
 	local seen: { [string]: boolean } = {}
 	for _, keyframe in ipairs(source.keyframes) do
 		assert(keyframe.easing == nil or keyframe.easing == "Linear", "only Linear keys can be split")
@@ -143,6 +158,55 @@ function CombatClips.get(weaponType: string?, stepIndex: number?): MeleePoseData
 	if not animation then
 		animation = CombatClips.retime(source, normal.markers)
 		built[stepIndex] = animation
+	end
+	return animation
+end
+
+-- ===== directional cuts =====
+
+CombatClips.DIRECTIONAL_TYPE = "swordDirectional"
+CombatClips.DIRECTIONAL_REV = 102 -- like REV, of the directional mapping
+CombatClips.DIRECTIONAL_END = 0.87 -- End of the DirectionalPoseData clips: with the fade-out the shortest swing interval
+
+-- Hit is the end of the server's wind-up; the trail starts and ends as long before and after it as in the clip, so the strike
+-- itself plays at the speed of the source. Only the wind-up is stretched and the follow-through shortened.
+local function directionalCut(source: any, timing: Timing): DirectionalCut
+	local from, hit = source.markers, DirectionalMeleeRules.WINDUP
+	return {
+		source = source,
+		markers = {
+			TrailOn = hit - (from.Hit - from.TrailOn),
+			Hit = hit,
+			TrailOff = hit + (from.TrailOff - from.Hit),
+			End = CombatClips.DIRECTIONAL_END,
+		},
+		timing = timing,
+	}
+end
+
+-- [DirectionalSwing step]: right, left, overhead. The thrust (4) has no clip. The clips start and end turned (pelvis up to 117
+-- degrees), so lead and tail are long: the tail is the only way back to the guard.
+CombatClips.DIRECTIONAL = {
+	directionalCut(require(script.Parent.AnimationClips.CombatSwordRight), { lead = 0.2, tail = 0.2 }),
+	directionalCut(require(script.Parent.AnimationClips.CombatSwordLeft), { lead = 0.2, tail = 0.16 }),
+	directionalCut(require(script.Parent.AnimationClips.CombatSwordOverhead), { lead = 0.2, tail = 0.16 }),
+} :: { DirectionalCut }
+
+local builtDirectional: { [number]: MeleePoseData.Animation } = {}
+
+-- The library cut of a directional step, nil for every other weapon type and for a step without a clip. Built once.
+function CombatClips.getDirectional(weaponType: string?, stepIndex: number?): MeleePoseData.Animation?
+	if weaponType ~= CombatClips.DIRECTIONAL_TYPE or type(stepIndex) ~= "number" then
+		return nil
+	end
+	local cut = CombatClips.DIRECTIONAL[stepIndex]
+	if not cut then
+		return nil
+	end
+	local animation = builtDirectional[stepIndex]
+	if not animation then
+		animation = CombatClips.retime(cut.source, cut.markers, cut.timing)
+		builtDirectional[stepIndex] = animation
 	end
 	return animation
 end
