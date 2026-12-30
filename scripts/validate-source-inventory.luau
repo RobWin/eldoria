@@ -174,6 +174,7 @@ local expected = {
 	"src/server/WeaponLedger.luau",
 	"tests/shared/WeaponLedgerCases.luau",
 	"tests/shared/WeaponLedgerPoolsCases.luau",
+	"tests/shared/WeaponLedgerStashCases.luau",
 	"src/shared/Eldoria/WeaponConditionProtocol.luau",
 	"src/shared/Eldoria/WeaponConditionOutbox.luau",
 	"src/shared/Eldoria/WeaponConditionState.luau",

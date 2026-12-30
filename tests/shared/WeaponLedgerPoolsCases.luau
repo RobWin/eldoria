@@ -62,7 +62,7 @@ local function newRng(seed: number): (number) -> number
 end
 
 --[[
-	Players on a fresh gate whose hook is the store. `options`: records, loose, shields (the limits). w.announced,
+	Players on a fresh gate whose hook is the store. `options`: records, loose, shields, imports (the limits). w.announced,
 	w.bound and w.warnings log the callbacks; w.announce, w.bindings, w.warn and w.getDef replace them; w.faults are the
 	complaints of the gate. Every action takes the player last and defaults to w.player.
 ]]
@@ -108,7 +108,12 @@ local function newWorld(s: any, options: any?): any
 		lowDurability = s.instances.LOW_DURABILITY,
 		slotOrder = s.equipment.SLOT_ORDER,
 		salt = SALT,
-		limits = { records = o.records or 64, loose = o.loose or 64, shields = o.shields or 32 },
+		limits = {
+			records = o.records or 64,
+			loose = o.loose or 64,
+			shields = o.shields or 32,
+			imports = o.imports or 128,
+		},
 		record = function(player: any): any
 			return gate.store.record(player)
 		end,
@@ -1278,4 +1283,8 @@ local cases: { Case } = {
 	},
 }
 
-return cases
+-- For WeaponLedgerStashCases; the runner only iterates the list part.
+local exported: any = cases
+exported.kit = { newWorld = newWorld, check = check, eq = eq, copyOf = copyOf, show = show }
+
+return exported
