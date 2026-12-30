@@ -1183,6 +1183,7 @@ end
 local strafeSubject = table.clone(bowSubject)
 strafeSubject.strafe =
 	jointWriterSubject.load("src/shared/Eldoria/StrafeYaw.luau", { CFrame = roblox.CFrame })
+combatSubject.strafe = strafeSubject.strafe -- CombatClipsCases runs its swings in the world of SwordGuardCases
 strafeSubject.bowModules = table.clone(bowSubject.bowModules)
 strafeSubject.bowModules.StrafeYaw = strafeSubject.strafe
 for _, case in ipairs(require("./shared/StrafeYawCases")) do
