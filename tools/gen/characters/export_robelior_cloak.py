@@ -1,12 +1,13 @@
-"""The cape of a figure as ONE skinned mesh (flex_cloak) on a small bone chain, as GLB + JSON at stud scale: elf man or human lion knight.
+"""The cape of a figure as ONE skinned mesh (flex_cloak) on a small bone chain, as GLB + JSON at stud scale: elf man, human lion knight or human in leather armour.
 
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \\
-    --python tools/gen/characters/export_robelior_cloak.py -- --out DIR [--figure elf|human_m_knight] [--preview DIR] [--version vN] [--date YYYYMMDD] [--res N] [--samples N]
+    --python tools/gen/characters/export_robelior_cloak.py -- --out DIR [--figure elf|human_m_knight|human_m_leather] [--preview DIR] [--version vN] [--date YYYYMMDD] [--res N] [--samples N]
 
 Every mesh of slot "cape" (cloth, gold border, emblem, hem leaves; UpperTorso and LowerTorso pieces) is joined into one mesh named flex_cloak
 with its vertex colours, so nothing splits at the waist. The figure to wear the elf cloak on: export_robelior_race_figure.py --without-cape.
 The cape of the knight replaces the two rigid cape meshes of the modular kit (cloth entry of KitManifestRobeliorHumanMKnight.luau, written by
-export_robelior_kit.py); it is measured from the UpperTorso centre of the kit rig, and its rolled collar hangs on CloakRoot alone.
+export_robelior_kit.py), the plain brown cape of the leather armour those of KitManifestRobeliorHumanMLeather.luau (export_robelior_leather.py).
+Both are measured from the UpperTorso centre of the kit rig, and the rolled collar hangs on CloakRoot alone.
 Bones: CloakRoot at the shoulder line, Cloak_{L,M,R}{1,2,3} chains (L = character's left = +x Blender = -X Roblox). Weights are a function of
 (x, z) only, so the emblem and leaves follow the cloth under them; they start at the top edge of the cloth.
 STUD SCALE: 1 exported unit = 1 stud. Resizing an imported skinned MeshPart does not move its bones, so the game never resizes it.
@@ -31,6 +32,7 @@ import export_robelior_kit as K  # noqa: E402
 import export_robelior_race_figure as X  # noqa: E402
 import lowpoly_build as lb  # noqa: E402
 import robelior_human as R  # noqa: E402
+import robelior_leather as L  # noqa: E402
 from export_lowpoly_kit import linear  # noqa: E402
 
 STUD = 1.0  # exported 1 unit = 1 stud: resizing an imported skinned mesh does not rescale its bones
@@ -49,8 +51,8 @@ def elf():
                 units="in figure space, Y=0 on the floor of the full figure")
 
 
-def human_m_knight():
-    cfg = F.human()
+def kit_cape(name, preview, cfg, option):
+    """The cape option of an outfit of the modular human kit, joined from its two rigid pieces, on the figure that wears that outfit."""
     base, rig = R.base_rig(), R.Rig(R.fit_scales(cfg["fit"]))
     f = R.Frame(base, rig)
     meshes, top = {}, None
@@ -58,26 +60,33 @@ def human_m_knight():
         kit = build(f)
         kit.rows = {k: v for k, v in kit.rows.items() if F.wanted(k, cfg)}
         meshes.update(K.bake_kit(kit, base, rig))                 # places the components on the race rig, their order stays
-        top = kit.rows.get(("cape", "lion_blue", "UpperTorso", "fixed"), top)
-    edge = float(top[0].v[:, 2].max())                            # the first component is the blue cloth
+        top = kit.rows.get(("cape", option, "UpperTorso", "fixed"), top)
+    edge = float(top[0].v[:, 2].max())                            # the first component is the cloth
     rolls = [float(q.v[:, 2].max()) > edge + .05 for q in top]
     assert sum(rolls) == 2 and rolls[-2:] == [True, True], ("the rolled collar (hood and lining) is not found", rolls)
-    name = K.ks.mesh_name("cape", "lion_blue", "UpperTorso", "fixed", None)
-    meshes[name]["root"] = np.repeat(rolls, [len(q.v) for q in top])
+    meshes[K.ks.mesh_name("cape", option, "UpperTorso", "fixed", None)]["root"] = np.repeat(rolls, [len(q.v) for q in top])
     # the joined cape must fill exactly the box of the two rigid pieces of the manifest
     pieces = [K.part_info(rig, m, n) for n, m in meshes.items() if m["key"][0] == "cape"]
     assert sorted(p["part"] for p in pieces) == ["LowerTorso", "UpperTorso"]
     centre = [np.array(F.rob(np.array(rig.centre[p["part"]][:]))) + p["offset"] for p in pieces]
     half = [np.array(p["size"]) / 2 for p in pieces]
     lo, hi = np.min([c - h for c, h in zip(centre, half)], 0), np.max([c + h for c, h in zip(centre, half)], 0)
-    cloth = K.cape_cloth(rig, meshes)
+    cloth = K.cape_cloth(rig, meshes, 0)                          # only its box is used
     assert np.abs(hi - lo - cloth["size"]).max() < .0005, ("size", hi - lo, cloth)
     assert np.abs((hi + lo) / 2 - F.rob(np.array(rig.centre["UpperTorso"][:])) - cloth["offset"]).max() < .0005, ("offset", (hi + lo) / 2, cloth)
-    return dict(name="human_m_knight", race="human_m", preview="human-knight-cape", rig=rig, meshes=meshes, floor=0.0, cfg=cfg, edge=edge, cloth=cloth,
+    return dict(name=name, race="human_m", preview=preview, rig=rig, meshes=meshes, floor=0.0, cfg=cfg, edge=edge, cloth=cloth,
                 units="in the space of the kit rig, Y=0 on its floor")
 
 
-FIGURES = {"elf": elf, "human_m_knight": human_m_knight}
+def human_m_knight():
+    return kit_cape("human_m_knight", "human-knight-cape", F.human(), "lion_blue")
+
+
+def human_m_leather():
+    return kit_cape("human_m_leather", "human-leather-cape", dict(F.human(), builders=(R.build_base, L.build), knight=L.OPTIONS), L.CAPE["option"])
+
+
+FIGURES = {"elf": elf, "human_m_knight": human_m_knight, "human_m_leather": human_m_leather}
 
 
 def smooth(t):

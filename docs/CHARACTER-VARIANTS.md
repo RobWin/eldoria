@@ -318,6 +318,8 @@ and the modular Human parts ("Human player look").
   swaps it in for both rigid cape meshes, for players and for bandits that wear the kit (with their outfit tint). The asset is 114153927399013 (seen in a Hub Play session with the code loaded
   at runtime; synced boot not tested). With id 0 or after a failed load the rigid pair is worn. The race selection preview always shows the rigid pair. The id is
   `CAPE_CLOTH_ASSET_ID` in `tools/gen/characters/export_robelior_kit.py`, which writes the manifest.
+- The brown cape of the leather armour works the same way (`CAPE_CLOTH_ASSET_ID` in `export_robelior_leather.py`, 90022314686970). In the mesh library it is
+  `Skin_Cloak_leather`, the knight's is `Skin_Cloak`; either can fail alone.
 - Enemies: `OrcRaider`, `DwarfOutlaw` and `ElfRogue` wear the same three figures. The elf women are loaded with
   `playerOnly`, so no enemy wears them, also not while the man is missing (then the `CreatureFactory` model is used).
 - `InsertService:LoadAsset` was verified in Studio only, not in a published place.
@@ -835,7 +837,10 @@ a man, beard: character sheet (K), then Look.
 
 - `FigureLibrary.RACE_KITS` maps race and body to a `KITS` entry (`Human_m`, `Human_f`). The worn figure is named in the
   attribute `EldoriaFigure` (`kit_human_m`, `kit_human_f`).
-- `KITS.Human_m_robelior` (two assets: `KitManifestRobeliorHumanM` base and `KitManifestRobeliorHumanMKnight`, ids `FigureLibrary.ROBELIOR_BASE_ASSET_ID` / `ROBELIOR_KNIGHT_ASSET_ID`) is not in `RACE_KITS`: `kitId` returns it for a male human once both assets built, else `Human_m`, else the legacy body (id 0 skips the load). While it is still loading, `kitReady` and `kitPlan` give nothing for a male human even if `Human_m` is built, so an early joiner waits (`awaitFigures`) and then gets the final kit. The knight pieces are folded into outfit `knight_lion` of a merged copy; `kitPlan` translates the whole look to Robelior ids, forces the knight outfit and sets headgear, legs, shins and footwear to `none`. UNVERIFIED in Studio.
+- `KITS.Human_m_robelior` (two assets: `KitManifestRobeliorHumanM` base and `KitManifestRobeliorHumanMKnight`, ids `FigureLibrary.ROBELIOR_BASE_ASSET_ID` / `ROBELIOR_KNIGHT_ASSET_ID`) is not in `RACE_KITS`: `kitId` returns it for a male human once both assets built, else `Human_m`, else the legacy body (id 0 skips the load). While it is still loading, `kitReady` and `kitPlan` give nothing for a male human even if `Human_m` is built, so an early joiner waits (`awaitFigures`) and then gets the final kit. The knight pieces are folded into outfit `knight_lion` of a merged copy; `kitPlan` translates the whole look to Robelior ids, wears the knight outfit (or `leather`, see below) and sets headgear, legs, shins and footwear to `none`. UNVERIFIED in Studio.
+- Outfit `leather` of that kit (`KitManifestRobeliorHumanMLeather`, `FigureLibrary.ROBELIOR_LEATHER_ASSET_ID` 138253540225453, seen in a Hub Play session with the code loaded at runtime) is optional: it is
+  added to the built kit only after its asset loaded and passed the checks; otherwise the kit is the knight kit as before. Only a choice with
+  `outfit = "leather"` wears it, and nothing makes that choice yet: `LookData`, the default, the women and the bandits are unchanged.
 - `LookData` options with `body` exist for that body only. A stored choice of the other body stays stored and counts as unchosen, so
   `kitChoice` always returns ids of the worn body's manifest and changing the body back restores the look. A woman has no beard slot.
 - Clothes come only from worn items (`HumanKitClothes`): `LeatherCap` = cap, `IronHelm` = kettle hat, `LeatherJerkin` = outfit `trapper`,

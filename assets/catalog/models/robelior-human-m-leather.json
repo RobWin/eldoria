@@ -1,0 +1,34 @@
+{
+  "id": "robelior-human-m-leather",
+  "summary": "Brown leather armour of the modular Robelior human man, without shoulder pieces: cuirass with crossed chest straps, skirt, thigh flaps, belt, bracers, trousers, boots and a plain brown cape.",
+  "category": "character-body",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "robelior",
+    "r15",
+    "modular",
+    "toy-style",
+    "male",
+    "human",
+    "leather",
+    "armour",
+    "outfit"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "138253540225453",
+      "state": "current",
+      "name": "kit_robelior_human_m_leather-v1-20261230"
+    }
+  ],
+  "usage": {
+    "characters": [
+      "Prepared, not worn by anybody yet: optional outfit \"leather\" of the Robelior human man kit (src/server/FigureLibrary.luau, src/server/KitManifestRobeliorHumanMLeather.luau); asset 138253540225453"
+    ]
+  },
+  "specMissing": true,
+  "notes": "Uploaded as 138253540225453 (2026-12-30, moderation Approved). Seen in a Play session of the Hub on 2026-12-30 with the code loaded at runtime (nothing saved, one client), worn by the player through an explicit choice: standing, running, turning, jumping, dodge roll; synced boot, strong waist twist and many wearers not tested. Own work, procedural: tools/gen/characters/export_robelior_leather.py, geometry robelior_leather.py, taken over from the clothing session's set (branch feat/clothing-kits, commit aa8dced9) without its shoulder pieces and back yoke, with a closed inner sleeve at the elbow. Upload file kit_robelior_human_m_leather-v1-20261230.glb (SHA-256 bc7acc9b34a9e69558b91653cad99f7397d4c7e85812eb0b7a5b32c67504ad16, 22 meshes, 20376 triangles, at most 3012 per mesh). The torso is two rigid pieces that meet at the waist; in a strongly bent waist and knee neighbouring pieces cut into each other. Front/pivot: front +Z in the GLB like the other kit files, FigureLibrary turns it; each mesh is placed by its offset in the manifest. Collision: none, display only. Exporter --qa on 2026-12-30: closed meshes, no layer cuts another at rest or with raised arms, the cloth of the cape stays 0.033 studs or more off the armour at rest. Review: the building agent (Claude) viewed front, side, rear and three-quarter Blender renders of the whole figure and five poses on 2026-12-30. Owner acceptance pending. The Model Definition of Done is still open (no spec, no owner acceptance). Upper-arm skin shows up to 0.035 studs outside the clothes in the swing pose (--qa)."
+}

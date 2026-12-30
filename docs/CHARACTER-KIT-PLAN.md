@@ -135,6 +135,10 @@ bodyVariants, slots, skinTones, presets) and `KitManifestRobeliorHumanMKnight.lu
 - **Flexible cape (2026-12-30, uploaded as 114153927399013):** `export_robelior_cloak.py --figure human_m_knight` joins both cape pieces into one skinned mesh (9,152
   triangles, ten bones, collar on the root bone; `robelior_cloak_human_m_knight-v1-20261230.glb`). The knight manifest names it as `cloth` with
   asset 114153927399013; the rigid pieces are the fallback. Seen in a Play session of the Hub with the code loaded at runtime.
+- **Leather armour (2026-12-30, uploaded, seen in a Hub Play session with code loaded at runtime):** `export_robelior_leather.py` (geometry `robelior_leather.py`, from the clothing session's
+  set, without shoulder pieces) writes `kit_robelior_human_m_leather.glb` (22 meshes, 20,376 triangles) and `KitManifestRobeliorHumanMLeather.luau`;
+  `--qa` checks it, `--save-blend` writes `assets/source/robelior-human-m-leather.blend`. Its plain brown cape is skinned like the knight's
+  (`export_robelior_cloak.py --figure human_m_leather`, 3,904 triangles). The torso is still two rigid pieces that meet at the waist.
 - **Animation-test findings (measured by `--qa`, rigid parts, so not zero everywhere):** (1) `clash` pauldron against head: 0 points at rest, bent, swing
   and crouch, 0 points with the arms raised forward and up to 0.047 studs deep sideways (the sideways raise also puts the pauldron up to 0.057 into the
   scarf or torso); (2) the thigh against shin or boot overlap is the largest remaining gap: 0.223 studs bent, 0.098 swinging, 0.233 crouching; the

@@ -490,15 +490,20 @@ def footwear(kit, f):
     kit.lr("footwear", "boots_leather", "Foot", "fixed", out + [g.move(m)])
 
 
-def cape(kit, f):
-    """Rigid blue cape with a gold lion on the back, cut at the waist: the upper piece belongs to UpperTorso, the lower to LowerTorso."""
+LION_CAPE = dict(option="lion_blue", cloth=BLUE, border=GOLD, lining=CAPE_LINING, emblem=True, back=0.0)
+
+
+def cape(kit, f, look=LION_CAPE):
+    """Rigid cape, cut at the waist: the upper piece belongs to UpperTorso, the lower to LowerTorso. look: option id, colours, emblem (the gold lion and
+    the hem ornaments; without it the cape is plain) and back (studs the whole cape stands further off the body)."""
+    option, cloth, border, off = look["option"], look["cloth"], look["border"], look["back"]
     w, b = f.w, f.torso
     zt, zh = w + 1.50, f.hem
     zz = lambda v: zt + (zh - zt) * v  # noqa: E731
     vw = (zt - w) / (zt - zh)
 
     def lean(z):
-        return np.where(z >= w, b.y(0, np.maximum(z, w), 1) + .12 + .10 * np.clip(1 - (z - w) / .5, 0, 1), .72 + .18 * np.clip((w - z) / 1.03, 0, 1))      # clears belt studs and thigh flaps, then hangs straight
+        return np.where(z >= w, b.y(0, np.maximum(z, w), 1) + .12 + .10 * np.clip(1 - (z - w) / .5, 0, 1), .72 + .18 * np.clip((w - z) / 1.03, 0, 1)) + off      # clears belt studs and thigh flaps, then hangs straight
 
     def fn(u, v):
         z = zz(v)
@@ -509,36 +514,37 @@ def cape(kit, f):
     def piece(va, vb, hem):
         g = lambda a, b_: (lambda u, v: fn(a + (b_ - a) * u, va + (vb - va) * v))  # noqa: E731
         k = .012 if hem else 0            # the lower piece laps over the upper one at the waist
-        res = [sheet(g(0, 1), .04 + k, BLUE, o, .03, 14, 10 if hem else 6, -.07)]
-        res.append(sheet(g(0, .045), .062 + k, GOLD, o, .022, 2, 10 if hem else 6, -.07))
-        res.append(sheet(g(.955, 1), .062 + k, GOLD, o, .022, 2, 10 if hem else 6, -.07))
+        res = [sheet(g(0, 1), .04 + k, cloth, o, .03, 14, 10 if hem else 6, -.07)]
+        res.append(sheet(g(0, .045), .062 + k, border, o, .022, 2, 10 if hem else 6, -.07))
+        res.append(sheet(g(.955, 1), .062 + k, border, o, .022, 2, 10 if hem else 6, -.07))
         if hem:
-            res.append(sheet(lambda u, v: fn(u, vb - .055 + .055 * v), .062 + k, GOLD, o, .022, 14, 2, -.07))
+            res.append(sheet(lambda u, v: fn(u, vb - .055 + .055 * v), .062 + k, border, o, .022, 14, 2, -.07))
         return res
     upper = piece(0, vw + .04, False)
     lower = piece(vw, 1, True)
-    em = H.lion(0, w - .54, .78)      # middle of the cape: as high as it fits wholly on the lower piece, never across the cut at the waist
     rot = Matrix.Rotation(math.pi, 4, "Z")
-    em = [q.move(rot) for q in em]
-    lower += on(em, lambda x, z: lean(z) + .04 + .012 + .025 + .015)      # lap of the lower piece and its ripples
+    if look["emblem"]:
+        em = H.lion(0, w - .54, .78)      # middle of the cape: as high as it fits wholly on the lower piece, never across the cut at the waist
+        em = [q.move(rot) for q in em]
+        lower += on(em, lambda x, z: lean(z) + .04 + .012 + .025 + .015)      # lap of the lower piece and its ripples
     # collar: a thick rolled hood behind the neck with a darker lining roll, standing on the top edge of the cape
     xs = np.linspace(-.82, .82, 9)
     yb = float(lean(zt - .05)) + .10
     roll = lambda dy, dz: [(x, yb + dy - .52 * (x / .82) ** 4, zt + dz + .05 * (1 - (x / .82) ** 2)) for x in xs]  # noqa: E731
     taper = lambda q: .20 * np.sin(np.pi * np.clip(q, .03, .97)) ** .45 + .01  # noqa: E731
-    upper.append(sweep(roll(.06, -.02), taper, .15, (0, 0, 1), BLUE, 12, 30, 2.4, ridge=.15, ends=.03))
-    upper.append(sweep(roll(-.10, -.05), lambda q: taper(q) * .82, .11, (0, 0, 1), CAPE_LINING, 10, 24, 2.4, ends=.03))
+    upper.append(sweep(roll(.06, -.02), taper, .15, (0, 0, 1), cloth, 12, 30, 2.4, ridge=.15, ends=.03))
+    upper.append(sweep(roll(-.10, -.05), lambda q: taper(q) * .82, .11, (0, 0, 1), look["lining"], 10, 24, 2.4, ends=.03))
     # gold hem ornaments: a larger leaf-and-scroll piece in the middle and four smaller ones, laid on the wavy cape surface
     half = [(0, .34), (.07, .21), (.09, .07), (.17, .15), (.29, .18), (.35, .10), (.31, .00), (.21, -.06), (.11, -.07), (.08, -.16), (0, -.23)]
     shape = half + [(-x, z) for x, z in half[-2:0:-1]]
-    for xc, k in ((0, .62), (-.40, .46), (.40, .46), (-.80, .40), (.80, .40)):
+    for xc, k in ((0, .62), (-.40, .46), (.40, .46), (-.80, .40), (.80, .40)) if look["emblem"] else ():
         g = plate([[(x * k, z * k) for x, z in shape]], .03, .008, GOLD, 1).move(rot)
         g.v[:, 0] += xc
         g.v[:, 2] += zh + .21
         surf = lambda x, z: lean(z) + .025 * np.sin((x / (.74 + .38 * np.clip((z - zt) / (zh - zt), 0, 1)) + 1) / 2 * math.pi * 6) * np.sqrt(np.clip((z - zt) / (zh - zt), 0, 1)) + .052 + .025  # noqa: E731
         lower += on([g], surf)
-    kit.put("cape", "lion_blue", "UpperTorso", "fixed", upper)
-    kit.put("cape", "lion_blue", "LowerTorso", "fixed", lower)
+    kit.put("cape", option, "UpperTorso", "fixed", upper)
+    kit.put("cape", option, "LowerTorso", "fixed", lower)
 
 
 # ---------------------------------------------------------------- assembly

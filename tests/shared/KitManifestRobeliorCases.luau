@@ -1,7 +1,8 @@
 --!strict
--- The generated src/server/KitManifestRobeliorHumanM.luau (base) and KitManifestRobeliorHumanMKnight.luau (fit references).
--- Subject: { rules, base, knight }. The GLBs are checked by their exporter (tools/gen/characters/export_robelior_kit.py)
--- and tests/robelior-human-kit.test.mjs.
+-- The generated src/server/KitManifestRobeliorHumanM.luau (base), KitManifestRobeliorHumanMKnight.luau (fit references) and
+-- KitManifestRobeliorHumanMLeather.luau (leather armour). Subject: { rules, base, knight, leather }. The GLBs are checked by
+-- their exporters (tools/gen/characters/export_robelior_kit.py, export_robelior_leather.py) and
+-- tests/robelior-human-kit.test.mjs.
 type Case = { name: string, run: (any) -> () }
 
 local PARTS = {
@@ -53,9 +54,9 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "mesh names, kinds and triangle caps hold in both fragments, no key is in both",
+		name = "mesh names, kinds and triangle caps hold in all fragments, no key is in two",
 		run = function(s)
-			for _, manifest in { s.base, s.knight } do
+			for _, manifest in { s.base, s.knight, s.leather } do
 				for key, mesh in manifest.meshes do
 					assert(#key <= MAX_NAME, `{key}: name too long`)
 					local slot, option, part, kind = string.match(key, "^(%a+)__([%w_]+)__(%a+)__(%a+)$")
@@ -74,6 +75,9 @@ local cases: { Case } = {
 			end
 			for key in s.knight.meshes do
 				assert(s.base.meshes[key] == nil, `{key} is in both fragments`)
+			end
+			for key in s.leather.meshes do
+				assert(s.base.meshes[key] == nil and s.knight.meshes[key] == nil, `{key} is in two fragments`)
 			end
 			assert(count(s.base.meshes) > 20 and count(s.knight.meshes) > 20, "mesh counts")
 		end,
@@ -135,6 +139,38 @@ local cases: { Case } = {
 				"boots and bare feet need the same hip height"
 			)
 			assert(s.knight.slots.cape and s.knight.slots.shoulders and s.knight.slots.belt, "slots")
+		end,
+	},
+	{
+		name = "the leather armour has one option per slot, every mesh in one of them, and no shoulder pieces",
+		run = function(s)
+			local leather = s.leather
+			assert(
+				leather.race == "robelior_human_m_leather"
+					and leather.glb == "kit_robelior_human_m_leather.glb",
+				"race or glb"
+			)
+			assert(count(leather.slots) == 6 and leather.slots.shoulders == nil, "slots")
+			local listed: { [string]: boolean } = {}
+			for slot, data in leather.slots do
+				assert(count(data.options) == 1 and data.options[data.default], `{slot}: one option`)
+				local option = data.options[data.default]
+				for _, list in { option.meshes or {}, option.colourway or {} } do
+					for _, key in list do
+						assert(leather.meshes[key] and not listed[key], `{slot}: {key}`)
+						listed[key] = true
+					end
+				end
+			end
+			assert(count(listed) == count(leather.meshes), "a mesh in no slot")
+			assert(leather.slots.outfit.default == "leather", "the outfit id FigureLibrary merges")
+			assert(
+				math.abs(
+					leather.slots.outfit.options.leather.hipHeight
+						- s.base.slots.outfit.options.none.hipHeight
+				) < 0.01,
+				"hip height"
+			)
 		end,
 	},
 }
