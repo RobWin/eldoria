@@ -4809,8 +4809,14 @@ for _, case in ipairs(require("./shared/HealingCases")) do
 	table.insert(suites, { case = case, subject = healingSubject })
 end
 
--- Weapon condition on the owned entries (ADR 0027 slice 4b-2, steps 5a and 5b-1, unwired) through the real gate.
-for _, list in ipairs({ require("./shared/WeaponLedgerCases"), require("./shared/WeaponLedgerPoolsCases") }) do
+-- Weapon condition on the owned entries (ADR 0027 slice 4b-2, steps 5a to 5c-1, unwired) through the real gate.
+for _, list in
+	ipairs({
+		require("./shared/WeaponLedgerCases"),
+		require("./shared/WeaponLedgerPoolsCases"),
+		require("./shared/WeaponLedgerStashCases"),
+	} :: { any })
+do
 	for _, case in ipairs(list) do
 		table.insert(suites, {
 			case = case,
@@ -4825,6 +4831,9 @@ for _, list in ipairs({ require("./shared/WeaponLedgerCases"), require("./shared
 				owner = gridOwner,
 				grid = gridInventoryForOwner,
 				equipment = itemLedgerSubject.EquipmentCore,
+				transit = transitRecord,
+				settlement = settlement,
+				session = settlementSession,
 				read = fs.readFile,
 				list = listLuau,
 			},
