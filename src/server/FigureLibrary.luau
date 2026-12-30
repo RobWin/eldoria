@@ -36,8 +36,12 @@
 	A preset with a `cloth` entry in its manifest also wears a skinned cloak from a second asset, loaded in parallel. It
 	keeps its bones and its imported size and carries the tag CLOTH_TAG; src/client/EldoriaCloth.client.luau swings it.
 	Without that asset the figure is built without a cloak.
-	The same entry on an option of the Robelior knight kit (the cape) replaces the rigid meshes of that option for players and
+	The same entry on an option of a Robelior outfit (the cape) replaces the rigid meshes of that option for players and
 	enemies; without the asset (id 0: not uploaded yet) they keep the rigid ones. previewModel always shows the rigid ones.
+	Each outfit keeps its cape under its own key in the mesh library (Skin_Cloak for the knight, Skin_Cloak_<outfit> else).
+
+	The Robelior man wears the knight. A second outfit, "leather", is added to the built kit when its own asset loads, and
+	is worn only by a choice that names it; without it that choice wears the knight too.
 
 	A preset that is not loaded leaves the enemy with its CreatureFactory model. Studio behaviour is UNVERIFIED.
 ]]
@@ -53,7 +57,7 @@ FigureLibrary.TOPPLE_SECONDS = 0.4
 local TOPPLE_LIFT = 0.5 -- studs, so the body does not lie half in the ground
 local POLL = 0.1
 FigureLibrary.CLOTH_TAG = "EldoriaCloth" -- CollectionService tag, read by EldoriaCloth.client.luau
-local CLOTH_KEY = "Skin_Cloak" -- name of the cloak in a template or in the mesh library of a kit
+local CLOTH_KEY = "Skin_Cloak" -- name of the cloak in a template, and of the knight's in the mesh library of a kit
 local CLOTH_SIZE_TOLERANCE = 0.02 -- studs; the bones only fit the size of the file, so another size is a wrong asset
 
 -- The Robelior races take their asset ids from their manifest, which names the figure and its cloak together.
@@ -90,13 +94,23 @@ FigureLibrary.PLAYER_RACES = {
 	Dwarf = { "robelior_dwarf" },
 } :: { [string]: { string } }
 -- Modular kits, one entry per figure id; manifest: name of the sibling module with the KitManifest shape.
--- knightAssetId / knightManifest: a kit of two assets (Robelior); id 0 means not uploaded yet.
-export type Kit = { manifest: string, assetId: number, knightManifest: string?, knightAssetId: number? }
+-- knightAssetId / knightManifest: a kit of two assets (Robelior); id 0 means not uploaded yet. leather*: its second outfit,
+-- optional: the kit is the same without it.
+export type Kit = {
+	manifest: string,
+	assetId: number,
+	knightManifest: string?,
+	knightAssetId: number?,
+	leatherManifest: string?,
+	leatherAssetId: number?,
+}
 -- Uploaded assets of the Robelior male human (base body with faces/hair/beards, and the knight pieces). 0 = not
 -- uploaded: the kit is skipped at once, no load, and Human_m (then the legacy body) is worn.
 FigureLibrary.ROBELIOR_BASE_ASSET_ID = 125711025222852
 FigureLibrary.ROBELIOR_KNIGHT_ASSET_ID = 101360452151432
+FigureLibrary.ROBELIOR_LEATHER_ASSET_ID = 0 -- the leather armour, not uploaded yet; its cape: KitManifestRobeliorHumanMLeather
 local ROBELIOR = "Human_m_robelior"
+local KNIGHT, LEATHER = "knight_lion", "leather" -- outfit options of that kit
 -- The modular Robelior races: KITS id -> manifest. Each names its uploaded assets itself (assetId, mouthAssetId); 0 =
 -- not uploaded: nothing is loaded and players keep the ready-made figure, which is also the first preset of the kit.
 -- The ids are not "Orc" or "Dwarf": the attribute EldoriaFigure "kit_dwarf" stands for the older dwarf kit (EquipmentVisuals).
@@ -113,6 +127,8 @@ FigureLibrary.KITS = {
 		assetId = FigureLibrary.ROBELIOR_BASE_ASSET_ID,
 		knightManifest = "KitManifestRobeliorHumanMKnight",
 		knightAssetId = FigureLibrary.ROBELIOR_KNIGHT_ASSET_ID,
+		leatherManifest = "KitManifestRobeliorHumanMLeather",
+		leatherAssetId = FigureLibrary.ROBELIOR_LEATHER_ASSET_ID,
 	},
 } :: { [string]: Kit }
 FigureLibrary.KIT_MOUTHS = {} :: { [string]: number } -- [EldoriaFigure id] = mouth asset, read by MouthLibrary
@@ -131,7 +147,7 @@ FigureLibrary.RACE_KITS = {
 -- bandit is no lion knight.
 export type EnemyKit = { kit: string, label: string, outfit: string, outfitTint: { number } }
 FigureLibrary.ENEMY_KITS = {
-	Bandit = { kit = ROBELIOR, label = "Bandit", outfit = "knight_lion", outfitTint = { 112, 78, 52 } },
+	Bandit = { kit = ROBELIOR, label = "Bandit", outfit = KNIGHT, outfitTint = { 112, 78, 52 } },
 } :: { [string]: EnemyKit }
 -- spawnModel also takes these.
 local RACE_GROUPS: { [string]: { string } } = {
@@ -701,12 +717,12 @@ local function meshesOf(asset: any): { [string]: any }
 	return meshes
 end
 
--- The skinned mesh of a cloth entry, named and tagged, without a parent.
+-- The skinned mesh of a cloth entry, named (cloth.key, else CLOTH_KEY) and tagged, without a parent.
 local function clothFrom(cloth: any, asset: any): any
 	local source = meshesOf(asset)[cloth.mesh]
 	assert(source, `{cloth.mesh}: mesh not found (or twice) in the asset`)
 	local mesh = prepareCloth(source, vec(cloth.size))
-	mesh.Name = CLOTH_KEY
+	mesh.Name = cloth.key or CLOTH_KEY
 	mesh:AddTag(FigureLibrary.CLOTH_TAG)
 	return mesh
 end
@@ -808,17 +824,32 @@ local function sortedKeys(map: any): { string }
 	return keys
 end
 
--- The Robelior kit as one manifest: the base with the knight pieces folded into outfit option knight_lion, because
--- KitRules.plan draws only the chosen face, hairstyle, beard, headgear, outfit, legs, shins and footwear and ignores
--- the colourway of an outfit. A cloth entry goes along as option.cloth; its `replaces` lists the rigid meshes of the same
--- piece, which stay in `meshes` as the fallback. Copies only: the required fragments stay as they are.
-local function mergeRobelior(base: any, knight: any): any
+-- The skinned cape of an outfit fragment and the piece it belongs to, nil when it has none.
+local function fragmentCloth(fragment: any): (any, any)
+	for _, slot in sortedKeys(fragment.slots) do
+		for _, piece in fragment.slots[slot].options do
+			if slot ~= "outfit" and piece.cloth then
+				return piece.cloth, piece
+			end
+		end
+	end
+	return nil, nil
+end
+
+-- The Robelior kit as one manifest: the base with all pieces of an outfit fragment folded into one outfit option, named like
+-- the fragment's own (knight_lion, leather), because KitRules.plan draws only the chosen face, hairstyle, beard, headgear,
+-- outfit, legs, shins and footwear and ignores the colourway of an outfit. A cloth entry goes along as option.cloth; its
+-- `replaces` lists the rigid meshes of the same piece, which stay in `meshes` as the fallback, its `key` is the name of the
+-- skinned mesh in the library. base may already hold another outfit. Copies only: the required fragments stay as they are.
+local function mergeRobelior(base: any, fragment: any): any
 	local meshes: { [string]: any } = table.clone(base.meshes)
-	for key, mesh in knight.meshes do
+	for key, mesh in fragment.meshes do
 		assert(meshes[key] == nil, `{key}: in both Robelior fragments`)
 		meshes[key] = mesh
 	end
-	local option = knight.slots.outfit.options.knight_lion
+	local outfitId = fragment.slots.outfit.default
+	local option = fragment.slots.outfit.options[outfitId]
+	assert(base.slots.outfit.options[outfitId] == nil, `{outfitId}: outfit in both Robelior fragments`)
 	local list: { string } = {}
 	local seen: { [string]: boolean } = {}
 	local function add(keys: { string }?)
@@ -830,22 +861,24 @@ local function mergeRobelior(base: any, knight: any): any
 		end
 	end
 	add(option.meshes)
-	local cloth: any = nil
-	for _, slot in sortedKeys(knight.slots) do
-		for _, id in sortedKeys(knight.slots[slot].options) do
-			local piece = knight.slots[slot].options[id]
+	for _, slot in sortedKeys(fragment.slots) do
+		for _, id in sortedKeys(fragment.slots[slot].options) do
+			local piece = fragment.slots[slot].options[id]
 			if slot ~= "outfit" then
 				add(piece.meshes)
 				add(piece.colourway)
-				if piece.cloth then
-					cloth = table.clone(piece.cloth)
-					cloth.replaces = piece.colourway
-				end
 			end
 		end
 	end
+	local entry, cape = fragmentCloth(fragment)
+	local cloth: any = nil
+	if entry then
+		cloth = table.clone(entry)
+		cloth.replaces = cape.colourway
+		cloth.key = if outfitId == KNIGHT then CLOTH_KEY else `{CLOTH_KEY}_{outfitId}`
+	end
 	local options: { [string]: any } = table.clone(base.slots.outfit.options)
-	options.knight_lion = {
+	options[outfitId] = {
 		description = option.description,
 		meshes = list,
 		hipHeight = option.hipHeight,
@@ -862,6 +895,26 @@ local function mergeRobelior(base: any, knight: any): any
 	return merged
 end
 FigureLibrary.mergeRobelior = mergeRobelior
+
+-- Adds the outfit of a fragment and its loaded asset to a built kit. Raises before the kit is changed. The asset lies like
+-- the kit's own (kit.turn).
+local function addOutfit(kit: any, fragment: any, asset: any)
+	local merged = mergeRobelior(kit.manifest, fragment)
+	local problems = (require((script :: any).Parent.KitRules) :: any).problems(merged)
+	assert(#problems == 0, table.concat(problems, "; "))
+	local meshes = meshesOf(asset)
+	local added = {}
+	for name, spec in fragment.meshes do
+		assert(meshes[name], `{name}: mesh not found (or twice) in the asset`)
+		local mesh = prepareMesh(meshes[name], vec(spec.size))
+		mesh.Name = name
+		table.insert(added, mesh)
+	end
+	for _, mesh in added do
+		mesh.Parent = kit.library
+	end
+	kit.manifest = merged
+end
 
 -- LookData human-male kit ids -> Robelior ids; an id that is not listed (or not in the manifest) becomes the default.
 local ROBELIOR_IDS: { [string]: { [string]: string } } = {
@@ -892,8 +945,9 @@ local ROBELIOR_IDS: { [string]: { [string]: string } } = {
 	},
 }
 
--- The whole choice of a male human as the Robelior kit wears it. Pure; the knight outfit is forced and headgear, legs,
--- shins and footwear are "none", so clothes of worn items cannot index a missing option or hide the hair.
+-- The whole choice of a male human as the Robelior kit wears it. Pure; the outfit is the knight unless the choice names the
+-- leather armour and the kit has it, and headgear, legs, shins and footwear are "none", so clothes of worn items cannot
+-- index a missing option or hide the hair.
 local function robeliorChoice(kitData: any, choice: any): any
 	local function translate(slot: string): string
 		local listed = if slot == "skinTone" then kitData.skinTones else kitData.slots[slot].options
@@ -913,7 +967,9 @@ local function robeliorChoice(kitData: any, choice: any): any
 		hairstyle = translate("hairstyle"),
 		beard = translate("beard"),
 		headgear = "none",
-		outfit = "knight_lion",
+		outfit = if choice.outfit == LEATHER and kitData.slots.outfit.options[LEATHER]
+			then LEATHER
+			else KNIGHT,
 		legs = "none",
 		shins = "none",
 		footwear = "none",
@@ -976,9 +1032,9 @@ local function kitLayers(kit: any, choice: any, rigid: boolean?): any
 	for _, layer in plan.layers do
 		layer.frame = CFrame.new(vec(layer.offset)) * kit.turn
 	end
-	local mesh = if rigid then nil else kit.library:FindFirstChild(CLOTH_KEY)
-	local cloth = mesh and kit.manifest.slots.outfit.options[choice.outfit or "none"].cloth
-	if not cloth then
+	local cloth = kit.manifest.slots.outfit.options[choice.outfit or "none"].cloth
+	local mesh = if rigid or not cloth then nil else kit.library:FindFirstChild(cloth.key)
+	if not mesh then
 		return plan
 	end
 	local layers = {}
@@ -989,7 +1045,7 @@ local function kitLayers(kit: any, choice: any, rigid: boolean?): any
 	end
 	table.insert(layers, {
 		part = cloth.part,
-		key = CLOTH_KEY,
+		key = cloth.key,
 		offset = cloth.offset,
 		size = { mesh.Size.X, mesh.Size.Y, mesh.Size.Z },
 		frame = CFrame.new(vec(cloth.offset)),
@@ -1130,7 +1186,7 @@ function FigureLibrary.enemyModel(template: any, unit: (number) -> number): any
 		for _, layer in plan.layers do
 			local source = kit.library:FindFirstChild(layer.key)
 			local mesh
-			if layer.key == CLOTH_KEY then
+			if source:HasTag(FigureLibrary.CLOTH_TAG) then
 				mesh = source:Clone() -- keeps its bones, size and tag
 				weldMesh(mesh, parts[layer.part], layer.frame)
 			else
@@ -1188,26 +1244,23 @@ local function loadAsset(assetId: number, deps: any): any
 	return nil
 end
 
--- Starts loading the cloaks of a race. Returns wait(giveUp): [presetId] = loaded asset as soon as all are there or have
+-- Starts loading assets, ids by name. Returns wait(giveUp): [name] = loaded asset as soon as all are there or have
 -- failed, bounded; it yields. giveUp: what is there now. The caller calls it once and destroys the assets; an asset that
 -- arrives later is destroyed here.
-local function startCloths(race: any, deps: any): (giveUp: boolean?) -> { [string]: any }
+local function startAssets(ids: { [string]: number }, deps: any): (giveUp: boolean?) -> { [string]: any }
 	local loaded: { [string]: any } = {}
 	local open, abandoned = 0, false
-	for _, preset in if race then race.presets else {} do
-		if preset.cloth == nil or clothProblem(preset.cloth) then
-			continue -- a bad entry is reported with the manifest
-		end
+	for name, id in ids do
 		open += 1
 		deps.spawn(function()
-			local asset = loadAsset(preset.cloth.assetId, deps)
+			local asset = loadAsset(id, deps)
 			if abandoned then
 				if asset then
 					asset:Destroy()
 				end
 				return
 			end
-			loaded[preset.id] = asset
+			loaded[name] = asset
 			open -= 1
 		end)
 	end
@@ -1220,6 +1273,17 @@ local function startCloths(race: any, deps: any): (giveUp: boolean?) -> { [strin
 		abandoned = true
 		return loaded
 	end
+end
+
+-- The same for the cloaks of a race, by preset id.
+local function startCloths(race: any, deps: any): (giveUp: boolean?) -> { [string]: any }
+	local ids: { [string]: number } = {}
+	for _, preset in if race then race.presets else {} do
+		if preset.cloth ~= nil and not clothProblem(preset.cloth) then -- a bad entry is reported with the manifest
+			ids[preset.id] = preset.cloth.assetId
+		end
+	end
+	return startAssets(ids, deps)
 end
 
 -- Shared with HideoutModelLibrary: deps = { loadAsset, spawn, wait, warn }. Returns the loaded model or nil. Yields.
@@ -1314,8 +1378,8 @@ function FigureLibrary.start(overrides: any?)
 		end)
 	end
 	-- Two assets, loaded in parallel; built only when both loaded. Id 0: not uploaded, settled at once. However it ends,
-	-- the enemy types that wear this kit are settled with it. The skinned cape loads beside them but is no condition:
-	-- without it the kit keeps its rigid cape.
+	-- the enemy types that wear this kit are settled with it. The leather armour and the skinned capes load beside them but are
+	-- no condition: without them the kit has only the knight, or an outfit keeps its rigid cape.
 	local function startRobelior(id: string, entry: Kit)
 		deps.spawn(function()
 			local ok, err = pcall(function()
@@ -1333,19 +1397,34 @@ function FigureLibrary.start(overrides: any?)
 				if #problems > 0 then
 					return
 				end
-				-- One entry of the kind startCloths takes; id 0 (not uploaded) is no problem to report.
-				local cloths: { any } = {}
-				for outfit, option in merged.slots.outfit.options do
-					local cloth = option.cloth
-					if cloth and cloth.assetId ~= 0 then
-						local problem = clothProblem(cloth)
-						if problem then
-							deps.warn(`[Eldoria] kit manifest: {outfit}: cloth: {problem}`)
-						end
-						table.insert(cloths, { id = outfit, cloth = cloth })
+				-- What loads beside the two assets, by name: the leather armour, and each cape under "cape_" and its outfit.
+				local extras: { [string]: number } = {}
+				local function wantCape(outfit: string, cloth: any)
+					if cloth == nil or cloth.assetId == 0 then
+						return -- id 0 (not uploaded) is no problem to report
+					end
+					local problem = clothProblem(cloth)
+					if problem then
+						deps.warn(`[Eldoria] kit manifest: {outfit}: cloth: {problem}`)
+					else
+						extras["cape_" .. outfit] = cloth.assetId
 					end
 				end
-				local awaitCloths = startCloths({ presets = cloths }, deps)
+				wantCape(KNIGHT, fragmentCloth(knightData))
+				local leatherData: any = nil
+				if entry.leatherAssetId ~= nil and entry.leatherAssetId ~= 0 then
+					local found, problem = pcall(function()
+						local data = require((script :: any).Parent[entry.leatherManifest :: string]) :: any
+						wantCape(LEATHER, fragmentCloth(data))
+						leatherData = data
+					end)
+					if found then
+						extras[LEATHER] = entry.leatherAssetId :: number
+					else
+						deps.warn(`[Eldoria] kit of {id} has no leather armour: {problem}`)
+					end
+				end
+				local awaitExtras = startAssets(extras, deps)
 				local assets: { any } = { false, false }
 				local finished, abandoned = 0, false
 				for index, assetId in { baseId, knightId } do
@@ -1368,9 +1447,9 @@ function FigureLibrary.start(overrides: any?)
 				end
 				abandoned = true
 				local loaded = finished == 2 and assets[1] and assets[2]
-				local capes = awaitCloths(not loaded)
+				local beside = awaitExtras(not loaded)
 				if not loaded then
-					for _, list in { assets, capes } :: { any } do
+					for _, list in { assets, beside } :: { any } do
 						for _, asset in list do
 							if asset then
 								asset:Destroy()
@@ -1389,15 +1468,25 @@ function FigureLibrary.start(overrides: any?)
 				end)
 				assets[1]:Destroy()
 				assets[2]:Destroy()
-				for outfit, asset in capes do
-					if complete then
+				if complete and beside[LEATHER] then
+					local added, problem = pcall(addOutfit, kit, leatherData, beside[LEATHER])
+					if not added then
+						deps.warn(`[Eldoria] kit of {id} has no leather armour: {problem}`)
+					end
+				end
+				for _, outfit in { KNIGHT, LEATHER } do
+					local cape = beside["cape_" .. outfit]
+					local option = complete and kit.manifest.slots.outfit.options[outfit]
+					if cape and option then
 						local worn, problem = pcall(function()
-							clothFrom(merged.slots.outfit.options[outfit].cloth, asset).Parent = kit.library
+							clothFrom(option.cloth, cape).Parent = kit.library
 						end)
 						if not worn then
-							deps.warn(`[Eldoria] kit of {id} keeps its rigid cape: {problem}`)
+							deps.warn(`[Eldoria] kit of {id} keeps the rigid cape of {outfit}: {problem}`)
 						end
 					end
+				end
+				for _, asset in beside do
 					asset:Destroy()
 				end
 				assert(complete, kit)

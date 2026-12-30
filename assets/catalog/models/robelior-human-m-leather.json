@@ -1,0 +1,27 @@
+{
+  "id": "robelior-human-m-leather",
+  "summary": "Brown leather armour of the modular Robelior human man, without shoulder pieces: cuirass with crossed chest straps, skirt, thigh flaps, belt, bracers, trousers, boots and a plain brown cape.",
+  "category": "character-body",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "robelior",
+    "r15",
+    "modular",
+    "toy-style",
+    "male",
+    "human",
+    "leather",
+    "armour",
+    "outfit"
+  ],
+  "ids": [],
+  "usage": {
+    "characters": [
+      "Prepared, not worn by anybody yet: optional outfit \"leather\" of the Robelior human man kit (src/server/FigureLibrary.luau, src/server/KitManifestRobeliorHumanMLeather.luau); asset id 0, so the kit is built without it"
+    ]
+  },
+  "specMissing": true,
+  "notes": "Not uploaded, not imported and not seen in Studio (2026-12-30). Own work, procedural: tools/gen/characters/export_robelior_leather.py, geometry robelior_leather.py, taken over from the clothing session's set (branch feat/clothing-kits, commit aa8dced9) without its shoulder pieces and back yoke, with a closed inner sleeve at the elbow. Upload file kit_robelior_human_m_leather-v1-20261230.glb (SHA-256 bc7acc9b34a9e69558b91653cad99f7397d4c7e85812eb0b7a5b32c67504ad16, 22 meshes, 20376 triangles, at most 3012 per mesh). The torso is two rigid pieces that meet at the waist; in a strongly bent waist and knee neighbouring pieces cut into each other. Front/pivot: front +Z in the GLB like the other kit files, FigureLibrary turns it; each mesh is placed by its offset in the manifest. Collision: none, display only. Exporter --qa on 2026-12-30: closed meshes, no layer cuts another at rest or with raised arms, the cloth of the cape stays 0.033 studs or more off the armour at rest. Review: the building agent (Claude) viewed front, side, rear and three-quarter Blender renders of the whole figure and five poses on 2026-12-30. Owner acceptance pending. The Model Definition of Done is still open (no spec, no upload, no owner acceptance)."
+}

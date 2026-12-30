@@ -1,0 +1,25 @@
+{
+  "id": "characters-robelior-human-leather-cape-v1",
+  "summary": "Flexible plain brown cape with rolled collar of the Robelior human leather armour as one skinned mesh on ten bones, in the shape of the knight's cape.",
+  "category": "character-body",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "robelior",
+    "toy-style",
+    "human",
+    "leather",
+    "cloak",
+    "cape",
+    "skinned"
+  ],
+  "ids": [],
+  "usage": {
+    "characters": [
+      "Prepared, not worn by anybody yet: cloth entry of src/server/KitManifestRobeliorHumanMLeather.luau with asset id 0; the two rigid cape meshes of robelior-human-m-leather are the fallback"
+    ]
+  },
+  "specMissing": true,
+  "notes": "Not uploaded, not imported and not seen in Studio (2026-12-30). Source GLB robelior_cloak_human_m_leather-v1-20261230.glb (SHA-256 00a480aa7009c12716c412315b906aec6518e9ad530de5a39f2aa68ed2635ffe, 3904 triangles, one mesh flex_cloak, 2.56 x 3.7765 x 1.0022 studs) by tools/gen/characters/export_robelior_cloak.py --figure human_m_leather. Shape of the knight's cape (characters-robelior-human-knight-cape-v1) without lion and hem ornaments, set further back to clear the leather back. Exported at 1 unit = 1 stud; never resize the imported part, its bones would stay. Bones CloakRoot, Cloak_L1-3, Cloak_M1-3, Cloak_R1-3. Front/pivot: front +Z in the GLB, back +Z in Roblox after import (expected, as for the knight's cape); the part centre sits 0, -1.0575, 0.7929 studs from the UpperTorso centre. Collision: none, display only. Review: the building agent (Claude) viewed front, side, rear and three-quarter Blender renders of the figure with the cape at rest, and the cape alone bent from the side, on 2026-12-30. Owner acceptance pending. The Model Definition of Done is still open (no spec, no upload, no owner acceptance)."
+}

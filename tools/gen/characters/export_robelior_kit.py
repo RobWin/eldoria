@@ -228,31 +228,32 @@ def make_base_manifest(rig, meshes, glb, worst, tris):
     }, bare
 
 
-def cape_cloth(rig, meshes):
+def cape_cloth(rig, meshes, asset_id):
     """The skinned cape that replaces both rigid cape meshes: offset and size of the two joined, from the UpperTorso centre of the kit rig."""
     v = np.vstack([m["v"] for m in meshes.values() if m["key"][0] == "cape"])
-    info = part_info(rig, dict(key=("cape", "lion_blue", "UpperTorso", "fixed"), v=v, f=()), None)
-    return {"kind": "cloak", "assetId": CAPE_CLOTH_ASSET_ID, "mesh": "flex_cloak", "part": info["part"], "offset": info["offset"], "size": info["size"]}
+    info = part_info(rig, dict(key=("cape", None, "UpperTorso", "fixed"), v=v, f=()), None)
+    return {"kind": "cloak", "assetId": asset_id, "mesh": "flex_cloak", "part": info["part"], "offset": info["offset"], "size": info["size"]}
 
 
-def make_knight_manifest(rig, meshes, glb, bare):
+def make_outfit_manifest(rig, meshes, glb, bare, race, desc, cape_asset_id):
+    """The fragment of one outfit: a slot per key of desc, each with its one option. FigureLibrary merges it into the base kit."""
     rows = {n: part_info(rig, m, n) for n, m in meshes.items()}
     slots = {}
-    for slot in ("outfit", "legs", "belt", "shoulders", "bracers", "gloves", "shins", "footwear", "cape"):
+    for slot, text in desc.items():
         opts = {}
         for n, m in meshes.items():
             if m["key"][0] == slot:
                 opts.setdefault(m["key"][1], []).append(n)
         (o, names), = opts.items()
-        row = {"description": KNIGHT_DESC[slot], "meshes": names} if slot == "outfit" else {"description": KNIGHT_DESC[slot], "meshes": [], "colourway": names}
+        row = {"description": text, "meshes": names} if slot == "outfit" else {"description": text, "meshes": [], "colourway": names}
         if slot == "outfit":
             row.update(hipHeight=bare, replacesBody=[])
         if slot == "footwear":
             row["hipHeight"] = bare
         if slot == "cape":
-            row["cloth"] = cape_cloth(rig, meshes)
+            row["cloth"] = cape_cloth(rig, meshes, cape_asset_id)
         slots[slot] = {"default": o, "order": [o], "options": {o: row}}
-    return {"race": KNIGHT_RACE, "glb": glb.name, "meshes": rows, "slots": slots}
+    return {"race": race, "glb": glb.name, "meshes": rows, "slots": slots}
 
 
 # ---------------------------------------------------------------- QA
@@ -472,10 +473,13 @@ def compose_sheet(out, sheet, res):
 
 
 # ---------------------------------------------------------------- blend
-def save_blend(rig, meshes, path):
+BLEND_SHOWN = ("base", "knight_lion", "steel_lion", "steel_gold", "boots_leather", "trousers_dark", "leather_star", "lion_blue", "leather_dark", "human_m_smirk", "human_m_tousled", "standard")
+
+
+def save_blend(rig, meshes, path, name="robelior-human-m", shown=BLEND_SHOWN):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mat = lb.material()
-    root = bpy.data.objects.new("ROOT | robelior-human-m", None)
+    root = bpy.data.objects.new("ROOT | " + name, None)
     bpy.context.scene.collection.objects.link(root)
     for n, m in sorted(meshes.items()):
         part = m["key"][2]
@@ -497,8 +501,12 @@ def save_blend(rig, meshes, path):
         o = bpy.data.objects.new(n, me)
         bpy.context.scene.collection.objects.link(o)
         o.parent, o.location = root, tuple(c * STUD)
-        if m["key"][1] not in ("base", "knight_lion", "steel_lion", "steel_gold", "boots_leather", "trousers_dark", "leather_star", "lion_blue", "leather_dark", "human_m_smirk", "human_m_tousled", "standard"):
+        if m["key"][1] not in shown:
             o.hide_viewport = o.hide_render = True
+    for space in (s for screen in bpy.data.screens for area in screen.areas for s in area.spaces):
+        if space.type == "FILE_BROWSER" and space.params:         # no personal folder in the file (as in creatures/toy/rabbit.py)
+            space.params.directory = b"/" * 400                   # longer than any real path, so that no rest of it stays
+            space.params.directory = b"//"
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(path), compress=True, check_existing=False)
 
@@ -590,7 +598,7 @@ def main():
     bmeshes = {n: meshes[n] for n in base_names}
     kmeshes = {n: meshes[n] for n in knight_names}
     base_manifest, bare = make_base_manifest(rig, bmeshes, base_glb, bw, bt)
-    knight_manifest = make_knight_manifest(rig, kmeshes, knight_glb, bare)
+    knight_manifest = make_outfit_manifest(rig, kmeshes, knight_glb, bare, KNIGHT_RACE, KNIGHT_DESC, CAPE_CLOTH_ASSET_ID)
     assert not set(base_manifest["meshes"]) & set(knight_manifest["meshes"]), "duplicate mesh key across fragments"
     for name, mf in (("KitManifestRobeliorHumanM", base_manifest), ("KitManifestRobeliorHumanMKnight", knight_manifest)):
         text = f"{HEADER}return {lua(mf)}\n"

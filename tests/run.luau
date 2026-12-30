@@ -4143,15 +4143,22 @@ for _, case in ipairs(require("./shared/KitRulesCases")) do
 	})
 end
 
--- Robelior human kit: generated manifest fragments (base and fit-reference knight).
+-- Robelior human kit: generated manifest fragments (base, fit-reference knight, leather armour).
 local robeliorBase = loadPure("src/server/KitManifestRobeliorHumanM.luau", "KitManifestRobeliorHumanM")
 local robeliorKnight =
 	loadPure("src/server/KitManifestRobeliorHumanMKnight.luau", "KitManifestRobeliorHumanMKnight")
+local robeliorLeather =
+	loadPure("src/server/KitManifestRobeliorHumanMLeather.luau", "KitManifestRobeliorHumanMLeather")
 for _, case in ipairs(require("./shared/KitManifestRobeliorCases")) do
-	table.insert(
-		suites,
-		{ case = case, subject = { rules = kitRules, base = robeliorBase, knight = robeliorKnight } }
-	)
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = kitRules,
+			base = robeliorBase,
+			knight = robeliorKnight,
+			leather = robeliorLeather,
+		},
+	})
 end
 
 -- Robelior orc kit: the ready-made orc figure in swappable parts.
@@ -4191,8 +4198,8 @@ end
 -- Figure enemies: roster templates on Lune's Roblox Instances with a fake loader, and the data of the three types.
 local rosterManifest = loadPure("src/server/RosterManifest.luau", "RosterManifest")
 local banditFigures = loadPure("src/server/BanditFigureManifest.luau", "BanditFigureManifest")
--- The knight fragment with another asset id of its skinned cape.
-local function withCape(assetId: number): any
+-- An outfit fragment of the Robelior man with another asset id of its skinned cape.
+local function withCape(source: any, assetId: number): any
 	local function copy(value: any): any
 		if type(value) ~= "table" then
 			return value
@@ -4203,17 +4210,24 @@ local function withCape(assetId: number): any
 		end
 		return out
 	end
-	local fragment = copy(robeliorKnight)
-	fragment.slots.cape.options.lion_blue.cloth.assetId = assetId
+	local fragment = copy(source)
+	fragment.slots.cape.options[fragment.slots.cape.default].cloth.assetId = assetId
 	return fragment
 end
 local figureSubject = {
 	-- races: another manifest in place of RobeliorRaceFigureManifest. orcKitId: asset id of the orc kit instead of the one in
 	-- its manifest; without it the kit counts as not uploaded, so that no other test depends on the state of that upload.
-	-- capeId: the same for the skinned cape of the Robelior knight.
-	load = function(races: any?, orcKitId: number?, capeId: number?): any
+	-- capeId: the same for the skinned cape of the Robelior knight; leatherId, leatherCapeId: for his leather armour and its cape.
+	load = function(
+		races: any?,
+		orcKitId: number?,
+		capeId: number?,
+		leatherId: number?,
+		leatherCapeId: number?
+	): any
 		local raceManifest = races or raceFigures
-		local knight = withCape(capeId or 0)
+		local knight = withCape(robeliorKnight, capeId or 0)
+		local leather = withCape(robeliorLeather, leatherCapeId or 0)
 		local library = luau.load(fs.readFile("src/server/FigureLibrary.luau"), {
 			debugName = "FigureLibrary",
 			environment = {
@@ -4231,6 +4245,7 @@ local figureSubject = {
 						KitManifestHumanF = humanKits.human_f.manifest,
 						KitManifestRobeliorHumanM = robeliorBase,
 						KitManifestRobeliorHumanMKnight = knight,
+						KitManifestRobeliorHumanMLeather = leather,
 						KitManifestRobeliorOrc = orcKit,
 						KitRules = kitRules,
 					},
@@ -4244,6 +4259,7 @@ local figureSubject = {
 							or module == humanKits.human_f.manifest
 							or module == robeliorBase
 							or module == knight
+							or module == leather
 							or module == orcKit
 							or module == kitRules,
 						"FigureLibrary may only require its manifests and KitRules"
@@ -4255,6 +4271,11 @@ local figureSubject = {
 		})()
 		assert(library.KITS.robelior_orc.assetId == orcKit.assetId, "the orc kit names its asset itself")
 		library.KITS.robelior_orc.assetId = orcKitId or 0
+		assert(
+			library.KITS.Human_m_robelior.leatherAssetId == library.ROBELIOR_LEATHER_ASSET_ID,
+			"the leather armour of the kit"
+		)
+		library.KITS.Human_m_robelior.leatherAssetId = leatherId or 0
 		return library
 	end,
 	orcKit = orcKit,
@@ -4264,6 +4285,7 @@ local figureSubject = {
 	banditManifest = banditManifest,
 	robeliorBase = robeliorBase,
 	robeliorKnight = robeliorKnight,
+	robeliorLeather = robeliorLeather,
 	humans = humanKits,
 	clothes = humanKitClothes,
 	kitRules = kitRules,

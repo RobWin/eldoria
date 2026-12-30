@@ -10,7 +10,10 @@ local ELF = "robelior_elf_m"
 local PRESET = "robelior_elf_m_v1"
 local CLOAK_ASSET = 4242
 local CAPE_ASSET = 4343 -- the skinned cape of the Robelior knight
+local LEATHER_ASSET, LEATHER_CAPE_ASSET = 4444, 4545 -- his leather armour and its skinned cape
 local RIGID_CAPE = { "cape__lion_blue__UpperTorso__fixed", "cape__lion_blue__LowerTorso__fixed" }
+local RIGID_LEATHER_CAPE =
+	{ "cape__leather_brown__UpperTorso__fixed", "cape__leather_brown__LowerTorso__fixed" }
 local CLOTH = {
 	kind = "cloak",
 	assetId = CLOAK_ASSET,
@@ -212,15 +215,19 @@ local function capeEntry(s: any): any
 	return s.figures.robeliorKnight.slots.cape.options.lion_blue.cloth
 end
 
--- A started library in which only the Robelior man loads. capeId: the asset id of his skinned cape in the manifest;
--- cape(): that asset, or it errors; knightFails: the rigid pieces do not load.
-local function startKnight(
+-- A started library in which only the Robelior man loads. more: [asset id] = function that returns the asset or errors, for
+-- what loads beside his two kit assets; an id that is not in it counts as not uploaded. knightFails: the rigid pieces of the
+-- knight do not load.
+local function startMan(
 	s: any,
-	capeId: number,
-	cape: () -> any,
+	more: { [number]: () -> any },
 	knightFails: boolean?
-): (any, { string }, any)
-	local library = s.figures.load(nil, nil, capeId)
+): (any, { string }, { [number]: number })
+	local function uploaded(id: number): number
+		return if more[id] then id else 0
+	end
+	local library =
+		s.figures.load(nil, nil, uploaded(CAPE_ASSET), uploaded(LEATHER_ASSET), uploaded(LEATHER_CAPE_ASSET))
 	local warnings: { string } = {}
 	local asked: { [number]: number } = {}
 	library.start({
@@ -231,8 +238,8 @@ local function startKnight(
 				return fakeKit(s, s.figures.robeliorBase)
 			elseif id == library.ROBELIOR_KNIGHT_ASSET_ID and not knightFails then
 				return fakeKit(s, s.figures.robeliorKnight)
-			elseif id == capeId then
-				return cape()
+			elseif more[id] then
+				return more[id]()
 			end
 			error("not in this test")
 		end,
@@ -249,6 +256,16 @@ local function startKnight(
 	return library, warnings, asked
 end
 
+-- The same without the leather armour. capeId: CAPE_ASSET or 0; cape(): the skinned cape, or it errors.
+local function startKnight(
+	s: any,
+	capeId: number,
+	cape: () -> any,
+	knightFails: boolean?
+): (any, { string }, { [number]: number })
+	return startMan(s, if capeId == 0 then {} else { [capeId] = cape }, knightFails)
+end
+
 local function layersByKey(plan: any): { [string]: any }
 	local found = {}
 	for _, layer in plan.layers do
@@ -262,10 +279,36 @@ local function manChoice(s: any): any
 	return s.figures.lookData.kitChoice("Human", { kitBody = "m" })
 end
 
+-- The same man asking for the leather armour.
+local function leatherChoice(s: any): any
+	local choice = table.clone(manChoice(s))
+	choice.outfit = "leather"
+	return choice
+end
+
+local function leatherCloth(s: any): any
+	return s.figures.robeliorLeather.slots.cape.options.leather_brown.cloth
+end
+
 local function bandit(library: any): any
 	return library.enemyModel("Bandit", function(): number
 		return 0
 	end)
+end
+
+-- The kit without the leather armour: whoever asks for it wears the knight, and nothing of it is left in the library.
+local function assertKnightOnly(s: any, library: any, label: string)
+	assert(library.kitId("Human", "m") == "Human_m_robelior", label .. ": the kit is built")
+	assert(library.settled("Bandit"), label .. ": settled")
+	local plan, source = library.kitPlan("Human", leatherChoice(s))
+	local layers = layersByKey(plan)
+	assert(layers.outfit__knight_lion__UpperTorso__fixed, label .. ": the knight")
+	for key in s.figures.robeliorLeather.meshes do
+		assert(layers[key] == nil and source:FindFirstChild(key) == nil, `{label}: {key}`)
+	end
+	assert(source:FindFirstChild("Skin_Cloak_leather") == nil, label .. ": no brown cape")
+	local model = bandit(library)
+	assert(model:FindFirstChild("Skin_outfit__knight_lion__UpperTorso__fixed"), label .. ": bandit")
 end
 
 local cases: { Case } = {
@@ -744,6 +787,261 @@ local cases: { Case } = {
 			end, true)
 			assert(library.kitId("Human", "m") == "Human_m" and library.settled("Bandit"), "no kit")
 			assert(not pcall(cape.GetDescendants, cape), "the cape is destroyed")
+		end,
+	},
+	{
+		name = "leather armour: the cape entry is one mesh with the box of its two rigid pieces and lies further back than the knight's",
+		run = function(s)
+			local base, leather = s.figures.robeliorBase, s.figures.robeliorLeather
+			local cloth = leatherCloth(s)
+			assert(
+				cloth.kind == "cloak" and cloth.part == "UpperTorso" and cloth.mesh == "flex_cloak",
+				"entry"
+			)
+			assert(
+				type(cloth.assetId) == "number" and cloth.assetId >= 0 and cloth.assetId % 1 == 0,
+				"0 or an id"
+			)
+			assert(cloth.assetId == 0 or cloth.assetId ~= capeEntry(s).assetId, "not the asset of the knight")
+			local up = base.body.UpperTorso.attachments.WaistRigAttachment
+			local down = base.body.LowerTorso.attachments.WaistRigAttachment
+			for axis = 1, 3 do
+				local low, high = math.huge, -math.huge
+				for _, key in RIGID_LEATHER_CAPE do
+					local mesh = leather.meshes[key]
+					local centre = mesh.offset[axis]
+						+ (if mesh.part == "LowerTorso" then up[axis] - down[axis] else 0)
+					low = math.min(low, centre - mesh.size[axis] / 2)
+					high = math.max(high, centre + mesh.size[axis] / 2)
+				end
+				assert(near(cloth.size[axis], high - low, 1e-3), `size {axis}: {high - low}`)
+				assert(near(cloth.offset[axis], (high + low) / 2, 1e-3), `offset {axis}: {(high + low) / 2}`)
+			end
+			assert(cloth.offset[3] > capeEntry(s).offset[3] + 0.05, "clear of the leather back")
+		end,
+	},
+	{
+		name = "leather armour: merged onto the knight kit it is one more outfit, and both capes have their own key",
+		run = function(s)
+			local base, knight, leather =
+				s.figures.robeliorBase, s.figures.robeliorKnight, s.figures.robeliorLeather
+			local library = s.figures.load()
+			local kit = library.mergeRobelior(base, knight)
+			local merged = library.mergeRobelior(kit, leather)
+			assert(#s.figures.kitRules.problems(merged) == 0, "a usable manifest")
+			assert(merged.slots.outfit.default == kit.slots.outfit.default, "same default")
+			assert(kit.slots.outfit.options.leather == nil, "the first merge is not changed")
+			local options = merged.slots.outfit.options
+			assert(options.knight_lion == kit.slots.outfit.options.knight_lion, "the knight is not changed")
+			assert(options.knight_lion.cloth.key == "Skin_Cloak", "key of the knight")
+			assert(options.leather.cloth.key == "Skin_Cloak_leather", "key of the leather armour")
+			local listed = 0
+			for key in leather.meshes do
+				assert(table.find(options.leather.meshes, key), key .. " is not worn")
+				listed += 1
+			end
+			assert(#options.leather.meshes == listed, "nothing else is worn")
+			assert(not pcall(library.mergeRobelior, merged, leather), "not twice")
+		end,
+	},
+	{
+		name = "leather armour: loaded with both capes, only who asks for it wears it, each outfit with its own cape",
+		run = function(s)
+			local library, warnings, asked = startMan(s, {
+				[CAPE_ASSET] = function()
+					return fakeCloak(s, nil, capeEntry(s).size)
+				end,
+				[LEATHER_ASSET] = function()
+					return fakeKit(s, s.figures.robeliorLeather)
+				end,
+				[LEATHER_CAPE_ASSET] = function()
+					return fakeCloak(s, nil, leatherCloth(s).size)
+				end,
+			})
+			assert(#warnings == 0, table.concat(warnings, "\n"))
+			assert(asked[LEATHER_ASSET] == 1 and asked[LEATHER_CAPE_ASSET] == 1, "each loaded once")
+
+			local plan, source = library.kitPlan("Human", leatherChoice(s))
+			local layers = layersByKey(plan)
+			local cape = layers.Skin_Cloak_leather
+			assert(cape and cape.part == "UpperTorso" and layers.Skin_Cloak == nil, "the brown cape only")
+			assert(near(cape.frame.Position.Z, leatherCloth(s).offset[3], 1e-4), "its own offset")
+			assert(cape.frame.LookVector.Z < -0.99, "not turned")
+			for key in s.figures.robeliorLeather.meshes do
+				assert((layers[key] == nil) == (table.find(RIGID_LEATHER_CAPE, key) ~= nil), key)
+			end
+			for key in s.figures.robeliorKnight.meshes do
+				assert(layers[key] == nil, key .. ": the knight is not under it")
+			end
+			assert(
+				layers.outfit__leather__UpperTorso__fixed.frame.LookVector.Z > 0.99,
+				"the pieces are turned"
+			)
+			local model = wearOn(s, library, plan, source)
+			local worn = model:FindFirstChild("CharacterKitLayers"):FindFirstChild("Skin_Cloak_leather")
+			assert(worn:HasTag("EldoriaCloth") and boneCount(worn) == 10, "tag and bones")
+			assert(near(worn.Size.Z, leatherCloth(s).size[3], 1e-4), "never resized")
+			s.figures.wear.release(model)
+
+			-- Everybody else, the bandits and the preview: the knight as before.
+			for _, outfit in { false, "none", "knight_lion", "nonsense" } :: { any } do
+				local choice = table.clone(manChoice(s))
+				choice.outfit = outfit or choice.outfit
+				layers = layersByKey(library.kitPlan("Human", choice))
+				assert(layers.Skin_Cloak and layers.outfit__knight_lion__UpperTorso__fixed, "the knight")
+				assert(layers.Skin_Cloak_leather == nil, "no brown cape")
+			end
+			local enemy = bandit(library)
+			assert(enemy:FindFirstChild("Skin_Cloak"):HasTag("EldoriaCloth"), "bandit: his cape")
+			assert(enemy:FindFirstChild("Skin_Cloak_leather") == nil, "bandit: not the brown one")
+			local shown = library.previewModel("Human", leatherChoice(s))
+			for _, key in RIGID_LEATHER_CAPE do
+				assert(shown:FindFirstChild("Skin_" .. key), "preview: " .. key)
+			end
+			shown = library.previewModel("Human", manChoice(s))
+			assert(shown:FindFirstChild("Skin_" .. RIGID_CAPE[1]), "default preview")
+		end,
+	},
+	{
+		name = "leather armour: either cape can fail alone, then only that outfit wears its rigid pair",
+		run = function(s)
+			for _, mode in { "knight fails", "leather fails", "leather not uploaded" } do
+				local more: { [number]: () -> any } = {
+					[LEATHER_ASSET] = function()
+						return fakeKit(s, s.figures.robeliorLeather)
+					end,
+					[CAPE_ASSET] = function(): any
+						return fakeCloak(
+							s,
+							if mode == "knight fails" then "boneless" else nil,
+							capeEntry(s).size
+						)
+					end,
+				}
+				if mode ~= "leather not uploaded" then
+					more[LEATHER_CAPE_ASSET] = function(): any
+						if mode == "leather fails" then
+							error("moderated")
+						end
+						return fakeCloak(s, nil, leatherCloth(s).size)
+					end
+				end
+				local library, warnings, asked = startMan(s, more)
+				assert(
+					#warnings == (if mode == "leather not uploaded" then 0 else 1),
+					`{mode}: {#warnings} warnings`
+				)
+				assert(asked[0] == nil, mode .. ": id 0 is not loaded")
+				local knight = layersByKey(library.kitPlan("Human", manChoice(s)))
+				local leather = layersByKey(library.kitPlan("Human", leatherChoice(s)))
+				local knightRigid, leatherRigid = mode == "knight fails", mode ~= "knight fails"
+				assert((knight.Skin_Cloak == nil) == knightRigid, mode .. ": blue cape")
+				assert((leather.Skin_Cloak_leather == nil) == leatherRigid, mode .. ": brown cape")
+				assert(
+					leather.Skin_Cloak == nil and knight.Skin_Cloak_leather == nil,
+					mode .. ": not mixed up"
+				)
+				for index = 1, 2 do
+					assert((knight[RIGID_CAPE[index]] ~= nil) == knightRigid, mode .. ": blue pair")
+					assert(
+						(leather[RIGID_LEATHER_CAPE[index]] ~= nil) == leatherRigid,
+						mode .. ": brown pair"
+					)
+				end
+			end
+		end,
+	},
+	{
+		name = "leather armour: not uploaded, failed, hanging or unusable, the kit is exactly the knight kit",
+		run = function(s)
+			for _, mode in { "not uploaded", "failed", "none", "hanging", "a mesh is missing" } do
+				local cape = fakeCloak(s, nil, leatherCloth(s).size)
+				local more: { [number]: () -> any } = {
+					[CAPE_ASSET] = function()
+						return fakeCloak(s, nil, capeEntry(s).size)
+					end,
+					[LEATHER_CAPE_ASSET] = function()
+						return cape
+					end,
+				}
+				if mode ~= "not uploaded" then
+					more[LEATHER_ASSET] = function(): any
+						if mode == "failed" then
+							error("moderated")
+						elseif mode == "none" then
+							return nil
+						elseif mode == "hanging" then
+							return coroutine.yield()
+						end
+						local asset = fakeKit(s, s.figures.robeliorLeather)
+						asset:FindFirstChild("belt__leather_belt__LowerTorso__fixed"):Destroy()
+						return asset
+					end
+				end
+				local library, warnings, asked = startMan(s, more)
+				assert(
+					#warnings == (if mode == "not uploaded" then 0 else 1),
+					`{mode}: {#warnings} warnings {table.concat(warnings, "\n")}`
+				)
+				assertKnightOnly(s, library, mode)
+				assert(
+					layersByKey(library.kitPlan("Human", manChoice(s))).Skin_Cloak,
+					mode .. ": the blue cape stays"
+				)
+				if mode == "not uploaded" then
+					assert(asked[LEATHER_CAPE_ASSET] == nil, "its cape is not loaded without it")
+				else
+					assert(not pcall(cape.GetDescendants, cape), mode .. ": the brown cape is destroyed")
+				end
+			end
+		end,
+	},
+	{
+		name = "leather armour: a fragment that does not fit or is missing leaves the knight kit; a failed kit leaves no assets",
+		run = function(s)
+			for _, mode in { "missing module", "clash" } do
+				local library = s.figures.load(nil, nil, 0, LEATHER_ASSET, 0)
+				local entry = library.KITS.Human_m_robelior
+				entry.leatherManifest = if mode == "clash"
+					then "KitManifestRobeliorHumanMKnight"
+					else "NoSuchModule"
+				local warnings: { string } = {}
+				library.start({
+					assets = s.roblox.Instance.new("Folder"),
+					loadAsset = function(id: number): any
+						if id == library.ROBELIOR_BASE_ASSET_ID then
+							return fakeKit(s, s.figures.robeliorBase)
+						elseif id == library.ROBELIOR_KNIGHT_ASSET_ID or id == LEATHER_ASSET then
+							return fakeKit(s, s.figures.robeliorKnight)
+						end
+						error("not in this test")
+					end,
+					spawn = function(fn: () -> ())
+						assert(coroutine.resume(coroutine.create(fn)))
+					end,
+					wait = function() end,
+					warn = function(message: string)
+						if string.find(message, "has no leather armour", 1, true) then
+							table.insert(warnings, message)
+						end
+					end,
+				})
+				assert(#warnings == 1, `{mode}: {#warnings} warnings`)
+				assertKnightOnly(s, library, mode)
+			end
+			local leather, cape =
+				fakeKit(s, s.figures.robeliorLeather), fakeCloak(s, nil, leatherCloth(s).size)
+			local library = startMan(s, {
+				[LEATHER_ASSET] = function()
+					return leather
+				end,
+				[LEATHER_CAPE_ASSET] = function()
+					return cape
+				end,
+			}, true)
+			assert(library.kitId("Human", "m") == "Human_m" and library.settled("Bandit"), "no kit")
+			assert(not pcall(leather.GetDescendants, leather), "the armour is destroyed")
+			assert(not pcall(cape.GetDescendants, cape), "its cape is destroyed")
 		end,
 	},
 }
