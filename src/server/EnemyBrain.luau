@@ -16,7 +16,7 @@
 	  blow, and it stands still for `seconds`. Never a boss. The caller (Mobs.interrupt) takes back the blow itself.
 
 	ports, none may yield:
-	  now(), random()   players() -> { { id, x, y, z, speed, lookX, lookZ, blocking } } living ones
+	  now(), random()   players() -> { { id, x, y, z, speed, lookX, lookZ, blocking, sneaking } } living ones
 	  position(body) -> { x, y, z }   facing(body) -> lookX, lookZ   health(body) -> 0..1
 	  sees(body, id) -> boolean       nothing solid between the two
 	  clear(body, from, to), path(body, from, to, done)   see EnemyNavigator

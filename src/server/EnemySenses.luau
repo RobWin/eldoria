@@ -11,7 +11,10 @@
 	          known, visible, seenAt
 	          hitAt     when the player last hit this enemy; the belief then outlives its memory for HIT_MEMORY }
 	sighting (one per living player, from the host): { id, x, y, z, speed (without the race factor), visible = nothing
-	solid in between }
+	solid in between, sneaking = crouched }
+	Sneaking: a player the enemy does not know yet (also a suspicious one, also when the enemy is alert) is seen within
+	SNEAK_SIGHT of its sight range and noticed all round within SNEAK_NEAR of its near range, and it takes
+	SNEAK_REACTION times as long to be sure. A known player who crouches is seen as before; only cover hides him then.
 ]]
 
 local EnemySenses = {}
@@ -24,6 +27,9 @@ EnemySenses.SILENT_BELOW = 9
 EnemySenses.WALK_SPEED = 17 -- up to here WALK_LOUDNESS; from SPRINT_SPEED on fully loud
 EnemySenses.SPRINT_SPEED = 22
 EnemySenses.WALK_LOUDNESS = 0.4
+EnemySenses.SNEAK_SIGHT = 0.6 -- share of the sight range in which a sneaker is seen
+EnemySenses.SNEAK_NEAR = 0.4 -- share of the near range in which a sneaker is noticed in any direction
+EnemySenses.SNEAK_REACTION = 1.5 -- factor on the seconds until a sneaker is sure
 EnemySenses.HIT_GUESS = 30 -- studs; how far along the direction of a blow the attacker is assumed
 EnemySenses.HIT_MEMORY = 12 -- seconds a belief outlives memory after its player hit the enemy
 
@@ -55,11 +61,15 @@ function EnemySenses.loudness(speed: number): number
 	return EnemySenses.WALK_LOUDNESS + (1 - EnemySenses.WALK_LOUDNESS) * math.clamp(share, 0, 1)
 end
 
--- Sees from eye (x, z, lookX, lookZ), ignoring obstacles.
-function EnemySenses.inView(senses: any, sight: number, eye: any, at: any): boolean
+-- Sees from eye (x, z, lookX, lookZ), ignoring obstacles. sneaking: crouched and not known yet.
+function EnemySenses.inView(senses: any, sight: number, eye: any, at: any, sneaking: boolean?): boolean
+	local near = if sneaking then senses.near * EnemySenses.SNEAK_NEAR else senses.near
+	if sneaking then
+		sight *= EnemySenses.SNEAK_SIGHT
+	end
 	local dx, dz = at.x - eye.x, at.z - eye.z
 	local distance = math.sqrt(dx * dx + dz * dz)
-	if distance <= senses.near then
+	if distance <= near then
 		return true
 	elseif distance > sight then
 		return false
@@ -88,14 +98,19 @@ function EnemySenses.update(
 		local belief = beliefs[seen.id]
 		local distance = math.sqrt((seen.x - eye.x) ^ 2 + (seen.z - eye.z) ^ 2)
 		local known = belief ~= nil and belief.known
+		local sneaking = seen.sneaking == true and not known
+		local reach = if sneaking then sight * EnemySenses.SNEAK_SIGHT else sight
 		local visible = seen.visible
-			and if known then distance <= sight * 1.5 else EnemySenses.inView(senses, sight, eye, seen)
+			and if known
+				then distance <= sight * 1.5
+				else EnemySenses.inView(senses, sight, eye, seen, sneaking)
 		if visible then
 			belief = belief or fresh(seen, now)
 			-- Half the reaction time close by, one and a half of it at the edge of sight.
 			local seconds = senses.reaction
-				* (0.5 + math.min(distance / sight, 1))
+				* (0.5 + math.min(distance / reach, 1))
 				* (if alert then 0.5 else 1)
+				* (if sneaking then EnemySenses.SNEAK_REACTION else 1)
 			belief.sure = math.min(1, belief.sure + dt / math.max(seconds, 0.05))
 			place(belief, seen, now)
 		elseif distance <= senses.hearing * EnemySenses.loudness(seen.speed or 0) then
