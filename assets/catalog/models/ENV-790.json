@@ -1,0 +1,39 @@
+{
+  "id": "ENV-790",
+  "summary": "Small group of upright grey rocks with snow caps",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "robelior",
+    "rock-successor",
+    "mountain",
+    "small-rock",
+    "snow",
+    "winter"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "126570575302122",
+      "state": "current",
+      "name": "visual"
+    },
+    {
+      "type": "Model",
+      "id": "116674063949863",
+      "state": "current",
+      "name": "collision"
+    }
+  ],
+  "placement": {
+    "ground": "any ground, may be sunk by up to a quarter of its height",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-780"
+    ]
+  },
+  "notes": "Built 2026-12-30 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-30 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: rock x2 (Hull). hochgeladen, nicht platziert: visual mesh and collision GLB uploaded to Roblox, not placed, not walk-tested in Roblox. Visual asset (collision asset unchanged since 2026-12-29) updated in place 2026-12-30 (same asset id). Load check 2026-12-30: InsertService:LoadAsset in a new unpublished Baseplate, loads and measures as in the spec."
+}

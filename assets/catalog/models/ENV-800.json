@@ -1,0 +1,40 @@
+{
+  "id": "ENV-800",
+  "summary": "Group of eight slim black obsidian peaks grown together, ringed by low basalt rocks",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "robelior",
+    "rock-successor",
+    "volcano",
+    "obsidian",
+    "peaks",
+    "obstacle"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "110491010203274",
+      "state": "current",
+      "name": "visual"
+    },
+    {
+      "type": "Model",
+      "id": "99720248174487",
+      "state": "current",
+      "name": "collision"
+    }
+  ],
+  "placement": {
+    "ground": "any ground, may be sunk by up to 2 studs",
+    "maxSlopeDeg": 12,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-609",
+      "ENV-799"
+    ]
+  },
+  "notes": "Built 2026-12-30 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-30 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: peak x8 (Hull), foot x6 (Hull). hochgeladen, nicht platziert: visual mesh and collision GLB uploaded to Roblox, not placed, not walk-tested in Roblox. Visual asset (collision asset unchanged since 2026-12-29) updated in place 2026-12-30 (same asset id). Load check 2026-12-30: InsertService:LoadAsset in a new unpublished Baseplate, loads and measures as in the spec."
+}

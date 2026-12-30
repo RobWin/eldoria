@@ -1,0 +1,46 @@
+{
+  "id": "ENV-784",
+  "summary": "Outer corner of the low cliff; joins a wall on its left (x-) and a wall turned by 90 degrees behind it (y+)",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "robelior",
+    "rock-successor",
+    "mountain",
+    "cliff",
+    "corner",
+    "modular",
+    "snow",
+    "winter"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "119249568645987",
+      "state": "current",
+      "name": "visual"
+    },
+    {
+      "type": "Model",
+      "id": "98270367027473",
+      "state": "current",
+      "name": "collision"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground, on top of another module of the set, or sunk; 16 stud grid, back (y = +8) against the mountain, walkable top at 16 studs",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-780",
+      "ENV-781",
+      "ENV-782",
+      "ENV-783",
+      "ENV-785",
+      "ENV-786"
+    ]
+  },
+  "notes": "Built 2026-12-30 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-30 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the cell on the underside. Collision: cliff-corner (Box). Snow lumps and front lip have no collision; the walkable top is flat at 16 studs, the visible snow lies up to 0.69 studs lower. Does not join the old env-toydwarf-cliff modules: replace whole runs only. Same mesh as its grass sibling ENV-777, only the cap colour differs. hochgeladen, nicht platziert: visual mesh and collision GLB uploaded to Roblox, not placed, not walk-tested in Roblox. Visual asset (collision asset unchanged since 2026-12-29) updated in place 2026-12-30 (same asset id). Load check 2026-12-30: InsertService:LoadAsset in a new unpublished Baseplate, loads and measures as in the spec."
+}

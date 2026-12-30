@@ -1,0 +1,42 @@
+{
+  "id": "ENV-813",
+  "summary": "Cliff of stepped grey rocks with snow on the ledges and peaks around an open 10 x 12 side door",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "robelior",
+    "rock-successor",
+    "mountain",
+    "cliff",
+    "door",
+    "passage",
+    "modular"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "94317053748516",
+      "state": "current",
+      "name": "visual"
+    },
+    {
+      "type": "Model",
+      "id": "95243014156091",
+      "state": "current",
+      "name": "collision"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground in front of a wall, the pivot on the door centre; not sunk (the floor of the door)",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-622",
+      "ENV-684",
+      "ENV-811"
+    ]
+  },
+  "notes": "Built 2026-12-30 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-30 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: left x6 (Hull), right x6 (Hull), above x5 (Hull). The pivot is also the centre of the side door on the wall face (x = 0, y = 0, floor): put it on the door, front half before the wall, rear half in it. Passable: 10 x 14 x 12 studs at (0, -7, 6), open through the whole depth. Rock only: the masonry frame with the gold band and diamond of env-dwarfkit-rock-postern is lost. hochgeladen, nicht platziert: visual mesh and collision GLB uploaded to Roblox, not placed, not walk-tested in Roblox. Visual asset (collision asset unchanged since 2026-12-29) updated in place 2026-12-30 (same asset id). Load check 2026-12-30: InsertService:LoadAsset in a new unpublished Baseplate, loads and measures as in the spec."
+}

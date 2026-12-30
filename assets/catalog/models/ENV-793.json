@@ -1,0 +1,33 @@
+{
+  "id": "ENV-793",
+  "summary": "Three small grey rocks grown together and two pebbles, ground decoration without collision",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "robelior",
+    "rock-successor",
+    "mountain",
+    "small-rock",
+    "decoration"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "134448022185951",
+      "state": "current",
+      "name": "visual"
+    }
+  ],
+  "placement": {
+    "ground": "any ground, may be sunk by up to a quarter of its height",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-792",
+      "ENV-796"
+    ]
+  },
+  "notes": "Built 2026-12-30 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-30 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: none (CanCollide off), as the old module. hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision none, not placed, not walk-tested in Roblox. Visual asset updated in place 2026-12-30 (same asset id). Load check 2026-12-30: InsertService:LoadAsset in a new unpublished Baseplate, loads and measures as in the spec."
+}

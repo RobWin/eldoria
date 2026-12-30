@@ -1,0 +1,34 @@
+{
+  "id": "ENV-810",
+  "summary": "Cluster of six orange, gold and amber crystals on dark rocks; not glowing, without collision",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "robelior",
+    "rock-successor",
+    "volcano",
+    "ember",
+    "crystal",
+    "accent"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "73676099521416",
+      "state": "current",
+      "name": "visual"
+    }
+  ],
+  "placement": {
+    "ground": "any ground, may be sunk by up to 0.4 studs",
+    "maxSlopeDeg": 20,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-797",
+      "ENV-787"
+    ]
+  },
+  "notes": "Built 2026-12-30 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-30 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: none (CanCollide off), as the old module. hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision none, not placed, not walk-tested in Roblox. Visual asset updated in place 2026-12-30 (same asset id). Load check 2026-12-30: InsertService:LoadAsset in a new unpublished Baseplate, loads and measures as in the spec."
+}

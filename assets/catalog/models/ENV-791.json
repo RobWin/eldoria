@@ -1,0 +1,38 @@
+{
+  "id": "ENV-791",
+  "summary": "Boulder of grown together upright grey rocks with a grass cap and two satellite stones",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "robelior",
+    "rock-successor",
+    "mountain",
+    "boulder"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "105676022400183",
+      "state": "current",
+      "name": "visual"
+    },
+    {
+      "type": "Model",
+      "id": "77243312194675",
+      "state": "current",
+      "name": "collision"
+    }
+  ],
+  "placement": {
+    "ground": "any ground, may be sunk by up to a quarter of its height",
+    "maxSlopeDeg": 15,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "ENV-613",
+      "ENV-771"
+    ]
+  },
+  "notes": "Built 2026-12-30 (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-30 by the building agent (Claude) only, no owner sign-off. Front = -Y, pivot = middle of the footprint on the underside. Collision: boulder x4 (Hull). hochgeladen, nicht platziert: visual mesh and collision GLB uploaded to Roblox, not placed, not walk-tested in Roblox. Visual asset (collision asset unchanged since 2026-12-29) updated in place 2026-12-30 (same asset id). Load check 2026-12-30: InsertService:LoadAsset in a new unpublished Baseplate, loads and measures as in the spec."
+}

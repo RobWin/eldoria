@@ -1,0 +1,5312 @@
+{
+  "kit": "robelior-rock-successors",
+  "version": 1,
+  "source": "assets/source/eldoria-robelior-rock-successors.blend",
+  "generator": "tools/gen/kit_rock_successors.py",
+  "validator": "tools/gen/validate_kit.py",
+  "previews": "assets/previews/robelior-rock-successors/modules/<ID>/{front,side,rear,three-quarter}.png (ignored by Git, regenerate with --previews)",
+  "libraryCollection": "Eldoria | Umweltbibliothek",
+  "rootPrefix": "ROOT | ",
+  "units": "1 Blender unit = 1 m, Z up, front -Y; the saved .blend is in metres, GLB exports are scaled by 1/0.28 (1 GLB unit = 1 stud) and carry per-corner vertex colours (COLOR_0)",
+  "provenance": "procedural",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "extends the modular rock kit: crag() and palettes of robelior_ridge_kit.py, cap(), checks and exporters of robelior_rock.py; no external asset or dependency",
+  "approval": "candidate, built 2026-12-30, renders reviewed by agent only, no owner sign-off. hochgeladen, nicht platziert: visual mesh and, where the module has collision, collision GLB uploaded to Roblox 2026-12-29, visual meshes and the changed collision assets updated in place 2026-12-30 (same asset ids), load-checked and measured in Studio 2026-12-30, not placed, not walk-tested in Roblox. The uploaded asset is older than the local source (GLB differs from the recorded SHA256) for visual: ENV-788; collision: none.",
+  "budgets": {
+    "module": [
+      100,
+      3000
+    ],
+    "perMeshMax": 3000
+  },
+  "assets": [
+    {
+      "id": "ENV-770",
+      "kind": "ENV",
+      "name": "Robelior basalt column bundle",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 28x30x22 studs (target size, not on a grid); measured 27.9, 31.8, 21.9 studs",
+      "maxTriangles": 3000,
+      "triangles": 1850,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1850
+      },
+      "collisionProxies": 5,
+      "lod1Triangles": 924,
+      "dimensions": [
+        7.822,
+        8.89,
+        6.133
+      ],
+      "dimensionsStuds": [
+        27.94,
+        31.75,
+        21.9
+      ],
+      "xyTol": 0.178,
+      "notes": "Bundle of six-sided basalt columns with obliquely cut tops, highest behind the middle, two fallen drums at the foot",
+      "realm": "orc",
+      "replaces": [
+        "env-ashlands-basalt-columns",
+        "env-toyorc-basalt-columns"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-770-successor_basalt_columns-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "columns-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -12.24,
+              -15.7,
+              0.0
+            ],
+            "maxStuds": [
+              12.16,
+              15.3,
+              3.08
+            ]
+          },
+          {
+            "name": "columns-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -9.79,
+              -11.46,
+              0.0
+            ],
+            "maxStuds": [
+              12.16,
+              15.3,
+              7.0
+            ]
+          },
+          {
+            "name": "columns-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -7.34,
+              -7.22,
+              0.0
+            ],
+            "maxStuds": [
+              9.71,
+              11.06,
+              13.0
+            ]
+          },
+          {
+            "name": "columns-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              -4.89,
+              -2.97,
+              0.0
+            ],
+            "maxStuds": [
+              7.26,
+              11.06,
+              17.5
+            ]
+          },
+          {
+            "name": "columns-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.34,
+              -2.86,
+              0.0
+            ],
+            "maxStuds": [
+              7.16,
+              6.7,
+              20.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-771",
+      "kind": "ENV",
+      "name": "Robelior standing stone grey",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 8x6x9 studs (target size, not on a grid); measured 7.5, 5.0, 8.8 studs",
+      "maxTriangles": 3000,
+      "triangles": 604,
+      "materials": 1,
+      "meshes": {
+        "Rock": 604
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 302,
+      "dimensions": [
+        2.103,
+        1.401,
+        2.457
+      ],
+      "dimensionsStuds": [
+        7.51,
+        5.01,
+        8.77
+      ],
+      "xyTol": 0.042,
+      "notes": "Grey standing stone with a leaning companion, foot stones and a little turf",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toy-rock-standing-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-771-successor_standing_stone_grey-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "stone",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.58,
+              -0.52,
+              0.0
+            ],
+            "maxStuds": [
+              2.42,
+              2.38,
+              8.6
+            ]
+          },
+          {
+            "name": "foot",
+            "fidelity": "Box",
+            "minStuds": [
+              -3.48,
+              -1.07,
+              0.0
+            ],
+            "maxStuds": [
+              -0.68,
+              2.13,
+              4.2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-772",
+      "kind": "ENV",
+      "name": "Robelior standing stone basalt",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 8x6x9 studs (target size, not on a grid); measured 7.5, 5.0, 8.9 studs",
+      "maxTriangles": 3000,
+      "triangles": 466,
+      "materials": 1,
+      "meshes": {
+        "Rock": 466
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 232,
+      "dimensions": [
+        2.093,
+        1.396,
+        2.488
+      ],
+      "dimensionsStuds": [
+        7.48,
+        4.98,
+        8.88
+      ],
+      "xyTol": 0.042,
+      "notes": "Dark basalt standing stone with a leaning companion and foot stones, bare",
+      "realm": "orc",
+      "replaces": [
+        "env-toy-rock-standing-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-772-successor_standing_stone_basalt-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "stone",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.6,
+              -0.52,
+              0.0
+            ],
+            "maxStuds": [
+              2.4,
+              2.38,
+              8.6
+            ]
+          },
+          {
+            "name": "foot",
+            "fidelity": "Box",
+            "minStuds": [
+              -3.5,
+              -1.07,
+              0.0
+            ],
+            "maxStuds": [
+              -0.7,
+              2.13,
+              4.2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-773",
+      "kind": "ENV",
+      "name": "Robelior low cliff wall",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x16x16 studs (16 stud grid, joins the other modules of the set); measured 32.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 2264,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2264
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 1132,
+      "dimensions": [
+        8.96,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        32.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.179,
+      "notes": "Low cliff wall, 16 studs high, upright grey rocks with grass ledges and a walkable grass top; joins on both sides",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-wall-a",
+        "env-toydwarf-cliff-wall-b",
+        "env-toydwarf-rockwall-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-773-successor_cliff16_wall-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff",
+            "fidelity": "Box",
+            "minStuds": [
+              -16.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              16.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          32,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "x+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -16.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            16.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.5,
+          3.5
+        ],
+        "largestFlatTopShare": 0.076,
+        "capMaterial": "grass",
+        "ownRockToJointStuds": 0.12
+      }
+    },
+    {
+      "id": "ENV-774",
+      "kind": "ENV",
+      "name": "Robelior low cliff end left",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1762,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1762
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 880,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Left end of the low cliff, the rocks step down at the free side; joins on its right side",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-end-l"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-774-successor_cliff16_end_l-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff-end",
+            "fidelity": "Box",
+            "minStuds": [
+              -7.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.5
+        ],
+        "largestFlatTopShare": 0.117,
+        "capMaterial": "grass",
+        "ownRockToJointStuds": 0.12
+      }
+    },
+    {
+      "id": "ENV-775",
+      "kind": "ENV",
+      "name": "Robelior low cliff end right",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1772,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1772
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 886,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Right end of the low cliff, the rocks step down at the free side; joins on its left side",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-end-r"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-775-successor_cliff16_end_r-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff-end",
+            "fidelity": "Box",
+            "minStuds": [
+              -8.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              7.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.5
+        ],
+        "largestFlatTopShare": 0.092,
+        "capMaterial": "grass",
+        "ownRockToJointStuds": 0.12
+      }
+    },
+    {
+      "id": "ENV-776",
+      "kind": "ENV",
+      "name": "Robelior low cliff corner inner",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1606,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1606
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 802,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Inner corner of the low cliff; joins a wall on its left (x-) and a wall turned by -90 degrees in front of it (y-)",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-corner-in"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-776-successor_cliff16_corner_in-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff-rear",
+            "fidelity": "Box",
+            "minStuds": [
+              -8.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              8.0,
+              16.0
+            ]
+          },
+          {
+            "name": "cliff-side",
+            "fidelity": "Box",
+            "minStuds": [
+              -6.6,
+              -8.0,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              -6.6,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "y-"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.0
+        ],
+        "largestFlatTopShare": 0.129,
+        "capMaterial": "grass",
+        "ownRockToJointStuds": 0.12
+      }
+    },
+    {
+      "id": "ENV-777",
+      "kind": "ENV",
+      "name": "Robelior low cliff corner outer",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1910,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1910
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 954,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Outer corner of the low cliff; joins a wall on its left (x-) and a wall turned by 90 degrees behind it (y+)",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-corner-out"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-777-successor_cliff16_corner_out-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff-corner",
+            "fidelity": "Box",
+            "minStuds": [
+              -8.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              6.6,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "y+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.0
+        ],
+        "largestFlatTopShare": 0.132,
+        "capMaterial": "grass",
+        "ownRockToJointStuds": 0.12
+      }
+    },
+    {
+      "id": "ENV-778",
+      "kind": "ENV",
+      "name": "Robelior low cliff wall B",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x16x16 studs (16 stud grid, joins the other modules of the set); measured 32.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 2346,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2346
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 1172,
+      "dimensions": [
+        8.96,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        32.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.179,
+      "notes": "Second low cliff wall, 16 studs high, two high buttresses beside a low step, grass top; takes turns with the first wall in long runs",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-wall-a",
+        "env-toydwarf-cliff-wall-b",
+        "env-toydwarf-rockwall-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-778-successor_cliff16_wall_b-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff",
+            "fidelity": "Box",
+            "minStuds": [
+              -16.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              16.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          32,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "x+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -16.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            16.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.5,
+          3.5
+        ],
+        "largestFlatTopShare": 0.094,
+        "capMaterial": "grass",
+        "ownRockToJointStuds": 0.12
+      }
+    },
+    {
+      "id": "ENV-779",
+      "kind": "ENV",
+      "name": "Robelior low cliff wall short",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1364,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1364
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 682,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Short low cliff wall, 16 studs wide and high, three rock ledges and a grass top; fills 16 stud gaps in a run, joins on both sides",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-wall-c",
+        "env-toydwarf-rockwall-b"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-779-successor_cliff16_wall_short-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff",
+            "fidelity": "Box",
+            "minStuds": [
+              -8.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "x+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.0
+        ],
+        "largestFlatTopShare": 0.11,
+        "capMaterial": "grass",
+        "ownRockToJointStuds": 0.12
+      }
+    },
+    {
+      "id": "ENV-780",
+      "kind": "ENV",
+      "name": "Robelior low cliff wall snow",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x16x16 studs (16 stud grid, joins the other modules of the set); measured 32.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 2264,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2264
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 1132,
+      "dimensions": [
+        8.96,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        32.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.179,
+      "notes": "Low cliff wall, 16 studs high, upright grey rocks with snow ledges and a walkable snow top; joins on both sides",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-wall-a",
+        "env-toydwarf-cliff-wall-b",
+        "env-toydwarf-rockwall-a",
+        "env-toydwarf-cliff-cap-snow"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-780-successor_cliff16_wall_snow-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff",
+            "fidelity": "Box",
+            "minStuds": [
+              -16.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              16.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          32,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "x+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -16.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            16.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.5,
+          3.5
+        ],
+        "largestFlatTopShare": 0.076,
+        "capMaterial": "snow",
+        "ownRockToJointStuds": 0.12,
+        "snowTriangles": 734,
+        "grassSibling": "ENV-773"
+      }
+    },
+    {
+      "id": "ENV-781",
+      "kind": "ENV",
+      "name": "Robelior low cliff end left snow",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1762,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1762
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 880,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Left end of the low cliff, the rocks step down at the free side; joins on its right side",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-end-l",
+        "env-toydwarf-cliff-cap-snow"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-781-successor_cliff16_end_l_snow-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff-end",
+            "fidelity": "Box",
+            "minStuds": [
+              -7.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.5
+        ],
+        "largestFlatTopShare": 0.117,
+        "capMaterial": "snow",
+        "ownRockToJointStuds": 0.12,
+        "snowTriangles": 404,
+        "grassSibling": "ENV-774"
+      }
+    },
+    {
+      "id": "ENV-782",
+      "kind": "ENV",
+      "name": "Robelior low cliff end right snow",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1772,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1772
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 886,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Right end of the low cliff, the rocks step down at the free side; joins on its left side",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-end-r",
+        "env-toydwarf-cliff-cap-snow"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-782-successor_cliff16_end_r_snow-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff-end",
+            "fidelity": "Box",
+            "minStuds": [
+              -8.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              7.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.5
+        ],
+        "largestFlatTopShare": 0.092,
+        "capMaterial": "snow",
+        "ownRockToJointStuds": 0.12,
+        "snowTriangles": 412,
+        "grassSibling": "ENV-775"
+      }
+    },
+    {
+      "id": "ENV-783",
+      "kind": "ENV",
+      "name": "Robelior low cliff corner inner snow",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1606,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1606
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 802,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Inner corner of the low cliff; joins a wall on its left (x-) and a wall turned by -90 degrees in front of it (y-)",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-corner-in",
+        "env-toydwarf-cliff-cap-snow"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-783-successor_cliff16_corner_in_snow-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff-rear",
+            "fidelity": "Box",
+            "minStuds": [
+              -8.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              8.0,
+              16.0
+            ]
+          },
+          {
+            "name": "cliff-side",
+            "fidelity": "Box",
+            "minStuds": [
+              -6.6,
+              -8.0,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              -6.6,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "y-"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.0
+        ],
+        "largestFlatTopShare": 0.129,
+        "capMaterial": "snow",
+        "ownRockToJointStuds": 0.12,
+        "snowTriangles": 384,
+        "grassSibling": "ENV-776"
+      }
+    },
+    {
+      "id": "ENV-784",
+      "kind": "ENV",
+      "name": "Robelior low cliff corner outer snow",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1910,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1910
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 954,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Outer corner of the low cliff; joins a wall on its left (x-) and a wall turned by 90 degrees behind it (y+)",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-corner-out",
+        "env-toydwarf-cliff-cap-snow"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-784-successor_cliff16_corner_out_snow-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff-corner",
+            "fidelity": "Box",
+            "minStuds": [
+              -8.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              6.6,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "y+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.0
+        ],
+        "largestFlatTopShare": 0.132,
+        "capMaterial": "snow",
+        "ownRockToJointStuds": 0.12,
+        "snowTriangles": 416,
+        "grassSibling": "ENV-777"
+      }
+    },
+    {
+      "id": "ENV-785",
+      "kind": "ENV",
+      "name": "Robelior low cliff wall B snow",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x16x16 studs (16 stud grid, joins the other modules of the set); measured 32.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 2346,
+      "materials": 1,
+      "meshes": {
+        "Rock": 2346
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 1172,
+      "dimensions": [
+        8.96,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        32.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.179,
+      "notes": "Second low cliff wall, 16 studs high, two high buttresses beside a low step, snow top; takes turns with the first wall in long runs",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-wall-a",
+        "env-toydwarf-cliff-wall-b",
+        "env-toydwarf-rockwall-a",
+        "env-toydwarf-cliff-cap-snow"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-785-successor_cliff16_wall_b_snow-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff",
+            "fidelity": "Box",
+            "minStuds": [
+              -16.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              16.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          32,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "x+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -16.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            16.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.5,
+          3.5
+        ],
+        "largestFlatTopShare": 0.094,
+        "capMaterial": "snow",
+        "ownRockToJointStuds": 0.12,
+        "snowTriangles": 732,
+        "grassSibling": "ENV-778"
+      }
+    },
+    {
+      "id": "ENV-786",
+      "kind": "ENV",
+      "name": "Robelior low cliff wall short snow",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x16 studs (16 stud grid, joins the other modules of the set); measured 16.0, 16.0, 16.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1364,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1364
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 682,
+      "dimensions": [
+        4.48,
+        4.48,
+        4.48
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Short low cliff wall, 16 studs wide and high, three rock ledges and a snow top; fills 16 stud gaps in a run, joins on both sides",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-cliff-wall-c",
+        "env-toydwarf-rockwall-b",
+        "env-toydwarf-cliff-cap-snow"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-786-successor_cliff16_wall_short_snow-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "cliff",
+            "fidelity": "Box",
+            "minStuds": [
+              -8.0,
+              -6.6,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              8.0,
+              16.0
+            ]
+          }
+        ]
+      },
+      "fit": {
+        "cellStuds": [
+          16,
+          16,
+          16
+        ],
+        "seamFaces": [
+          "x-",
+          "x+"
+        ],
+        "walkableTopStuds": 16.0,
+        "visibleTopLowestStuds": 15.31,
+        "boundsStuds": {
+          "min": [
+            -8.0,
+            -8.0,
+            0.0
+          ],
+          "max": [
+            8.0,
+            8.0,
+            16.0
+          ]
+        },
+        "capLumpsPerCell": [
+          3.0
+        ],
+        "largestFlatTopShare": 0.11,
+        "capMaterial": "snow",
+        "ownRockToJointStuds": 0.12,
+        "snowTriangles": 380,
+        "grassSibling": "ENV-779"
+      }
+    },
+    {
+      "id": "ENV-787",
+      "kind": "ENV",
+      "name": "Robelior small basalt rocks",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 7.9x6.4x3.6 studs (target size, not on a grid); measured 7.9, 6.4, 3.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 722,
+      "materials": 1,
+      "meshes": {
+        "Rock": 722
+      },
+      "collisionProxies": 3,
+      "lod1Triangles": 360,
+      "dimensions": [
+        2.212,
+        1.792,
+        1.008
+      ],
+      "dimensionsStuds": [
+        7.9,
+        6.4,
+        3.6
+      ],
+      "xyTol": 0.044,
+      "notes": "Small group of upright basalt rocks, three grown together and four stones at the foot",
+      "realm": "orc",
+      "replaces": [
+        "env-toyorc-rock-small"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-787-successor_rock_small-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "rock-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.75,
+              -1.2,
+              0.0
+            ],
+            "maxStuds": [
+              0.75,
+              2.28,
+              3.6
+            ]
+          },
+          {
+            "name": "rock-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.11,
+              -1.13,
+              0.0
+            ],
+            "maxStuds": [
+              3.08,
+              2.09,
+              2.47
+            ]
+          },
+          {
+            "name": "rock-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.94,
+              -2.71,
+              0.0
+            ],
+            "maxStuds": [
+              1.72,
+              -0.37,
+              1.56
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-788",
+      "kind": "ENV",
+      "name": "Robelior sulfur vent",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 10.1x8.7x3.8 studs (target size, not on a grid); measured 10.1, 8.7, 3.8 studs",
+      "maxTriangles": 3000,
+      "triangles": 1496,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1496
+      },
+      "collisionProxies": 1,
+      "lod1Triangles": 748,
+      "dimensions": [
+        2.828,
+        2.436,
+        1.064
+      ],
+      "dimensionsStuds": [
+        10.1,
+        8.7,
+        3.8
+      ],
+      "xyTol": 0.057,
+      "notes": "Ring of basalt rocks around an open dark vent hole, broken orange and burnt orange sulfur plates on the rim and in patches down the flanks; smoke anchor over the hole",
+      "realm": "orc",
+      "replaces": [
+        "env-toyorc-sulfur-vent"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-788-successor_sulfur_vent-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "vent",
+            "fidelity": "Hull",
+            "minStuds": [
+              -4.13,
+              -3.4,
+              0.0
+            ],
+            "maxStuds": [
+              3.87,
+              3.62,
+              3.39
+            ]
+          }
+        ]
+      },
+      "anchors": [
+        {
+          "name": "smoke",
+          "positionStuds": [
+            0.0,
+            0.0,
+            3.0
+          ],
+          "use": "sulfur smoke or steam emitter, upwards, over the open hole"
+        }
+      ]
+    },
+    {
+      "id": "ENV-789",
+      "kind": "ENV",
+      "name": "Robelior lava crust hump",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 22.5x17x4 studs (target size, not on a grid); measured 22.5, 17.0, 4.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1268,
+      "materials": 2,
+      "meshes": {
+        "Rock": 1168,
+        "Lava_Neon": 100
+      },
+      "collisionProxies": 7,
+      "lod1Triangles": 634,
+      "dimensions": [
+        6.3,
+        4.76,
+        1.12
+      ],
+      "dimensionsStuds": [
+        22.5,
+        17.0,
+        4.0
+      ],
+      "xyTol": 0.126,
+      "notes": "Low hump of broken basalt crust plates over glowing seams, upright basalt rocks at the edge; walkable",
+      "realm": "orc",
+      "replaces": [
+        "env-ashlands-lava-crust-rock",
+        "env-toyorc-lava-crust-rock"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-789-successor_lava_crust_hump-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "crust",
+            "fidelity": "Hull",
+            "minStuds": [
+              -8.52,
+              -5.81,
+              0.0
+            ],
+            "maxStuds": [
+              8.73,
+              6.55,
+              3.45
+            ]
+          },
+          {
+            "name": "edge-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -10.75,
+              -5.54,
+              0.0
+            ],
+            "maxStuds": [
+              -6.18,
+              -1.59,
+              4.0
+            ]
+          },
+          {
+            "name": "edge-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -11.25,
+              -1.49,
+              0.0
+            ],
+            "maxStuds": [
+              -8.09,
+              2.14,
+              2.38
+            ]
+          },
+          {
+            "name": "edge-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              5.55,
+              1.96,
+              0.0
+            ],
+            "maxStuds": [
+              10.66,
+              6.21,
+              3.57
+            ]
+          },
+          {
+            "name": "edge-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              8.13,
+              -0.77,
+              0.0
+            ],
+            "maxStuds": [
+              11.25,
+              2.54,
+              2.09
+            ]
+          },
+          {
+            "name": "edge-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.58,
+              -8.5,
+              0.0
+            ],
+            "maxStuds": [
+              4.99,
+              -5.73,
+              1.88
+            ]
+          },
+          {
+            "name": "edge-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.46,
+              5.76,
+              0.0
+            ],
+            "maxStuds": [
+              -1.78,
+              8.5,
+              2.17
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-790",
+      "kind": "ENV",
+      "name": "Robelior small snow rock",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 6.1x4.4x4 studs (target size, not on a grid); measured 6.1, 4.4, 4.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 458,
+      "materials": 1,
+      "meshes": {
+        "Rock": 458
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 228,
+      "dimensions": [
+        1.708,
+        1.232,
+        1.12
+      ],
+      "dimensionsStuds": [
+        6.1,
+        4.4,
+        4.0
+      ],
+      "xyTol": 0.034,
+      "notes": "Small group of upright grey rocks with snow caps",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toydwarf-rock-snow-small"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-790-successor_rock_snow_small-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "rock-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.18,
+              -1.19,
+              0.0
+            ],
+            "maxStuds": [
+              1.54,
+              2.2,
+              3.38
+            ]
+          },
+          {
+            "name": "rock-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.35,
+              -1.28,
+              0.0
+            ],
+            "maxStuds": [
+              3.05,
+              1.81,
+              2.14
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-791",
+      "kind": "ENV",
+      "name": "Robelior boulder",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 11.7x7.5x4.5 studs (target size, not on a grid); measured 11.7, 7.5, 4.5 studs",
+      "maxTriangles": 3000,
+      "triangles": 726,
+      "materials": 1,
+      "meshes": {
+        "Rock": 726
+      },
+      "collisionProxies": 4,
+      "lod1Triangles": 362,
+      "dimensions": [
+        3.276,
+        2.1,
+        1.26
+      ],
+      "dimensionsStuds": [
+        11.7,
+        7.5,
+        4.5
+      ],
+      "xyTol": 0.066,
+      "notes": "Boulder of grown together upright grey rocks with a grass cap and two satellite stones",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toy-rock-boulder-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-791-successor_rock_boulder-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "boulder-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -3.97,
+              -2.42,
+              0.0
+            ],
+            "maxStuds": [
+              2.2,
+              3.75,
+              3.89
+            ]
+          },
+          {
+            "name": "boulder-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.29,
+              -2.15,
+              0.0
+            ],
+            "maxStuds": [
+              4.73,
+              2.68,
+              2.49
+            ]
+          },
+          {
+            "name": "boulder-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.99,
+              -3.75,
+              0.0
+            ],
+            "maxStuds": [
+              2.56,
+              -0.72,
+              1.85
+            ]
+          },
+          {
+            "name": "boulder-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.05,
+              -2.68,
+              0.0
+            ],
+            "maxStuds": [
+              -2.18,
+              0.32,
+              2.03
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-792",
+      "kind": "ENV",
+      "name": "Robelior rock chunk",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 5.1x4x3 studs (target size, not on a grid); measured 5.1, 4.0, 3.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 216,
+      "materials": 1,
+      "meshes": {
+        "Rock": 216
+      },
+      "collisionProxies": 2,
+      "lod1Triangles": 108,
+      "dimensions": [
+        1.428,
+        1.12,
+        0.84
+      ],
+      "dimensionsStuds": [
+        5.1,
+        4.0,
+        3.0
+      ],
+      "xyTol": 0.029,
+      "notes": "Single broad grey rock with a lower shoulder",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toy-rock-chunk-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-792-successor_rock_chunk-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "chunk-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.55,
+              -1.51,
+              0.0
+            ],
+            "maxStuds": [
+              1.94,
+              2.0,
+              3.0
+            ]
+          },
+          {
+            "name": "chunk-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.1,
+              -2.0,
+              0.0
+            ],
+            "maxStuds": [
+              2.55,
+              0.55,
+              1.7
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-793",
+      "kind": "ENV",
+      "name": "Robelior small rock group",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 4.3x2.9x1.3 studs (target size, not on a grid); measured 4.3, 2.9, 1.3 studs",
+      "maxTriangles": 3000,
+      "triangles": 358,
+      "materials": 1,
+      "meshes": {
+        "Rock": 358
+      },
+      "collisionProxies": 0,
+      "lod1Triangles": 178,
+      "dimensions": [
+        1.204,
+        0.812,
+        0.364
+      ],
+      "dimensionsStuds": [
+        4.3,
+        2.9,
+        1.3
+      ],
+      "xyTol": 0.024,
+      "notes": "Three small grey rocks grown together and two pebbles, ground decoration without collision",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toy-rock-group-a"
+      ],
+      "collision": {
+        "export": null,
+        "proxies": []
+      }
+    },
+    {
+      "id": "ENV-794",
+      "kind": "ENV",
+      "name": "Robelior rock outcrop",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 10.8x6.8x3.2 studs (target size, not on a grid); measured 10.8, 6.8, 3.2 studs",
+      "maxTriangles": 3000,
+      "triangles": 446,
+      "materials": 1,
+      "meshes": {
+        "Rock": 446
+      },
+      "collisionProxies": 4,
+      "lod1Triangles": 222,
+      "dimensions": [
+        3.024,
+        1.904,
+        0.896
+      ],
+      "dimensionsStuds": [
+        10.8,
+        6.8,
+        3.2
+      ],
+      "xyTol": 0.06,
+      "notes": "Layered grey outcrop of two broad ledges with rocks at the corners",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toy-rock-outcrop-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-794-successor_rock_outcrop-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "ledge-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.36,
+              -2.69,
+              0.0
+            ],
+            "maxStuds": [
+              4.35,
+              3.4,
+              1.69
+            ]
+          },
+          {
+            "name": "ledge-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.44,
+              -1.61,
+              1.39
+            ],
+            "maxStuds": [
+              4.24,
+              3.04,
+              3.2
+            ]
+          },
+          {
+            "name": "ledge-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.4,
+              -2.58,
+              0.0
+            ],
+            "maxStuds": [
+              -2.44,
+              -0.05,
+              2.07
+            ]
+          },
+          {
+            "name": "ledge-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              2.87,
+              -2.54,
+              0.0
+            ],
+            "maxStuds": [
+              5.4,
+              0.13,
+              1.37
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-795",
+      "kind": "ENV",
+      "name": "Robelior stepping stones",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 13.2x3.8x0.7 studs (target size, not on a grid); measured 13.2, 3.8, 0.7 studs",
+      "maxTriangles": 3000,
+      "triangles": 310,
+      "materials": 1,
+      "meshes": {
+        "Rock": 310
+      },
+      "collisionProxies": 4,
+      "lod1Triangles": 154,
+      "dimensions": [
+        3.696,
+        1.064,
+        0.196
+      ],
+      "dimensionsStuds": [
+        13.2,
+        3.8,
+        0.7
+      ],
+      "xyTol": 0.074,
+      "notes": "Four flat grey stepping stones along a gentle curve, walkable",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toy-rock-stepping-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-795-successor_stepping_stones-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "step-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -6.6,
+              -0.94,
+              0.0
+            ],
+            "maxStuds": [
+              -3.6,
+              1.74,
+              0.7
+            ]
+          },
+          {
+            "name": "step-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -3.16,
+              -1.9,
+              0.0
+            ],
+            "maxStuds": [
+              -0.21,
+              0.57,
+              0.62
+            ]
+          },
+          {
+            "name": "step-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.25,
+              -0.98,
+              0.0
+            ],
+            "maxStuds": [
+              3.29,
+              1.9,
+              0.68
+            ]
+          },
+          {
+            "name": "step-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              3.74,
+              -1.53,
+              0.0
+            ],
+            "maxStuds": [
+              6.6,
+              0.88,
+              0.6
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-796",
+      "kind": "ENV",
+      "name": "Robelior pebbles",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 3.3x2.9x0.35 studs (target size, not on a grid); measured 3.3, 2.9, 0.3 studs",
+      "maxTriangles": 3000,
+      "triangles": 164,
+      "materials": 1,
+      "meshes": {
+        "Rock": 164
+      },
+      "collisionProxies": 0,
+      "lod1Triangles": 82,
+      "dimensions": [
+        0.924,
+        0.812,
+        0.098
+      ],
+      "dimensionsStuds": [
+        3.3,
+        2.9,
+        0.35
+      ],
+      "xyTol": 0.018,
+      "notes": "Six small grey pebbles, ground decoration without collision",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toy-pebbles-a"
+      ],
+      "collision": {
+        "export": null,
+        "proxies": []
+      }
+    },
+    {
+      "id": "ENV-797",
+      "kind": "ENV",
+      "name": "Robelior ember crust small",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 10.9x10.3x0.6 studs (target size, not on a grid); measured 10.9, 10.3, 0.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 320,
+      "materials": 2,
+      "meshes": {
+        "Rock": 270,
+        "Lava_Neon": 50
+      },
+      "collisionProxies": 0,
+      "lod1Triangles": 158,
+      "dimensions": [
+        3.052,
+        2.884,
+        0.168
+      ],
+      "dimensionsStuds": [
+        10.9,
+        10.3,
+        0.6
+      ],
+      "xyTol": 0.061,
+      "notes": "Flat patch of nine dark crust plates with wide glowing cracks, without collision",
+      "realm": "orc",
+      "replaces": [
+        "env-veg-ember-crust"
+      ],
+      "collision": {
+        "export": null,
+        "proxies": []
+      }
+    },
+    {
+      "id": "ENV-798",
+      "kind": "ENV",
+      "name": "Robelior ember crust large",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 13.9x13.1x0.6 studs (target size, not on a grid); measured 13.9, 13.1, 0.6 studs",
+      "maxTriangles": 3000,
+      "triangles": 438,
+      "materials": 2,
+      "meshes": {
+        "Rock": 394,
+        "Lava_Neon": 44
+      },
+      "collisionProxies": 0,
+      "lod1Triangles": 218,
+      "dimensions": [
+        3.892,
+        3.668,
+        0.168
+      ],
+      "dimensionsStuds": [
+        13.9,
+        13.1,
+        0.6
+      ],
+      "xyTol": 0.078,
+      "notes": "Flat patch of fourteen dark crust plates with glowing cracks, without collision",
+      "realm": "orc",
+      "replaces": [
+        "env-toy-orc-ember-crust-a"
+      ],
+      "collision": {
+        "export": null,
+        "proxies": []
+      }
+    },
+    {
+      "id": "ENV-799",
+      "kind": "ENV",
+      "name": "Robelior basalt peaks",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 10x8.2x11 studs (target size, not on a grid); measured 10.0, 8.2, 11.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 938,
+      "materials": 1,
+      "meshes": {
+        "Rock": 938
+      },
+      "collisionProxies": 8,
+      "lod1Triangles": 468,
+      "dimensions": [
+        2.8,
+        2.296,
+        3.08
+      ],
+      "dimensionsStuds": [
+        10.0,
+        8.2,
+        11.0
+      ],
+      "xyTol": 0.056,
+      "notes": "Small ridge of eight tall blunt basalt peaks grown together, the outer ones leaning outwards; natural obstacle",
+      "realm": "orc",
+      "replaces": [
+        "env-toyorc-rock-spikes"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-799-successor_basalt_peaks-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "peak-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.8,
+              -1.1,
+              0.0
+            ],
+            "maxStuds": [
+              2.25,
+              2.68,
+              11.0
+            ]
+          },
+          {
+            "name": "peak-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -3.86,
+              -1.27,
+              0.0
+            ],
+            "maxStuds": [
+              -0.53,
+              2.16,
+              7.77
+            ]
+          },
+          {
+            "name": "peak-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.66,
+              -1.25,
+              0.0
+            ],
+            "maxStuds": [
+              4.11,
+              2.37,
+              8.73
+            ]
+          },
+          {
+            "name": "peak-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.56,
+              -3.33,
+              0.0
+            ],
+            "maxStuds": [
+              2.49,
+              -0.45,
+              5.76
+            ]
+          },
+          {
+            "name": "peak-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.0,
+              -1.94,
+              0.0
+            ],
+            "maxStuds": [
+              -2.22,
+              0.44,
+              4.67
+            ]
+          },
+          {
+            "name": "peak-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              2.63,
+              -2.4,
+              0.0
+            ],
+            "maxStuds": [
+              5.0,
+              0.24,
+              4.16
+            ]
+          },
+          {
+            "name": "peak-7",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.37,
+              -3.32,
+              0.0
+            ],
+            "maxStuds": [
+              -0.09,
+              -0.99,
+              3.05
+            ]
+          },
+          {
+            "name": "peak-8",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.81,
+              1.91,
+              0.0
+            ],
+            "maxStuds": [
+              2.29,
+              4.1,
+              4.97
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-800",
+      "kind": "ENV",
+      "name": "Robelior obsidian peaks",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 17x19.2x18.4 studs (target size, not on a grid); measured 17.0, 19.2, 18.4 studs",
+      "maxTriangles": 3000,
+      "triangles": 1798,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1798
+      },
+      "collisionProxies": 14,
+      "lod1Triangles": 898,
+      "dimensions": [
+        4.76,
+        5.376,
+        5.152
+      ],
+      "dimensionsStuds": [
+        17.0,
+        19.2,
+        18.4
+      ],
+      "xyTol": 0.108,
+      "notes": "Group of eight slim black obsidian peaks grown together, ringed by low basalt rocks",
+      "realm": "orc",
+      "replaces": [
+        "env-ashlands-obsidian-shards",
+        "env-toyorc-obsidian-shards"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-800-successor_obsidian_peaks-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "peak-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.72,
+              -2.18,
+              0.0
+            ],
+            "maxStuds": [
+              2.88,
+              3.49,
+              18.4
+            ]
+          },
+          {
+            "name": "peak-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -6.14,
+              -1.86,
+              0.0
+            ],
+            "maxStuds": [
+              -0.58,
+              3.48,
+              14.31
+            ]
+          },
+          {
+            "name": "peak-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.21,
+              -1.58,
+              0.0
+            ],
+            "maxStuds": [
+              6.48,
+              3.99,
+              12.7
+            ]
+          },
+          {
+            "name": "peak-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.47,
+              2.03,
+              0.0
+            ],
+            "maxStuds": [
+              2.97,
+              7.13,
+              11.7
+            ]
+          },
+          {
+            "name": "peak-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.72,
+              -5.62,
+              0.0
+            ],
+            "maxStuds": [
+              3.7,
+              -0.91,
+              10.07
+            ]
+          },
+          {
+            "name": "peak-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              -4.66,
+              -5.46,
+              0.0
+            ],
+            "maxStuds": [
+              -0.1,
+              -0.95,
+              7.87
+            ]
+          },
+          {
+            "name": "peak-7",
+            "fidelity": "Hull",
+            "minStuds": [
+              3.28,
+              -4.3,
+              0.0
+            ],
+            "maxStuds": [
+              7.67,
+              -0.55,
+              6.78
+            ]
+          },
+          {
+            "name": "peak-8",
+            "fidelity": "Hull",
+            "minStuds": [
+              -8.03,
+              1.24,
+              0.0
+            ],
+            "maxStuds": [
+              -3.67,
+              5.18,
+              6.65
+            ]
+          },
+          {
+            "name": "foot-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -8.5,
+              -3.1,
+              0.0
+            ],
+            "maxStuds": [
+              -4.75,
+              0.26,
+              3.19
+            ]
+          },
+          {
+            "name": "foot-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              2.6,
+              -7.67,
+              0.0
+            ],
+            "maxStuds": [
+              6.2,
+              -4.6,
+              2.56
+            ]
+          },
+          {
+            "name": "foot-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -3.78,
+              -8.65,
+              0.0
+            ],
+            "maxStuds": [
+              0.49,
+              -4.98,
+              3.37
+            ]
+          },
+          {
+            "name": "foot-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              5.25,
+              1.29,
+              0.0
+            ],
+            "maxStuds": [
+              8.49,
+              4.34,
+              2.83
+            ]
+          },
+          {
+            "name": "foot-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.63,
+              5.26,
+              0.0
+            ],
+            "maxStuds": [
+              5.6,
+              8.85,
+              3.18
+            ]
+          },
+          {
+            "name": "foot-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.77,
+              5.24,
+              0.0
+            ],
+            "maxStuds": [
+              -2.21,
+              8.56,
+              2.69
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-801",
+      "kind": "ENV",
+      "name": "Robelior rock needle base",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 40x42x36 studs (target size, not on a grid); measured 40.0, 42.0, 35.9 studs",
+      "maxTriangles": 3000,
+      "triangles": 2948,
+      "materials": 2,
+      "meshes": {
+        "Rock": 2796,
+        "Lava_Neon": 152
+      },
+      "collisionProxies": 28,
+      "lod1Triangles": 1474,
+      "dimensions": [
+        11.2,
+        11.76,
+        10.06
+      ],
+      "dimensionsStuds": [
+        40.0,
+        42.0,
+        35.93
+      ],
+      "xyTol": 0.235,
+      "notes": "Foot of the tall rock needle: grouped basalt columns that step up to a flat seat at 32 studs, glowing lava veins in the cracks",
+      "realm": "orc",
+      "replaces": [
+        "env-ashlands-obsidian-spire",
+        "env-toyorc-spire-base"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-801-successor_needle_base-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "column-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -15.12,
+              0.13,
+              0.0
+            ],
+            "maxStuds": [
+              -4.79,
+              10.23,
+              26.67
+            ]
+          },
+          {
+            "name": "column-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.39,
+              5.99,
+              0.0
+            ],
+            "maxStuds": [
+              6.56,
+              16.24,
+              24.43
+            ]
+          },
+          {
+            "name": "column-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              5.56,
+              0.29,
+              0.0
+            ],
+            "maxStuds": [
+              15.4,
+              10.66,
+              27.94
+            ]
+          },
+          {
+            "name": "column-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              -15.99,
+              -10.34,
+              0.0
+            ],
+            "maxStuds": [
+              -6.05,
+              0.15,
+              23.38
+            ]
+          },
+          {
+            "name": "column-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              6.39,
+              -10.42,
+              0.0
+            ],
+            "maxStuds": [
+              16.39,
+              0.21,
+              20.88
+            ]
+          },
+          {
+            "name": "column-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              -10.01,
+              -15.4,
+              0.0
+            ],
+            "maxStuds": [
+              0.58,
+              -5.82,
+              17.81
+            ]
+          },
+          {
+            "name": "column-7",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.07,
+              -14.99,
+              0.0
+            ],
+            "maxStuds": [
+              9.82,
+              -5.19,
+              25.79
+            ]
+          },
+          {
+            "name": "column-8",
+            "fidelity": "Hull",
+            "minStuds": [
+              -12.46,
+              9.95,
+              0.0
+            ],
+            "maxStuds": [
+              -3.44,
+              18.47,
+              13.86
+            ]
+          },
+          {
+            "name": "column-9",
+            "fidelity": "Hull",
+            "minStuds": [
+              5.14,
+              9.9,
+              0.0
+            ],
+            "maxStuds": [
+              13.69,
+              18.5,
+              11.47
+            ]
+          },
+          {
+            "name": "foot-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -20.0,
+              -1.46,
+              0.0
+            ],
+            "maxStuds": [
+              -12.49,
+              6.72,
+              14.27
+            ]
+          },
+          {
+            "name": "foot-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              12.68,
+              -1.95,
+              0.0
+            ],
+            "maxStuds": [
+              20.0,
+              6.74,
+              11.84
+            ]
+          },
+          {
+            "name": "foot-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -17.29,
+              -15.49,
+              0.0
+            ],
+            "maxStuds": [
+              -8.81,
+              -7.68,
+              10.76
+            ]
+          },
+          {
+            "name": "foot-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              9.05,
+              -16.15,
+              0.0
+            ],
+            "maxStuds": [
+              16.97,
+              -8.0,
+              12.8
+            ]
+          },
+          {
+            "name": "foot-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              -3.72,
+              -21.0,
+              0.0
+            ],
+            "maxStuds": [
+              4.59,
+              -13.19,
+              8.9
+            ]
+          },
+          {
+            "name": "foot-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              -3.47,
+              14.14,
+              0.0
+            ],
+            "maxStuds": [
+              5.56,
+              21.0,
+              6.9
+            ]
+          },
+          {
+            "name": "shoulder-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -15.89,
+              -1.67,
+              0.0
+            ],
+            "maxStuds": [
+              -9.71,
+              4.14,
+              32.0
+            ]
+          },
+          {
+            "name": "shoulder-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -9.64,
+              8.79,
+              0.0
+            ],
+            "maxStuds": [
+              -3.71,
+              14.8,
+              32.0
+            ]
+          },
+          {
+            "name": "shoulder-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              9.76,
+              -0.97,
+              0.0
+            ],
+            "maxStuds": [
+              15.61,
+              4.61,
+              32.0
+            ]
+          },
+          {
+            "name": "collar-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -9.61,
+              -14.85,
+              0.0
+            ],
+            "maxStuds": [
+              -3.54,
+              -9.45,
+              30.33
+            ]
+          },
+          {
+            "name": "collar-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.08,
+              -14.24,
+              0.0
+            ],
+            "maxStuds": [
+              3.26,
+              -9.28,
+              32.0
+            ]
+          },
+          {
+            "name": "collar-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              8.94,
+              -6.76,
+              0.0
+            ],
+            "maxStuds": [
+              14.56,
+              -0.14,
+              31.46
+            ]
+          },
+          {
+            "name": "seat-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -6.14,
+              -6.2,
+              0.0
+            ],
+            "maxStuds": [
+              6.19,
+              8.93,
+              32.0
+            ]
+          },
+          {
+            "name": "seat-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -6.94,
+              1.34,
+              0.0
+            ],
+            "maxStuds": [
+              -0.18,
+              7.86,
+              32.0
+            ]
+          },
+          {
+            "name": "seat-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -8.96,
+              -3.36,
+              0.0
+            ],
+            "maxStuds": [
+              -2.31,
+              3.05,
+              32.0
+            ]
+          },
+          {
+            "name": "seat-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              -6.8,
+              -7.82,
+              0.0
+            ],
+            "maxStuds": [
+              -0.32,
+              -1.16,
+              32.0
+            ]
+          },
+          {
+            "name": "seat-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              -3.74,
+              -8.89,
+              0.0
+            ],
+            "maxStuds": [
+              5.11,
+              -1.98,
+              32.0
+            ]
+          },
+          {
+            "name": "seat-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              2.07,
+              -5.71,
+              0.0
+            ],
+            "maxStuds": [
+              8.82,
+              0.67,
+              32.0
+            ]
+          },
+          {
+            "name": "seat-7",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.84,
+              -0.75,
+              0.0
+            ],
+            "maxStuds": [
+              8.96,
+              5.85,
+              32.0
+            ]
+          }
+        ]
+      },
+      "stack": {
+        "seatStuds": 32.0,
+        "standsOn": null,
+        "carries": [
+          "ENV-802"
+        ],
+        "fits": {
+          "ENV-802": 0.01
+        }
+      }
+    },
+    {
+      "id": "ENV-802",
+      "kind": "ENV",
+      "name": "Robelior rock needle shaft",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 16x16x48 studs (target size, not on a grid); measured 16.0, 16.0, 48.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1742,
+      "materials": 2,
+      "meshes": {
+        "Rock": 1708,
+        "Lava_Neon": 34
+      },
+      "collisionProxies": 21,
+      "lod1Triangles": 870,
+      "dimensions": [
+        4.48,
+        4.48,
+        13.44
+      ],
+      "dimensionsStuds": [
+        16.0,
+        16.0,
+        48.0
+      ],
+      "xyTol": 0.09,
+      "notes": "Middle of the tall rock needle: grouped faceted basalt columns over the whole height, one with a glowing crack, flat seat at 48 studs for the pointed top or the old forge crown",
+      "realm": "orc",
+      "replaces": [
+        "env-ashlands-obsidian-spire",
+        "env-toyorc-spire-shaft"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-802-successor_needle_shaft-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "side-1a",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.61,
+              1.99,
+              0.0
+            ],
+            "maxStuds": [
+              4.45,
+              8.0,
+              19.8
+            ]
+          },
+          {
+            "name": "side-1b",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.52,
+              1.72,
+              14.0
+            ],
+            "maxStuds": [
+              4.08,
+              7.07,
+              33.79
+            ]
+          },
+          {
+            "name": "side-1c",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.54,
+              1.22,
+              28.0
+            ],
+            "maxStuds": [
+              3.47,
+              6.17,
+              45.3
+            ]
+          },
+          {
+            "name": "side-2a",
+            "fidelity": "Hull",
+            "minStuds": [
+              -6.19,
+              1.33,
+              0.0
+            ],
+            "maxStuds": [
+              -0.18,
+              7.02,
+              13.71
+            ]
+          },
+          {
+            "name": "side-2b",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.56,
+              0.85,
+              8.0
+            ],
+            "maxStuds": [
+              0.12,
+              6.3,
+              29.59
+            ]
+          },
+          {
+            "name": "side-3a",
+            "fidelity": "Hull",
+            "minStuds": [
+              -8.0,
+              -3.0,
+              0.0
+            ],
+            "maxStuds": [
+              -2.3,
+              2.72,
+              22.24
+            ]
+          },
+          {
+            "name": "side-3b",
+            "fidelity": "Hull",
+            "minStuds": [
+              -7.04,
+              -2.88,
+              17.0
+            ],
+            "maxStuds": [
+              -1.78,
+              2.63,
+              37.66
+            ]
+          },
+          {
+            "name": "side-4a",
+            "fidelity": "Hull",
+            "minStuds": [
+              -6.07,
+              -6.99,
+              0.0
+            ],
+            "maxStuds": [
+              -0.32,
+              -1.15,
+              10.71
+            ]
+          },
+          {
+            "name": "side-4b",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.52,
+              -6.26,
+              5.0
+            ],
+            "maxStuds": [
+              -0.01,
+              -0.73,
+              25.77
+            ]
+          },
+          {
+            "name": "side-5a",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.65,
+              -8.0,
+              0.0
+            ],
+            "maxStuds": [
+              4.56,
+              -1.99,
+              16.77
+            ]
+          },
+          {
+            "name": "side-6a",
+            "fidelity": "Hull",
+            "minStuds": [
+              2.06,
+              -5.1,
+              0.0
+            ],
+            "maxStuds": [
+              7.87,
+              0.59,
+              23.74
+            ]
+          },
+          {
+            "name": "side-6b",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.41,
+              -4.5,
+              18.0
+            ],
+            "maxStuds": [
+              7.1,
+              0.79,
+              40.74
+            ]
+          },
+          {
+            "name": "side-7a",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.83,
+              -0.67,
+              0.0
+            ],
+            "maxStuds": [
+              8.0,
+              5.22,
+              12.73
+            ]
+          },
+          {
+            "name": "side-7b",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.31,
+              -1.02,
+              7.0
+            ],
+            "maxStuds": [
+              7.06,
+              4.48,
+              28.74
+            ]
+          },
+          {
+            "name": "side-8",
+            "fidelity": "Hull",
+            "minStuds": [
+              -3.34,
+              -7.38,
+              0.0
+            ],
+            "maxStuds": [
+              2.09,
+              -1.97,
+              35.82
+            ]
+          },
+          {
+            "name": "seat-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.44,
+              -1.9,
+              0.0
+            ],
+            "maxStuds": [
+              2.97,
+              3.81,
+              48.0
+            ]
+          },
+          {
+            "name": "seat-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.48,
+              0.01,
+              0.0
+            ],
+            "maxStuds": [
+              -0.28,
+              5.47,
+              48.0
+            ]
+          },
+          {
+            "name": "seat-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.1,
+              1.31,
+              0.0
+            ],
+            "maxStuds": [
+              5.59,
+              5.4,
+              48.0
+            ]
+          },
+          {
+            "name": "seat-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.69,
+              -4.46,
+              0.0
+            ],
+            "maxStuds": [
+              5.36,
+              2.27,
+              48.0
+            ]
+          },
+          {
+            "name": "seat-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.11,
+              -5.39,
+              0.0
+            ],
+            "maxStuds": [
+              4.27,
+              -1.32,
+              48.0
+            ]
+          },
+          {
+            "name": "seat-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.44,
+              -5.68,
+              0.0
+            ],
+            "maxStuds": [
+              -0.57,
+              0.58,
+              48.0
+            ]
+          }
+        ]
+      },
+      "stack": {
+        "seatStuds": 48.0,
+        "standsOn": "ENV-801",
+        "carries": [
+          "ENV-803",
+          "env-toyorc-spire-crown"
+        ],
+        "fits": {
+          "ENV-803": 0.0,
+          "forge crown": 0.43
+        }
+      }
+    },
+    {
+      "id": "ENV-803",
+      "kind": "ENV",
+      "name": "Robelior rock needle top",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 10.4x10.4x36 studs (target size, not on a grid); measured 10.4, 10.4, 36.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 456,
+      "materials": 1,
+      "meshes": {
+        "Rock": 456
+      },
+      "collisionProxies": 6,
+      "lod1Triangles": 228,
+      "dimensions": [
+        2.912,
+        2.912,
+        10.073
+      ],
+      "dimensionsStuds": [
+        10.4,
+        10.4,
+        35.98
+      ],
+      "xyTol": 0.058,
+      "notes": "Pointed top of the tall rock needle: the columns of the shaft run on, step up and close in on an obsidian peak",
+      "realm": "orc",
+      "replaces": [
+        "env-ashlands-obsidian-spire"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-803-successor_needle_top-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "column-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.96,
+              -2.31,
+              0.0
+            ],
+            "maxStuds": [
+              3.39,
+              4.36,
+              35.98
+            ]
+          },
+          {
+            "name": "column-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.2,
+              -0.14,
+              0.0
+            ],
+            "maxStuds": [
+              -0.27,
+              5.2,
+              23.98
+            ]
+          },
+          {
+            "name": "column-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.07,
+              1.2,
+              0.0
+            ],
+            "maxStuds": [
+              5.2,
+              5.2,
+              29.0
+            ]
+          },
+          {
+            "name": "column-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.28,
+              -4.47,
+              0.0
+            ],
+            "maxStuds": [
+              5.2,
+              2.27,
+              15.88
+            ]
+          },
+          {
+            "name": "column-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.06,
+              -5.2,
+              0.0
+            ],
+            "maxStuds": [
+              4.26,
+              -1.05,
+              10.96
+            ]
+          },
+          {
+            "name": "column-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              -5.2,
+              -5.2,
+              0.0
+            ],
+            "maxStuds": [
+              -0.42,
+              0.66,
+              19.99
+            ]
+          }
+        ]
+      },
+      "stack": {
+        "seatStuds": null,
+        "standsOn": "ENV-802",
+        "carries": []
+      }
+    },
+    {
+      "id": "ENV-804",
+      "kind": "ENV",
+      "name": "Robelior lava tee",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 32x32x10 studs (target size, not on a grid); measured 32.3, 32.6, 9.9 studs",
+      "maxTriangles": 3000,
+      "triangles": 2674,
+      "materials": 4,
+      "meshes": {
+        "LavaEdge_Neon": 262,
+        "Lava_Neon": 262,
+        "LavaCore_Neon": 262,
+        "Rock": 1888
+      },
+      "collisionProxies": 6,
+      "lod1Triangles": 1334,
+      "dimensions": [
+        9.044,
+        9.128,
+        2.769
+      ],
+      "dimensionsStuds": [
+        32.3,
+        32.6,
+        9.89
+      ],
+      "xyTol": 0.183,
+      "notes": "T junction of the lava channel: lava ports at the front, the back and the right side, banks of upright basalt rocks with low shore stones, three rafts of cooled crust",
+      "realm": "orc",
+      "replaces": [
+        "env-toyorc-lava-tee"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-804-successor_lava_tee-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "bed",
+            "fidelity": "Box",
+            "minStuds": [
+              -16.0,
+              -16.0,
+              0.0
+            ],
+            "maxStuds": [
+              16.0,
+              16.0,
+              0.6
+            ]
+          },
+          {
+            "name": "bank-l",
+            "fidelity": "Box",
+            "minStuds": [
+              -16.0,
+              -16.0,
+              0.0
+            ],
+            "maxStuds": [
+              -7.4,
+              16.0,
+              7.5
+            ]
+          },
+          {
+            "name": "bank-r-front",
+            "fidelity": "Box",
+            "minStuds": [
+              7.4,
+              -16.0,
+              0.0
+            ],
+            "maxStuds": [
+              16.0,
+              -7.4,
+              7.5
+            ]
+          },
+          {
+            "name": "bank-r-back",
+            "fidelity": "Box",
+            "minStuds": [
+              7.4,
+              7.4,
+              0.0
+            ],
+            "maxStuds": [
+              16.0,
+              16.0,
+              7.5
+            ]
+          },
+          {
+            "name": "lava-hazard-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -7.2,
+              -16.0,
+              0.6
+            ],
+            "maxStuds": [
+              7.2,
+              16.0,
+              2.6
+            ]
+          },
+          {
+            "name": "lava-hazard-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              7.2,
+              -7.2,
+              0.6
+            ],
+            "maxStuds": [
+              16.0,
+              7.2,
+              2.6
+            ]
+          }
+        ]
+      },
+      "lavaPorts": [
+        {
+          "name": "front",
+          "positionStuds": [
+            0,
+            -16,
+            0.6
+          ],
+          "halfWidthStuds": 6.2
+        },
+        {
+          "name": "back",
+          "positionStuds": [
+            0,
+            16,
+            0.6
+          ],
+          "halfWidthStuds": 6.2
+        },
+        {
+          "name": "right",
+          "positionStuds": [
+            16,
+            0,
+            0.6
+          ],
+          "halfWidthStuds": 6.2
+        }
+      ],
+      "portOutlineOffStuds": 0.0,
+      "anchors": [
+        {
+          "name": "LavaAnchor_main",
+          "positionStuds": [
+            0.0,
+            0.0,
+            3.1
+          ],
+          "sizeStuds": [
+            12.0,
+            0.2,
+            32.0
+          ],
+          "direction": [
+            0,
+            -1,
+            0
+          ],
+          "use": "FX marker for docs/FX-KIT.md: invisible part 12 wide (Size.X), 0.2 thick (Size.Y), 32 long (Size.Z), LookVector = flow direction (0, -1, 0) in this frame (from the back port to the front port); its top at 3.2 studs lies above the lava relief"
+        },
+        {
+          "name": "LavaAnchor_arm",
+          "positionStuds": [
+            11.0,
+            0.0,
+            3.1
+          ],
+          "sizeStuds": [
+            12.0,
+            0.2,
+            10.0
+          ],
+          "direction": [
+            -1,
+            0,
+            0
+          ],
+          "use": "FX marker for docs/FX-KIT.md: invisible part 12 wide (Size.X), 0.2 thick (Size.Y), 10 long (Size.Z), LookVector = flow direction (-1, 0, 0) in this frame (from the right port into the main channel); its top at 3.2 studs lies above the lava relief"
+        }
+      ]
+    },
+    {
+      "id": "ENV-805",
+      "kind": "ENV",
+      "name": "Robelior small crystals red a",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 6.66x5.86x4.7 studs (target size, not on a grid); measured 6.7, 5.9, 4.7 studs",
+      "maxTriangles": 3000,
+      "triangles": 594,
+      "materials": 1,
+      "meshes": {
+        "Rock": 594
+      },
+      "collisionProxies": 7,
+      "lod1Triangles": 296,
+      "dimensions": [
+        1.865,
+        1.641,
+        1.316
+      ],
+      "dimensionsStuds": [
+        6.66,
+        5.86,
+        4.7
+      ],
+      "xyTol": 0.037,
+      "notes": "Small cluster of five red crystals, one tall in the middle, on a dark rock foot; not glowing",
+      "realm": "orc",
+      "replaces": [
+        "env-toyorc-crystal-red-a"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-805-successor_crystal_red_a-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "foot-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.65,
+              -1.74,
+              0.0
+            ],
+            "maxStuds": [
+              1.73,
+              2.25,
+              1.48
+            ]
+          },
+          {
+            "name": "foot-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.41,
+              -2.02,
+              0.0
+            ],
+            "maxStuds": [
+              3.33,
+              1.0,
+              1.17
+            ]
+          },
+          {
+            "name": "crystal-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.7,
+              -0.69,
+              0.15
+            ],
+            "maxStuds": [
+              0.91,
+              1.12,
+              4.7
+            ]
+          },
+          {
+            "name": "crystal-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.8,
+              -0.34,
+              0.04
+            ],
+            "maxStuds": [
+              2.85,
+              1.0,
+              3.65
+            ]
+          },
+          {
+            "name": "crystal-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.72,
+              -0.53,
+              0.04
+            ],
+            "maxStuds": [
+              -0.85,
+              0.93,
+              3.4
+            ]
+          },
+          {
+            "name": "crystal-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.07,
+              -2.24,
+              0.05
+            ],
+            "maxStuds": [
+              1.27,
+              -0.61,
+              2.74
+            ]
+          },
+          {
+            "name": "crystal-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.26,
+              0.87,
+              0.07
+            ],
+            "maxStuds": [
+              -0.07,
+              2.44,
+              2.98
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-806",
+      "kind": "ENV",
+      "name": "Robelior small crystals red b",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 5.96x3.99x5.0 studs (target size, not on a grid); measured 6.0, 4.0, 5.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 478,
+      "materials": 1,
+      "meshes": {
+        "Rock": 478
+      },
+      "collisionProxies": 5,
+      "lod1Triangles": 238,
+      "dimensions": [
+        1.669,
+        1.117,
+        1.4
+      ],
+      "dimensionsStuds": [
+        5.96,
+        3.99,
+        5.0
+      ],
+      "xyTol": 0.033,
+      "notes": "One tall and one leaning red crystal with a splinter between low dark rocks; not glowing",
+      "realm": "orc",
+      "replaces": [
+        "env-toyorc-crystal-red-b"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-806-successor_crystal_red_b-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "foot-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.24,
+              -1.5,
+              0.0
+            ],
+            "maxStuds": [
+              0.83,
+              2.0,
+              1.28
+            ]
+          },
+          {
+            "name": "foot-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.31,
+              -1.62,
+              0.0
+            ],
+            "maxStuds": [
+              2.57,
+              1.09,
+              1.08
+            ]
+          },
+          {
+            "name": "crystal-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.62,
+              -0.49,
+              0.16
+            ],
+            "maxStuds": [
+              0.22,
+              1.24,
+              5.0
+            ]
+          },
+          {
+            "name": "crystal-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.29,
+              -0.86,
+              0.0
+            ],
+            "maxStuds": [
+              2.53,
+              0.72,
+              3.69
+            ]
+          },
+          {
+            "name": "crystal-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.28,
+              -2.0,
+              0.09
+            ],
+            "maxStuds": [
+              0.61,
+              -0.67,
+              2.5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-807",
+      "kind": "ENV",
+      "name": "Robelior small crystals red c",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 6.19x4.17x2.93 studs (target size, not on a grid); measured 6.2, 4.2, 2.9 studs",
+      "maxTriangles": 3000,
+      "triangles": 532,
+      "materials": 1,
+      "meshes": {
+        "Rock": 532
+      },
+      "collisionProxies": 9,
+      "lod1Triangles": 266,
+      "dimensions": [
+        1.733,
+        1.168,
+        0.82
+      ],
+      "dimensionsStuds": [
+        6.19,
+        4.17,
+        2.93
+      ],
+      "xyTol": 0.035,
+      "notes": "Low fan of seven short red crystals between dark stones; not glowing",
+      "realm": "orc",
+      "replaces": [
+        "env-toyorc-crystal-red-c"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-807-successor_crystal_red_c-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "foot-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.72,
+              -0.91,
+              0.0
+            ],
+            "maxStuds": [
+              -0.01,
+              2.01,
+              0.98
+            ]
+          },
+          {
+            "name": "foot-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.04,
+              -0.86,
+              0.0
+            ],
+            "maxStuds": [
+              3.1,
+              2.09,
+              0.87
+            ]
+          },
+          {
+            "name": "crystal-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.46,
+              -0.11,
+              0.18
+            ],
+            "maxStuds": [
+              0.54,
+              0.86,
+              2.93
+            ]
+          },
+          {
+            "name": "crystal-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.65,
+              -0.1,
+              0.08
+            ],
+            "maxStuds": [
+              -0.37,
+              0.81,
+              2.56
+            ]
+          },
+          {
+            "name": "crystal-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.38,
+              -0.15,
+              0.07
+            ],
+            "maxStuds": [
+              1.76,
+              0.76,
+              2.61
+            ]
+          },
+          {
+            "name": "crystal-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.64,
+              -0.47,
+              0.0
+            ],
+            "maxStuds": [
+              -1.06,
+              0.46,
+              2.0
+            ]
+          },
+          {
+            "name": "crystal-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              1.17,
+              -0.46,
+              0.0
+            ],
+            "maxStuds": [
+              2.83,
+              0.53,
+              2.03
+            ]
+          },
+          {
+            "name": "crystal-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              -0.9,
+              -1.78,
+              0.05
+            ],
+            "maxStuds": [
+              -0.07,
+              -0.46,
+              1.98
+            ]
+          },
+          {
+            "name": "crystal-7",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.21,
+              -1.76,
+              0.04
+            ],
+            "maxStuds": [
+              1.1,
+              -0.47,
+              1.86
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENV-808",
+      "kind": "ENV",
+      "name": "Robelior small crystals ice a",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 7.0x6.44x4.09 studs (target size, not on a grid); measured 7.0, 6.4, 4.1 studs",
+      "maxTriangles": 3000,
+      "triangles": 584,
+      "materials": 1,
+      "meshes": {
+        "Rock": 584
+      },
+      "collisionProxies": 0,
+      "lod1Triangles": 292,
+      "dimensions": [
+        1.96,
+        1.803,
+        1.145
+      ],
+      "dimensionsStuds": [
+        7.0,
+        6.44,
+        4.09
+      ],
+      "xyTol": 0.039,
+      "notes": "Cluster of six pale ice blue and sky blue crystals on grey rocks; not glowing, without collision",
+      "realm": "dwarf",
+      "replaces": [
+        "env-veg-ice-crystal-a"
+      ],
+      "collision": {
+        "export": null,
+        "proxies": []
+      }
+    },
+    {
+      "id": "ENV-809",
+      "kind": "ENV",
+      "name": "Robelior small crystals ice b",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 6.79x6.25x4.35 studs (target size, not on a grid); measured 6.8, 6.2, 4.3 studs",
+      "maxTriangles": 3000,
+      "triangles": 600,
+      "materials": 1,
+      "meshes": {
+        "Rock": 600
+      },
+      "collisionProxies": 0,
+      "lod1Triangles": 300,
+      "dimensions": [
+        1.901,
+        1.75,
+        1.218
+      ],
+      "dimensionsStuds": [
+        6.79,
+        6.25,
+        4.35
+      ],
+      "xyTol": 0.038,
+      "notes": "Cluster of seven sky blue, deep blue and ice white crystals on grey rocks; not glowing, without collision",
+      "realm": "dwarf",
+      "replaces": [
+        "env-veg-ice-crystal-b"
+      ],
+      "collision": {
+        "export": null,
+        "proxies": []
+      }
+    },
+    {
+      "id": "ENV-810",
+      "kind": "ENV",
+      "name": "Robelior small crystals ember",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 6.6x6.53x4.74 studs (target size, not on a grid); measured 6.6, 6.5, 4.7 studs",
+      "maxTriangles": 3000,
+      "triangles": 544,
+      "materials": 1,
+      "meshes": {
+        "Rock": 544
+      },
+      "collisionProxies": 0,
+      "lod1Triangles": 272,
+      "dimensions": [
+        1.848,
+        1.828,
+        1.327
+      ],
+      "dimensionsStuds": [
+        6.6,
+        6.53,
+        4.74
+      ],
+      "xyTol": 0.037,
+      "notes": "Cluster of six orange, gold and amber crystals on dark rocks; not glowing, without collision",
+      "realm": "orc",
+      "replaces": [
+        "env-veg-ember-crystal"
+      ],
+      "collision": {
+        "export": null,
+        "proxies": []
+      }
+    },
+    {
+      "id": "ENV-811",
+      "kind": "ENV",
+      "name": "Robelior rock brow a",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 56x32x32 studs (pitch 48 in a run, 4 studs of rock past each joint plane); measured 56.0, 32.0, 32.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1884,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1884
+      },
+      "collisionProxies": 16,
+      "lod1Triangles": 942,
+      "dimensions": [
+        15.68,
+        8.96,
+        8.96
+      ],
+      "dimensionsStuds": [
+        56.0,
+        32.0,
+        32.0
+      ],
+      "xyTol": 0.314,
+      "notes": "Rock overhang, variant A: one ledge of three cracked beds of grey rock, each leaning out over the one below, with snow on the crest; modules 48 studs apart form one closed run",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toypeak-brow-a",
+        "env-toypeak-crag-brow",
+        "env-dwarfkit-rock-brow"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-811-successor_brow_a-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "spur-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -20.96,
+              9.2,
+              0.0
+            ],
+            "maxStuds": [
+              -13.93,
+              15.29,
+              17.27
+            ]
+          },
+          {
+            "name": "spur-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -6.79,
+              9.86,
+              0.0
+            ],
+            "maxStuds": [
+              -1.24,
+              15.35,
+              10.83
+            ]
+          },
+          {
+            "name": "spur-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              0.54,
+              8.62,
+              0.0
+            ],
+            "maxStuds": [
+              8.74,
+              15.22,
+              20.52
+            ]
+          },
+          {
+            "name": "spur-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              14.57,
+              9.81,
+              0.0
+            ],
+            "maxStuds": [
+              20.86,
+              16.0,
+              13.79
+            ]
+          },
+          {
+            "name": "prop-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -21.7,
+              -7.31,
+              0.0
+            ],
+            "maxStuds": [
+              -10.96,
+              0.88,
+              14.82
+            ]
+          },
+          {
+            "name": "prop-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -11.25,
+              -7.36,
+              0.0
+            ],
+            "maxStuds": [
+              -3.1,
+              -1.13,
+              6.95
+            ]
+          },
+          {
+            "name": "prop-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -1.92,
+              -7.24,
+              0.0
+            ],
+            "maxStuds": [
+              10.33,
+              1.24,
+              17.89
+            ]
+          },
+          {
+            "name": "prop-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              11.41,
+              -7.49,
+              0.0
+            ],
+            "maxStuds": [
+              21.3,
+              -0.15,
+              10.89
+            ]
+          },
+          {
+            "name": "foot-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -28.0,
+              -5.18,
+              0.0
+            ],
+            "maxStuds": [
+              -3.05,
+              15.2,
+              13.25
+            ]
+          },
+          {
+            "name": "foot-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.92,
+              -6.01,
+              0.0
+            ],
+            "maxStuds": [
+              28.0,
+              15.02,
+              12.83
+            ]
+          },
+          {
+            "name": "belly-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -28.0,
+              -10.4,
+              6.27
+            ],
+            "maxStuds": [
+              -13.1,
+              13.63,
+              26.8
+            ]
+          },
+          {
+            "name": "belly-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -12.97,
+              -8.74,
+              6.27
+            ],
+            "maxStuds": [
+              7.79,
+              14.22,
+              26.04
+            ]
+          },
+          {
+            "name": "belly-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              8.16,
+              -11.95,
+              7.6
+            ],
+            "maxStuds": [
+              28.0,
+              13.04,
+              26.25
+            ]
+          },
+          {
+            "name": "crest-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -28.0,
+              -14.4,
+              18.6
+            ],
+            "maxStuds": [
+              -8.09,
+              11.55,
+              31.66
+            ]
+          },
+          {
+            "name": "crest-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -7.97,
+              -16.0,
+              18.6
+            ],
+            "maxStuds": [
+              12.94,
+              10.9,
+              32.0
+            ]
+          },
+          {
+            "name": "crest-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              13.02,
+              -14.37,
+              17.64
+            ],
+            "maxStuds": [
+              28.0,
+              11.93,
+              31.72
+            ]
+          }
+        ]
+      },
+      "run": {
+        "pitchStuds": 48.0,
+        "pastJointStuds": 4.0,
+        "overhangStuds": 8.9
+      }
+    },
+    {
+      "id": "ENV-812",
+      "kind": "ENV",
+      "name": "Robelior rock brow b",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 56x32x32 studs (pitch 48 in a run, 4 studs of rock past each joint plane); measured 56.0, 32.0, 32.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1876,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1876
+      },
+      "collisionProxies": 16,
+      "lod1Triangles": 938,
+      "dimensions": [
+        15.68,
+        8.96,
+        8.96
+      ],
+      "dimensionsStuds": [
+        56.0,
+        32.0,
+        32.0
+      ],
+      "xyTol": 0.314,
+      "notes": "Rock overhang, variant B: one ledge of three cracked beds of grey rock, each leaning out over the one below, with snow on the crest; modules 48 studs apart form one closed run",
+      "realm": "dwarf",
+      "replaces": [
+        "env-toypeak-brow-a",
+        "env-toypeak-crag-brow",
+        "env-dwarfkit-rock-brow"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-812-successor_brow_b-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "spur-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -21.37,
+              9.55,
+              0.0
+            ],
+            "maxStuds": [
+              -15.2,
+              15.32,
+              12.74
+            ]
+          },
+          {
+            "name": "spur-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -13.58,
+              8.66,
+              0.0
+            ],
+            "maxStuds": [
+              -5.63,
+              15.35,
+              19.51
+            ]
+          },
+          {
+            "name": "spur-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              4.39,
+              9.5,
+              0.0
+            ],
+            "maxStuds": [
+              10.34,
+              15.36,
+              11.78
+            ]
+          },
+          {
+            "name": "spur-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              12.27,
+              9.0,
+              0.0
+            ],
+            "maxStuds": [
+              19.66,
+              15.41,
+              17.74
+            ]
+          },
+          {
+            "name": "prop-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -19.86,
+              -7.53,
+              0.0
+            ],
+            "maxStuds": [
+              -8.42,
+              1.02,
+              16.36
+            ]
+          },
+          {
+            "name": "prop-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -6.94,
+              -7.43,
+              0.0
+            ],
+            "maxStuds": [
+              1.64,
+              -1.07,
+              7.96
+            ]
+          },
+          {
+            "name": "prop-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              3.17,
+              -7.1,
+              0.0
+            ],
+            "maxStuds": [
+              13.71,
+              1.0,
+              16.87
+            ]
+          },
+          {
+            "name": "prop-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              13.52,
+              -7.38,
+              0.0
+            ],
+            "maxStuds": [
+              21.4,
+              -0.68,
+              8.91
+            ]
+          },
+          {
+            "name": "foot-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -28.0,
+              -4.94,
+              0.0
+            ],
+            "maxStuds": [
+              5.95,
+              16.0,
+              11.15
+            ]
+          },
+          {
+            "name": "foot-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              6.37,
+              -5.3,
+              0.0
+            ],
+            "maxStuds": [
+              28.0,
+              14.84,
+              13.11
+            ]
+          },
+          {
+            "name": "belly-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -28.0,
+              -10.62,
+              7.6
+            ],
+            "maxStuds": [
+              -5.16,
+              14.21,
+              26.54
+            ]
+          },
+          {
+            "name": "belly-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -4.83,
+              -11.76,
+              7.6
+            ],
+            "maxStuds": [
+              9.93,
+              12.85,
+              27.44
+            ]
+          },
+          {
+            "name": "belly-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              10.13,
+              -9.69,
+              7.42
+            ],
+            "maxStuds": [
+              28.0,
+              13.74,
+              26.48
+            ]
+          },
+          {
+            "name": "crest-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -28.0,
+              -15.22,
+              17.1
+            ],
+            "maxStuds": [
+              -14.03,
+              11.29,
+              30.76
+            ]
+          },
+          {
+            "name": "crest-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -13.74,
+              -14.42,
+              17.1
+            ],
+            "maxStuds": [
+              3.8,
+              11.47,
+              30.61
+            ]
+          },
+          {
+            "name": "crest-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              4.17,
+              -16.0,
+              18.6
+            ],
+            "maxStuds": [
+              28.0,
+              10.41,
+              32.0
+            ]
+          }
+        ]
+      },
+      "run": {
+        "pitchStuds": 48.0,
+        "pastJointStuds": 4.0,
+        "overhangStuds": 8.75
+      }
+    },
+    {
+      "id": "ENV-813",
+      "kind": "ENV",
+      "name": "Robelior postern cliff",
+      "category": "environment",
+      "status": "new-v1",
+      "owner": "rock successors (tools/gen/kit_rock_successors.py)",
+      "provenance": "procedural",
+      "budget": "hero (up to 3000 triangles for the whole module)",
+      "origin": "ground",
+      "grid": "nominal 48x26x62 studs (target size, not on a grid); measured 48.0, 26.0, 62.0 studs",
+      "maxTriangles": 3000,
+      "triangles": 1772,
+      "materials": 1,
+      "meshes": {
+        "Rock": 1772
+      },
+      "collisionProxies": 17,
+      "lod1Triangles": 886,
+      "dimensions": [
+        13.44,
+        7.28,
+        17.36
+      ],
+      "dimensionsStuds": [
+        48.0,
+        26.0,
+        62.0
+      ],
+      "xyTol": 0.269,
+      "notes": "Cliff of stepped grey rocks with snow on the ledges and peaks around an open 10 x 12 side door",
+      "realm": "dwarf",
+      "replaces": [
+        "env-dwarfkit-rock-postern",
+        "env-toypeak-crag-postern"
+      ],
+      "collision": {
+        "export": "assets/export/robelior-rock-successors/ENV-813-successor_postern-collision.glb (ignored by Git) and the .blend collection 'robelior-rock-successors | collision'",
+        "proxies": [
+          {
+            "name": "left-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -23.81,
+              -12.13,
+              0.0
+            ],
+            "maxStuds": [
+              -11.41,
+              -1.36,
+              15.54
+            ]
+          },
+          {
+            "name": "left-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -14.93,
+              -12.34,
+              0.0
+            ],
+            "maxStuds": [
+              -6.89,
+              0.0,
+              23.88
+            ]
+          },
+          {
+            "name": "left-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -24.0,
+              -4.89,
+              0.0
+            ],
+            "maxStuds": [
+              -16.12,
+              12.7,
+              33.95
+            ]
+          },
+          {
+            "name": "left-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              -18.39,
+              -4.69,
+              0.0
+            ],
+            "maxStuds": [
+              -6.95,
+              12.91,
+              40.68
+            ]
+          },
+          {
+            "name": "left-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              -22.79,
+              -2.19,
+              0.0
+            ],
+            "maxStuds": [
+              -8.23,
+              12.74,
+              52.23
+            ]
+          },
+          {
+            "name": "left-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              -11.4,
+              -12.67,
+              0.0
+            ],
+            "maxStuds": [
+              -7.58,
+              -10.14,
+              3.51
+            ]
+          },
+          {
+            "name": "right-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              12.0,
+              -11.77,
+              0.0
+            ],
+            "maxStuds": [
+              23.21,
+              -0.92,
+              20.02
+            ]
+          },
+          {
+            "name": "right-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              7.0,
+              -12.47,
+              0.0
+            ],
+            "maxStuds": [
+              14.78,
+              -0.9,
+              18.54
+            ]
+          },
+          {
+            "name": "right-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              15.59,
+              -4.64,
+              0.0
+            ],
+            "maxStuds": [
+              24.0,
+              12.88,
+              29.09
+            ]
+          },
+          {
+            "name": "right-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              6.77,
+              -5.43,
+              0.0
+            ],
+            "maxStuds": [
+              18.32,
+              12.58,
+              36.3
+            ]
+          },
+          {
+            "name": "right-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              7.84,
+              -1.46,
+              0.0
+            ],
+            "maxStuds": [
+              22.91,
+              13.0,
+              46.5
+            ]
+          },
+          {
+            "name": "right-6",
+            "fidelity": "Hull",
+            "minStuds": [
+              12.11,
+              -13.0,
+              0.0
+            ],
+            "maxStuds": [
+              16.72,
+              -10.65,
+              4.16
+            ]
+          },
+          {
+            "name": "above-1",
+            "fidelity": "Hull",
+            "minStuds": [
+              -12.03,
+              -9.95,
+              13.5
+            ],
+            "maxStuds": [
+              12.19,
+              2.67,
+              24.08
+            ]
+          },
+          {
+            "name": "above-2",
+            "fidelity": "Hull",
+            "minStuds": [
+              -10.57,
+              -7.94,
+              18.13
+            ],
+            "maxStuds": [
+              3.26,
+              4.82,
+              31.16
+            ]
+          },
+          {
+            "name": "above-3",
+            "fidelity": "Hull",
+            "minStuds": [
+              -14.76,
+              -5.65,
+              13.5
+            ],
+            "maxStuds": [
+              3.26,
+              11.29,
+              47.08
+            ]
+          },
+          {
+            "name": "above-4",
+            "fidelity": "Hull",
+            "minStuds": [
+              -2.54,
+              -4.68,
+              13.5
+            ],
+            "maxStuds": [
+              15.66,
+              12.2,
+              41.94
+            ]
+          },
+          {
+            "name": "above-5",
+            "fidelity": "Hull",
+            "minStuds": [
+              -7.01,
+              -2.89,
+              15.11
+            ],
+            "maxStuds": [
+              8.8,
+              12.71,
+              62.0
+            ]
+          }
+        ]
+      },
+      "passable": [
+        {
+          "name": "side door",
+          "sizeStuds": [
+            10.0,
+            14.0,
+            12.0
+          ],
+          "centerStuds": [
+            0.0,
+            -7.0,
+            6.0
+          ],
+          "clearRightLeftTopStuds": [
+            6.77,
+            6.89,
+            13.5
+          ]
+        }
+      ]
+    }
+  ]
+}
