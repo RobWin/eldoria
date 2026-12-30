@@ -2,7 +2,8 @@
 -- Tests for the race selection screen: the pure RaceSelectLayout (rectangles for desktop, phone landscape and
 -- portrait, the gamepad graph, the figure camera, the Continue decision) and source guards for
 -- EldoriaRaceUI.client.luau and RaceSelectHall.luau.
--- Subject: { layout = RaceSelectLayout, read = fs.readFile }.
+-- Subject: { layout = RaceSelectLayout, read = fs.readFile, figures = RobeliorRaceFigureManifest,
+-- human = KitManifestRobeliorHumanM }.
 type Case = { name: string, run: (any) -> () }
 
 local UI = "src/client/EldoriaRaceUI.client.luau"
@@ -28,6 +29,88 @@ local function count(text: string, needle: string): number
 		n += 1
 		at = found + #needle
 	end
+end
+
+-- The 8 corners of a box given as centre and size.
+local function boxCorners(centre: { number }, size: { number }): { any }
+	local points = {}
+	for _, x in { -0.5, 0.5 } do
+		for _, y in { -0.5, 0.5 } do
+			for _, z in { -0.5, 0.5 } do
+				table.insert(points, {
+					x = centre[1] + x * size[1],
+					y = centre[2] + y * size[2],
+					z = centre[3] + z * size[3],
+				})
+			end
+		end
+	end
+	return points
+end
+
+-- The head meshes of the published figure of a race (skull centre at the origin): boxes, skull, highest point.
+local function headOf(s: any, race: string): ({ any }, any, number)
+	local boxes, meshes, height = {}, {}, 0
+	if race == "Human" then
+		-- What an unchosen male human wears on the head, and the fullest beard on top of it.
+		local kit = s.human
+		for _, slot in { "face", "hairstyle" } do
+			for _, key in kit.slots[slot].options[kit.slots[slot].default].meshes do
+				table.insert(meshes, { kit.meshes[key].offset, kit.meshes[key].size })
+			end
+		end
+		local beard = kit.meshes["beard__human_m_full__Head__hair"]
+		table.insert(meshes, { beard.offset, beard.size })
+		height = kit.body.Head.size[2]
+	else
+		for _, entry in s.figures.races do
+			if entry.id == "robelior_" .. string.lower(race) .. (if race == "Elf" then "_m" else "") then
+				for key, spec in entry.presets[1].mesh do
+					if key == "Head" or string.find(key, "^Head__%d+$") then
+						table.insert(meshes, spec)
+					end
+				end
+				height = entry.body.Head.size[2]
+			end
+		end
+	end
+	assert(#meshes > 0 and height > 0, race .. ": no head data")
+	local top = -math.huge
+	for _, spec in meshes do
+		top = math.max(top, spec[1][2] + spec[2][2] / 2)
+		table.insert(boxes, boxCorners(spec[1], spec[2]))
+	end
+	return boxes, { x = 0, y = 0, z = 0, h = height }, top
+end
+
+-- How far the head reaches out of a 40 degree camera's picture: the largest |ndc| of the corners above the chin
+-- (lower ones cut off there), against the picture's half height and half width. 1 is the edge.
+local function reach(position: any, target: any, boxes: { any }, head: any, aspect: number): (number, number)
+	local fx, fy, fz = target.x - position.x, target.y - position.y, target.z - position.z
+	local length = math.sqrt(fx * fx + fy * fy + fz * fz)
+	fx, fy, fz = fx / length, fy / length, fz / length
+	local flat = math.sqrt(fx * fx + fz * fz)
+	local rx, rz = -fz / flat, fx / flat
+	local ux, uy, uz = -rz * fy, rz * fx - rx * fz, rx * fy
+	local half = math.tan(math.rad(40) / 2)
+	local vertical, horizontal = 0, 0
+	local chin = head.y - head.h / 2
+	for _, box in boxes do
+		local highest = -math.huge
+		for _, p in box do
+			highest = math.max(highest, p.y)
+		end
+		if highest <= chin then
+			continue
+		end
+		for _, p in box do
+			local x, y, z = p.x - position.x, math.max(p.y, chin) - position.y, p.z - position.z
+			local depth = x * fx + y * fy + z * fz
+			vertical = math.max(vertical, math.abs(x * ux + y * uy + z * uz) / (depth * half))
+			horizontal = math.max(horizontal, math.abs(x * rx + z * rz) / (depth * half * aspect))
+		end
+	end
+	return vertical, horizontal
 end
 
 local VIEWPORTS = {
@@ -593,6 +676,81 @@ local cases: { Case } = {
 				has(ui, '"BrowRidge"') and has(ui, '"Beard"'),
 				"face skips brows and mouth on race features"
 			)
+		end,
+	},
+	{
+		name = "race select portraits: the whole head of every race's figure is in the card picture",
+		run = function(s)
+			local L = s.layout
+			local aspect = L.MIN_PORTRAIT_ASPECT
+			for _, race in ipairs(L.ORDER) do
+				local boxes, head, top = headOf(s, race)
+				-- The framing before portraitFit: sized on the plane of the head, blind to the depth of its pieces.
+				local oldTop, bottom = math.min(top, head.h * 1.1), -head.h * 1.45
+				local distance = (oldTop - bottom) * 1.06 / 2 / math.tan(math.rad(40) / 2)
+				local target = { x = 0, y = (oldTop + bottom) / 2, z = 0 }
+				local position = { x = distance * 0.08, y = target.y + distance * 0.02, z = -distance }
+				local oldVertical = reach(position, target, boxes, head, aspect)
+				if race == "Elf" or race == "Dwarf" then
+					check(oldVertical > 1, race .. ": the old framing cuts the head, " .. oldVertical)
+				end
+
+				local fit = L.portraitFit(head, boxes, top, 40, aspect)
+				local vertical, horizontal = reach(fit.position, fit.target, boxes, head, aspect)
+				check(vertical <= 1, race .. ": head inside top and bottom, " .. vertical)
+				check(horizontal <= 1, race .. ": head inside left and right, " .. horizontal)
+				-- The face stays large: the camera is not much farther than before, and the chest is still shown.
+				local newDistance = fit.target.z - fit.position.z
+				check(
+					newDistance < distance * 1.3,
+					race .. ": camera close enough, " .. newDistance / distance
+				)
+				local low = reach(fit.position, fit.target, {
+					{ { x = 0, y = bottom, z = 0 } },
+				}, { x = 0, y = 0, z = 0, h = math.huge }, aspect)
+				check(low <= 1, race .. ": upper chest in the picture")
+				-- A long beard or braid wholly below the chin, far in front, changes nothing.
+				local with = table.clone(boxes)
+				table.insert(
+					with,
+					boxCorners({ 0, -head.h * 2, -head.h * 2 }, { head.h * 4, head.h, head.h })
+				)
+				local same = L.portraitFit(head, with, top, 40, aspect)
+				check(same.position.z == fit.position.z, race .. ": hanging beard ignored")
+			end
+			-- No card's picture is narrower than the framing assumes.
+			for w = 320, 2560, 40 do
+				for h = 320, 1440, 40 do
+					local card = L.compute(w, h, true).cards[1]
+					local ratio = (card.portrait.w - 6) / (card.portrait.h - 3)
+					check(ratio >= aspect, `{w}x{h}: portrait aspect {ratio}`)
+				end
+			end
+		end,
+	},
+	{
+		name = "race select portraits: head meshes and loose head pieces are told from gear",
+		run = function(s)
+			local L = s.layout
+			for _, name in
+				{
+					"Skin_Head",
+					"Skin_Head__3",
+					"Skin_face__human_m_smile__Head__skin",
+					"Skin_hairstyle__human_m_tousled__Head__hair",
+				}
+			do
+				check(L.isHeadMesh(name), name)
+			end
+			for _, name in { "Head", "Skin_UpperTorso", "Skin_body__base__UpperTorso__skin", "Quiver" } do
+				check(not L.isHeadMesh(name), name)
+			end
+			local head = { x = 0, y = 5, z = 0, h = 1.2 }
+			check(L.isHeadPiece(head, { x = 0.7, y = 5.8, z = 0 }, 0.6), "horn")
+			check(not L.isHeadPiece(head, { x = 0.4, y = 3.8, z = 0.8 }, 1.8), "quiver on the back")
+			check(not L.isHeadPiece(head, { x = 2.5, y = 5, z = 0 }, 1), "weapon at the side")
+			check(not L.isHeadPiece(head, { x = 0, y = 5, z = 0 }, 6), "something huge")
+			check(has(s.read(UI), "RaceSelectLayout.portraitFit("), "the screen frames with it")
 		end,
 	},
 	{
