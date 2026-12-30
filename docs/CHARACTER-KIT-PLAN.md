@@ -132,6 +132,9 @@ bodyVariants, slots, skinTones, presets) and `KitManifestRobeliorHumanMKnight.lu
 - **Shoulders, thighs, cape:** the pauldrons are layered (dome, rim sweeps, a second gold arch with rivets, an inner steel ring) with corner studs (gold
   brackets with a rivet); the left thigh carries two steel plates with gold frames (a lower and an upper lame); the cape has a rolled collar with a
   darker lining roll behind the neck and gold leaf-and-scroll ornaments along the hem (one large, four small). All are rigid parts.
+- **Flexible cape (2026-12-30, uploaded as 114153927399013):** `export_robelior_cloak.py --figure human_m_knight` joins both cape pieces into one skinned mesh (9,152
+  triangles, ten bones, collar on the root bone; `robelior_cloak_human_m_knight-v1-20261230.glb`). The knight manifest names it as `cloth` with
+  asset 114153927399013; the rigid pieces are the fallback. Seen in a Play session of the Hub with the code loaded at runtime.
 - **Animation-test findings (measured by `--qa`, rigid parts, so not zero everywhere):** (1) `clash` pauldron against head: 0 points at rest, bent, swing
   and crouch, 0 points with the arms raised forward and up to 0.047 studs deep sideways (the sideways raise also puts the pauldron up to 0.057 into the
   scarf or torso); (2) the thigh against shin or boot overlap is the largest remaining gap: 0.223 studs bent, 0.098 swinging, 0.233 crouching; the

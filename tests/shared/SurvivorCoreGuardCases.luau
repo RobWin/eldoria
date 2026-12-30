@@ -2183,6 +2183,7 @@ local cases: { Case } = {
 				["88132176182433"] = true, -- robelior_figure_orc
 				["105746221831927"] = true, -- kit_robelior_orc
 				["71893974077487"] = true, -- robelior_mouths_orc
+				["114153927399013"] = true, -- robelior_cloak_human_m_knight (skinned)
 				["88602491481972"] = true, -- robelior_bandit_a
 				["127684222239556"] = true, -- robelior_bandit_b
 				["78838652016443"] = true, -- robelior_bandit_c
