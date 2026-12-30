@@ -1,13 +1,14 @@
 --!strict
 --[[
 	Weapon and shield condition on the owned entries themselves (ADR 0027 slice 4b-2): reads, swing, wear and repair
-	(step 5a), new rolls and the records of units that left the inventory (step 5b-1). UNWIRED: nothing in the game loads
-	this module, WeaponInstances still owns the live condition.
+	(step 5a), new rolls and the records of units that left the inventory (step 5b-1), wear of a thrown spear (step 5b-2).
+	UNWIRED: nothing in the game loads this module, WeaponInstances still owns the live condition.
 
 	It holds no state of OWNED items: rarity, roll and durability are the attributes of an entry of the player's record; a
 	view is built from them on every read and written back as one batch. What it does hold, for this session only, are the
-	pools of units that are no longer owned and the running number of the rolls (see "Pools"). Pure and server-only: no
-	requires, no Roblox globals, no yields. All access is injected:
+	pools of units that are no longer owned, the records of thrown spears in ground bags and the running number of the
+	rolls (see "Pools" and "Throws"). Pure and server-only: no requires, no Roblox globals, no yields. All access is
+	injected:
 	  api                               the result of WeaponInstances.new
 	  itemRules                         ItemRules
 	  rows                              the weapon and shield rows (a row without `damage` is a shield)
@@ -39,10 +40,20 @@
 	and taken up again no longer wears it, because the sword that comes back is a new entry with a new id. A sword that
 	was only put on, taken off or laid into the chest keeps its id and still wears.
 
-	KNOWN CUTOVER BLOCKER, a thrown spear does not wear here. SurvivorCore Combat.luau commits the throw (~1304) before
-	landHit (~1328), so the spear has left the inventory when wearHit runs and finds no entry; the live store wears the
-	bag's record. Before the cutover parts B/C must wear the bag's record after `depart` has taken it, exactly once, and
-	still tell the low/broken notice.
+	Throws. SurvivorCore Combat.luau commits the throw (~1304) before landHit (~1328), so the spear has left the inventory
+	when wearHit runs. Its record is then in loose, or takeThrown has moved it to `bagged` under a handle for the ground
+	bag. The hit wears it there, once: the entry if it still exists, else the bagged record, else the loose one with the
+	thrown instance id. A melee hit never wears a record outside of the inventory.
+	  * The handle is a frozen { itemId }, all that GroundBagService reads. `bagged` is weak-keyed: a record ends with the
+	    last holder of its handle (the bag or the throw). releasePlayer and resetOutside leave it alone, the bag may
+	    outlive the thrower.
+	  * A thrower who left before the hit wears nothing, as in the live store.
+	  * Difference to the live store: a record that was claimed between the throw and the hit is not worn. It belongs to a
+	    new entry with a new id; the live store would still wear it.
+	  * Open for the wiring (part C, `adopt`): GroundBagService:_withRecord puts the SAME handle back on a refused pickup.
+	    adopt may therefore delete bagged[handle] only when the unit arrived or the grant raised; on a refusal it removes
+	    its own loose copy and keeps the bagged record. When it deletes, it must clear the older throws that point at the
+	    handle.
 
 	Every change is all or nothing: a refused or raising plan or commit changes nothing, tells no notice and never
 	raises. It is warned once per player, action and code until releasePlayer.
@@ -54,6 +65,10 @@
 	that is out of date. The serials survive releasePlayer, so no number is rolled twice.
 	  * A claim takes the newest loose record of the item, inside `found` never; otherwise it rolls. The cap refuses only
 	    a new roll: the unit then arrives without attributes.
+	  * A damaged loose record is dropped and rolled new. When only the definition is unusable (missing, or without a
+	    usable Damage), the record stays in loose, nothing is rolled and the unit arrives without attributes.
+	  * The cap ignores weapons in the chest, unlike the live store, whose cap counts its stash too (WeaponInstances
+	    ensureForOwned, ~886).
 	  * releaseWorn runs after the pieces went through loose. When loose is full, worn pieces on their way to custody can
 	    therefore push out the oldest loose records.
 	  * A withdrawal from the chest that mixes units with and without attributes can exceed the cap: units that bring
@@ -105,7 +120,8 @@ function WeaponLedger.new(deps: any): any
 	end
 
 	local store: any = {}
-	local swung: { [any]: { itemId: string, instanceId: string } } = {}
+	local swung: { [any]: { itemId: string, instanceId: string, handle: any } } = {}
+	local bagged: { [any]: Loose } = setmetatable({}, { __mode = "k" }) :: any -- by the handle of takeThrown
 	local warned: { [any]: { [string]: boolean } } = {}
 	local pools: { [any]: Pools } = {} -- nil = empty; replaced, never edited
 	local serials: { [number]: number } = {} -- per user; kept over a leave
@@ -216,28 +232,80 @@ function WeaponLedger.new(deps: any): any
 		return true, nil
 	end
 
+	-- The attributes of a view if the entries take them, or nil plus a code and a detail.
+	local function checkedAttributes(view: any, def: any): (any, any, any)
+		local attributes, code, detail = api.toAttributes(view, def)
+		if attributes == nil then
+			return nil, code, detail
+		end
+		local fits, why = rules[view.itemId](attributes)
+		if not fits then
+			return nil, "invalid-attributes", why
+		end
+		return attributes, nil, nil
+	end
+
+	-- Wears the view itself. False when it was already broken; else true and the threshold that was just crossed.
+	local function wearView(view: any, amount: number): (boolean, string?)
+		local before = view.condition.durability
+		local condition = itemRules.applyWear(view.condition, amount)
+		local after, low = condition.durability, condition.maxDurability * deps.lowDurability
+		if after == before then
+			return false, nil
+		end
+		view.condition = condition
+		if after == 0 then
+			return true, "broken"
+		elseif after <= low and before > low then
+			return true, "low"
+		end
+		return true, nil
+	end
+
 	-- Wears one entry. Returns whether it was worn, the threshold that was just crossed and the new view.
 	local function wear(player: any, entry: any, amount: number): (boolean, string?, any)
 		local view = viewOf(player, entry)
 		if view == nil then
 			return false, nil, nil
 		end
-		local before = view.condition.durability
-		local condition = itemRules.applyWear(view.condition, amount)
-		if condition.durability == before then
-			return false, nil, nil -- already broken: nothing to write
-		end
-		view.condition = condition
-		if not write(player, "wear", entry.instanceId, view, nil) then
+		local changed, notice = wearView(view, amount)
+		-- Already broken: nothing to write.
+		if not changed or not write(player, "wear", entry.instanceId, view, nil) then
 			return false, nil, nil
 		end
-		local after, low = condition.durability, condition.maxDurability * deps.lowDurability
-		if after == 0 then
-			return true, "broken", view
-		elseif after <= low and before > low then
-			return true, "low", view
+		return true, notice, view
+	end
+
+	-- One hit with a unit outside of the record: the record that replaces it (the old one is never edited), the threshold
+	-- that was just crossed and the new view. Nil when nothing changes.
+	local function wornOutside(player: any, record: Loose): (Loose?, string?, any)
+		local view = viewOf(player, record)
+		if view == nil then
+			return nil, nil, nil
 		end
-		return true, nil, view
+		local changed, notice = wearView(view, itemRules.WEAR.hit)
+		if not changed then
+			return nil, nil, nil
+		end
+		local attributes, code, detail = checkedAttributes(view, deps.getDef(record.itemId))
+		if attributes == nil then
+			complain(player, "wear", code, detail)
+			return nil, nil, nil
+		end
+		return { from = record.from, itemId = record.itemId, attributes = attributes }, notice, view
+	end
+
+	-- The place in loose of the unit that the last swing or throw used.
+	local function looseIndex(player: any, swing: any): number?
+		local now = pools[player]
+		if now ~= nil then
+			for index, record in ipairs(now.loose) do
+				if record.from == swing.instanceId and record.itemId == swing.itemId then
+					return index
+				end
+			end
+		end
+		return nil
 	end
 
 	-- What the owner sees of a record: plain values without uid and roll.
@@ -337,14 +405,32 @@ function WeaponLedger.new(deps: any): any
 		return if unit ~= nil then unit.view else nil
 	end
 
-	-- The record a melee swing or a throw uses. Its instance id is remembered, so that a melee wear lands on the same
-	-- weapon. This does NOT hold for a real throw: the vendor commits the throw (Combat.luau ~1304, the spear leaves the
-	-- inventory) before landHit (~1328), so by then no entry has that id and wearHit wears nothing (known gap, see the
-	-- header).
+	-- The record a melee swing or a throw uses. Its instance id is remembered, so that the wear lands on the same weapon;
+	-- a thrown one has left the inventory by then (see "Throws").
 	function store.swing(player: any, itemId: string, stackId: string?): any
 		local unit = activeUnit(player, itemId, stackId)
-		swung[player] = if unit ~= nil then { itemId = itemId, instanceId = unit.instanceId } else nil
+		swung[player] = if unit ~= nil
+			then { itemId = itemId, instanceId = unit.instanceId, handle = nil }
+			else nil
 		return if unit ~= nil then unit.view else nil
+	end
+
+	-- The record of the last throw, after its spear became a ground bag: it leaves loose and belongs to the returned handle.
+	-- Nil when the spear had none (cap) or somebody has it already. The hit that follows still wears it.
+	function store.takeThrown(player: any): any
+		local throw = swung[player]
+		local at = if throw ~= nil then looseIndex(player, throw) else nil
+		if at == nil then
+			return nil
+		end
+		local now = pools[player]
+		local loose = table.clone(now.loose)
+		local record = table.remove(loose, at) :: Loose
+		local handle = table.freeze({ itemId = record.itemId })
+		bagged[handle] = record
+		throw.handle = handle
+		pools[player] = { loose = loose, custody = now.custody }
+		return handle
 	end
 
 	-- The vendor "combat:hit" context. Returns ("low" | "broken", record) when a threshold was just crossed.
@@ -368,6 +454,29 @@ function WeaponLedger.new(deps: any): any
 				local _, notice, view = wear(player, entry, itemRules.WEAR.hit)
 				return notice, if notice then view else nil
 			end
+		end
+		if ctx.source ~= "throw" then
+			return nil, nil
+		end
+		local handle = swing.handle
+		local inBag = if handle ~= nil then bagged[handle] else nil
+		if inBag ~= nil then
+			local worn, notice, view = wornOutside(player, inBag)
+			if worn ~= nil then
+				bagged[handle] = worn
+			end
+			return notice, if notice then view else nil
+		end
+		local at = looseIndex(player, swing)
+		if at ~= nil then
+			local now = pools[player]
+			local worn, notice, view = wornOutside(player, now.loose[at])
+			if worn ~= nil then
+				local loose = table.clone(now.loose)
+				loose[at] = worn
+				pools[player] = { loose = loose, custody = now.custody }
+			end
+			return notice, if notice then view else nil
 		end
 		return nil, nil
 	end
@@ -479,17 +588,17 @@ function WeaponLedger.new(deps: any): any
 		return out
 	end
 
-	-- The attributes of a view if the entries take them, or nil plus a code and a detail.
-	local function checkedAttributes(view: any, def: any): (any, any, any)
-		local attributes, code, detail = api.toAttributes(view, def)
-		if attributes == nil then
-			return nil, code, detail
+	-- Why the definition, not the record, keeps a loose record from being used; nil when it does not. normalize also says
+	-- "invalid-damage" when its result breaks the rule of the row; only without a damage range does deriveRecord say it.
+	local function definitionProblem(record: Loose, def: any, userId: number): string?
+		local _, code = api.normalize(record.itemId, record.attributes, def)
+		if code == "unknown-definition" then
+			return code
+		elseif code == "invalid-damage" then
+			local _, why = api.deriveRecord(rowById[record.itemId], def, deps.salt, userId, 1)
+			return if why == "invalid-damage" then code else nil
 		end
-		local fits, why = rules[view.itemId](attributes)
-		if not fits then
-			return nil, "invalid-attributes", why
-		end
-		return attributes, nil, nil
+		return nil
 	end
 
 	-- One draft per plan of the gate (see "Pools"). The origin makes no difference.
@@ -573,6 +682,15 @@ function WeaponLedger.new(deps: any): any
 				end
 			end
 			if at ~= nil then
+				local problem = definitionProblem(loose[at], def, userId)
+				if problem ~= nil then
+					-- The record stays for a later claim; a new roll would fail on the same definition.
+					table.insert(
+						problems,
+						{ code = problem, detail = "the definition of " .. itemId .. " is not usable" }
+					)
+					return nil
+				end
 				local view = viewOf(player, loose[at])
 				if view ~= nil then
 					attributes, code, detail = checkedAttributes(view, def)
@@ -733,7 +851,7 @@ function WeaponLedger.new(deps: any): any
 		}
 	end
 
-	-- Forgets the units outside of the record and the last swing. The serials go on.
+	-- Forgets the pools and the last swing. The serials go on, and so do the records in ground bags.
 	function store.resetOutside(player: any)
 		pools[player] = nil
 		swung[player] = nil

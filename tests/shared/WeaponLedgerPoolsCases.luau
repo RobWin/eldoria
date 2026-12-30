@@ -1,6 +1,6 @@
 --!strict
--- Tests for the pools and new rolls of src/server/WeaponLedger.luau (ADR 0027 slice 4b-2, step 5b-1, unwired): the
--- module is the `instances` hook of the real InventoryGate (LedgerGateFixture). Lune only. The subject is the one of
+-- Tests for the pools and new rolls of src/server/WeaponLedger.luau (ADR 0027 slice 4b-2, steps 5b-1 and 5b-2,
+-- unwired): the module is the `instances` hook of the real InventoryGate (LedgerGateFixture). Lune only. The subject is the one of
 -- WeaponLedgerCases.
 type Case = { name: string, run: (any) -> () }
 
@@ -9,6 +9,7 @@ local SALT = 987654321012
 local SHIELD = "WoodenShield"
 local DAGGER = "DaggerBanditBoot"
 local SWORD = "SwordHumanArming"
+local SPEAR = "SpearHuman"
 
 local function check(condition: any, message: string)
 	if not condition then
@@ -258,6 +259,19 @@ local function newWorld(s: any, options: any?): any
 			table.insert(out, record.instanceId)
 		end
 		return table.concat(out, " ")
+	end
+	-- A Common spear with this durability is thrown: swing, then the commit that takes it out of the hand.
+	function w.throw(durability: number): string
+		local id = w.add(SPEAR)
+		local max = s.rules.maxDurability(s.weaponDefs.byId[SPEAR].baseDurability, "Common")
+		w.mark(id, { rarity = "Common", maxDurability = max, durability = durability })
+		w.equip(id, "weapon1")
+		check(store.swing(w.player, SPEAR, id), "a throw with a record")
+		w.change({ remove = { id } })
+		return id
+	end
+	function w.hit(source: string): (any, any)
+		return store.wearHit({ attacker = w.player, weapon = SPEAR, source = source, damage = 9 })
 	end
 	function w.quiet()
 		eq(#w.faults, 0, "no fault of the gate: " .. tostring(w.faults[1]))
@@ -698,6 +712,208 @@ local cases: { Case } = {
 				eq(x.look(got), "nil", key .. " never reaches the ledger")
 				eq(#x.faults, 0, "the add went through")
 				eq(#x.warnings, 1, "one warning for the same code")
+			end
+		end,
+	},
+	{
+		name = "weapon ledger throw: the hit after the commit wears the record once, in the bag or in loose",
+		run = function(s)
+			local max = s.rules.maxDurability(s.weaponDefs.byId[SPEAR].baseDurability, "Common")
+			local low = math.floor(max * s.instances.LOW_DURABILITY)
+			for _, withBag in ipairs({ true, false }) do
+				local label = if withBag then "bag: " else "loose: "
+				for _, step in
+					ipairs({
+						{ from = low + 1, notice = "low" },
+						{ from = 1, notice = "broken" },
+						{ from = max },
+					} :: { any })
+				do
+					local w = newWorld(s)
+					local id = w.throw(step.from)
+					local before = w.outside()
+					eq(w.ids("loose"), id, label .. "the commit put it into loose")
+					if withBag then
+						local handle = w.store.takeThrown(w.player)
+						eq(show(handle), "{itemId=" .. SPEAR .. "}", "the handle")
+						check(table.isfrozen(handle), "is frozen")
+						eq(w.ids("loose"), "", "it left loose")
+						eq(w.store.takeThrown(w.player), nil, "only once")
+					end
+					local entries = show(w.entries())
+					local notice, view = w.hit("throw")
+					eq(notice, step.notice, label .. "the notice from " .. step.from)
+					eq(view ~= nil, notice ~= nil, label .. "a view only with a notice")
+					if view then
+						eq(
+							view.itemId .. view.condition.durability,
+							SPEAR .. step.from - 1,
+							label .. "the view"
+						)
+						view.condition.durability = 77
+					end
+					if not withBag then
+						local expected = before.loose[1]
+						expected.attributes.durability -= 1
+						expected.attributes.rev += 1
+						eq(show(w.outside()), show(before), "one wear, same id and place")
+					end
+					local after = show(w.outside())
+					eq(w.hit("throw"), nil, label .. "a second hit")
+					eq(w.hit("melee"), nil, label .. "nor a melee one")
+					eq(show(w.outside()) .. show(w.entries()), after .. entries, label .. "wears nothing")
+					w.quiet()
+				end
+			end
+			-- An already broken one is not written again.
+			local w = newWorld(s)
+			w.throw(0)
+			local before, planned = show(w.outside()), w.planAdd(DAGGER)
+			eq(w.hit("throw"), nil, "broken already")
+			eq(show(w.outside()), before, "unchanged")
+			w.commit(planned)
+			w.quiet()
+		end,
+	},
+	{
+		name = "weapon ledger throw: only the thrown one of several loose spears is taken and worn, in its place",
+		run = function(s)
+			local w = newWorld(s)
+			local a, b, c = w.add(SPEAR), w.add(SPEAR), w.add(SPEAR)
+			w.equip(b, "weapon1")
+			w.store.swing(w.player, SPEAR, b)
+			w.drop(a)
+			w.change({ remove = { b } })
+			w.drop(c)
+			local before = w.outside()
+			w.hit("throw")
+			before.loose[2].attributes.durability -= 1
+			before.loose[2].attributes.rev += 1
+			eq(show(w.outside()), show(before), "the middle one")
+
+			local x = newWorld(s)
+			a, b, c = x.add(SPEAR), x.add(SPEAR), x.add(SPEAR)
+			x.equip(b, "weapon1")
+			x.store.swing(x.player, SPEAR, b)
+			x.drop(a)
+			x.change({ remove = { b } })
+			x.drop(c)
+			before = x.outside()
+			check(x.store.takeThrown(x.player), "taken")
+			table.remove(before.loose, 2)
+			eq(show(x.outside()), show(before), "the others stay")
+			x.hit("throw")
+			eq(show(x.outside()), show(before), "and are not worn for it")
+			w.quiet()
+			x.quiet()
+		end,
+	},
+	{
+		name = "weapon ledger throw: no record, a thrower who left and a record claimed in between wear nothing",
+		run = function(s)
+			local w = newWorld(s, { records = 0 })
+			eq(w.store.takeThrown(w.player), nil, "no throw")
+			local id = w.add(SPEAR)
+			eq(w.look(id), "nil", "control: over the cap")
+			w.equip(id, "weapon1")
+			eq(w.store.swing(w.player, SPEAR, id), nil, "no record")
+			w.change({ remove = { id } })
+			eq(w.store.takeThrown(w.player), nil, "nothing to take")
+			eq(w.hit("throw"), nil, "nothing to wear")
+			w.quiet()
+
+			for _, forget in ipairs({ "releasePlayer", "resetOutside" }) do
+				for _, withBag in ipairs({ true, false }) do
+					local x = newWorld(s)
+					x.throw(1) -- a wear would say "broken"
+					if withBag then
+						check(x.store.takeThrown(x.player), "taken")
+					end
+					x.store[forget](x.player)
+					eq(x.hit("throw"), nil, forget .. ": no wear")
+					eq(x.store.takeThrown(x.player), nil, forget .. ": nothing to take")
+					x.quiet()
+				end
+			end
+
+			local y = newWorld(s)
+			y.throw(1)
+			local again = y.add(SPEAR)
+			local look = y.look(again)
+			eq(y.entry(again).attributes.durability, 1, "control: the thrown record came back")
+			eq(y.store.takeThrown(y.player), nil, "it is not loose any more")
+			eq(y.hit("throw"), nil, "no wear")
+			eq(y.look(again), look, "the new entry is untouched")
+			y.quiet()
+		end,
+	},
+	{
+		name = "weapon ledger throw: a melee hit never wears a record outside",
+		run = function(s)
+			for _, withBag in ipairs({ true, false }) do
+				local w = newWorld(s)
+				w.throw(1)
+				if withBag then
+					check(w.store.takeThrown(w.player), "taken")
+				end
+				local before = show(w.outside())
+				eq(w.hit("melee"), nil, "melee")
+				eq(show(w.outside()), before, "unchanged")
+				eq(w.hit("throw"), "broken", "control: it was still whole")
+				w.quiet()
+			end
+		end,
+	},
+	{
+		name = "weapon ledger throw: a plan from before takeThrown or a loose wear is stale",
+		run = function(s)
+			local w = newWorld(s)
+			w.throw(5)
+			local planned = w.planAdd(SPEAR)
+			check(w.store.takeThrown(w.player), "taken")
+			eq(select(2, w.gate.commit(w.player, planned)), "stale", "after takeThrown")
+			planned = w.planAdd(SPEAR)
+			w.hit("throw")
+			w.commit(planned) -- the wear of a bagged record leaves the pools alone
+			eq(w.look(w.entries()[1].instanceId), w.roll(SPEAR, 2), "the bagged record is not claimed")
+
+			local x = newWorld(s)
+			x.throw(5)
+			planned = x.planAdd(SPEAR)
+			x.hit("throw")
+			eq(select(2, x.gate.commit(x.player, planned)), "stale", "after a loose wear")
+			eq(x.entry((x.add(SPEAR))).attributes.durability, 4, "the next claim gets the worn one")
+			w.quiet()
+			x.quiet()
+		end,
+	},
+	{
+		name = "weapon ledger pools: a claim keeps a loose record whose definition is unusable and rolls nothing",
+		run = function(s)
+			for index, code in ipairs({ "unknown-definition", "invalid-damage" }) do
+				local w = newWorld(s)
+				local id = w.add(DAGGER)
+				local worn = show(w.mark(id, { durability = 5 }))
+				w.drop(id)
+				local before, notices = show(w.outside()), #w.announced
+				w.getDef = function(itemId: string): any
+					if index == 1 then
+						return nil
+					end
+					local def: any = table.clone(s.catalog.Get(itemId))
+					def.Damage = "bad"
+					return def
+				end
+				local plain = w.add(DAGGER)
+				eq(w.look(plain), "nil", code .. ": arrives without attributes")
+				eq(show(w.outside()), before, code .. ": the record stays")
+				eq(#w.announced, notices, code .. ": nothing rolled")
+				eq(#w.warnings, 1, code .. ": one warning")
+				check(string.find(w.warnings[1], code, 1, true), code .. ": names the reason")
+				w.getDef = nil
+				eq(w.look((w.add(DAGGER))), worn, code .. ": claimed once the definition is back")
+				eq(w.look((w.add(DAGGER))), w.roll(DAGGER, 2), code .. ": no number was used up")
+				eq(#w.faults, 0, "no fault")
 			end
 		end,
 	},
