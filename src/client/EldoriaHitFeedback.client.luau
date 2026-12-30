@@ -26,9 +26,12 @@ local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
 local CooldownGate = require(ReplicatedStorage.Eldoria.CooldownGate)
+local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
 local HitFeedback = require(ReplicatedStorage.Eldoria.HitFeedback)
 local Loc = require(ReplicatedStorage.Eldoria.Loc)
 local SoundDefs = require(ReplicatedStorage.Eldoria.SoundDefs)
+local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 local ScreenFx = require(script.Parent:WaitForChild("ScreenFx"))
 local ShotLead = require(script.Parent:WaitForChild("ShotLead"))
@@ -211,6 +214,7 @@ end
 -- ---------- own-damage vignette ----------
 local vignetteFrames = {}
 local hitGui -- the ScreenGui of everything below; covers the whole screen
+local safeGui -- empty; has the insets of the HUD, so its place tells where UiLayout.bottomStack counts from
 local indicators = {} -- { frame = turned square around the screen centre, bar, from = attacker position, startedAt }
 local blockedLabel -- the own guard; { text, outline } like attackBlockedLabel
 local attackBlockedLabel -- the guard of the target of an own attack
@@ -222,6 +226,11 @@ do
 	gui.DisplayOrder = 50
 	gui.Parent = player:WaitForChild("PlayerGui")
 	hitGui = gui
+	safeGui = Instance.new("ScreenGui")
+	safeGui.Name = "EldoriaSafeArea"
+	safeGui.ResetOnSpawn = false
+	safeGui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	safeGui.Parent = gui.Parent
 	local edge = CONFIG.VIGNETTE_EDGE
 	-- Each edge is a frame with a gradient that is opaque at the screen edge and clear inward.
 	local layout = {
@@ -372,6 +381,20 @@ end
 local MEASURE_SIZE = 100 -- text size of the measurement
 local MEASURE_FRAME = Vector2.new(10000, 10000) -- wide enough for one line
 
+-- Top edge of the boss bar (whether one shows or not) in the pixels of hitGui.
+local function bossTop(): number
+	local safe = safeGui.AbsoluteSize
+	local stack = UiLayout.bottomStack(
+		safe.X,
+		safe.Y,
+		EldoriaInput.mode() == "touch",
+		GameMode.rules(GameMode.CURRENT).survival
+	)
+	local from, to = hitGui.AbsolutePosition, safeGui.AbsolutePosition
+	local inset = if from and to then to.Y - from.Y else 0
+	return inset + safe.Y - stack.transients.boss.top
+end
+
 -- Layout for the longest cue of the current language and the screen. Runs per event: window and language can change.
 -- GetTextSize answers at once; GetTextBoundsAsync would yield and delay the text.
 local function currentCueLayout()
@@ -382,7 +405,7 @@ local function currentCueLayout()
 		longest = math.max(longest, size.X)
 	end
 	local screen = hitGui.AbsoluteSize
-	return HitFeedback.cueLayout(longest / MEASURE_SIZE, screen.X, screen.Y)
+	return HitFeedback.cueLayout(longest / MEASURE_SIZE, screen.X, screen.Y, bossTop())
 end
 
 local function layoutBlockTexts()

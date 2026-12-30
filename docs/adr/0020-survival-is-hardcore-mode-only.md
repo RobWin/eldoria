@@ -9,7 +9,7 @@ SurvivorCore Layer 5A/5B added Hunger and Thirst (stat drain, bars, food and wat
 - A pure module `Eldoria.GameMode` (`src/shared/Eldoria/GameMode.luau`) defines `MODES = { normal = { survival = false }, hardcore = { survival = true } }`, `CURRENT = "normal"` and `rules(id)`, which falls back to normal for unknown ids.
 - Nothing is deleted. Hunger/Thirst code, `SurvivalDefs`, the Bread/WaterFlask/Wildberries item data and the tests stay. They are gated by `GameMode.rules(GameMode.CURRENT).survival`.
 - `Port.startSurvival` is NOT skipped in normal mode: it also registers Energy, and `Port.startMovement` needs it (sprint). In normal mode Hunger/Thirst are validated but not registered (the registered roster is Energy only; the roster check stays strict, `#registered == #defs + #movementDefs` with an empty survival def list). `survivalItem` and `restoreSurvival` do nothing (`nil` / `false`).
-- Client: `EldoriaSurvival` creates no ScreenGui, the stamina bar sits at `NEEDS_BOTTOM`, and the character sheet has no Hunger/Thirst rows or attribute watchers (`UiLayout.hud/statLines/sheetRect` take a `survival` flag).
+- Client: `EldoriaSurvival` creates no ScreenGui, the vitals panel has no Hunger/Thirst rows, and the character sheet has no Hunger/Thirst rows or attribute watchers (`UiLayout.hud/statLines/sheetRect` take a `survival` flag).
 - The starter chest grants the food items only when survival is on. `EldoriaRegen` needs no change: missing attributes count as fed (`regenFactor(nil, nil) == 1`).
 
 ## Consequences

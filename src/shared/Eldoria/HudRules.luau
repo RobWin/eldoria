@@ -6,19 +6,16 @@
 ]]
 
 export type Config = {
-	staminaAutoHideSeconds: number,
 	lowPercent: number,
 }
 
 local HudRules = {}
 
 HudRules.DEFAULTS = {
-	staminaAutoHideSeconds = 2,
 	lowPercent = 25,
 } :: Config
 
 local RANGES: { [string]: { number } } = {
-	staminaAutoHideSeconds = { 0, 60 },
 	lowPercent = { 1, 90 },
 }
 
@@ -64,26 +61,6 @@ end
 
 function HudRules.isLow(percent: number, config: Config): boolean
 	return percent <= config.lowPercent
-end
-
--- The stamina bar is shown while not full, and for staminaAutoHideSeconds after the last change.
--- lastChangeAt is the time the value last changed (nil = never changed since start: hidden when full).
-function HudRules.staminaVisible(
-	fraction: number?,
-	lastChangeAt: number?,
-	now: number,
-	config: Config
-): boolean
-	if fraction == nil then
-		return true -- a missing value is shown (grey "--") so a broken stat is noticed
-	end
-	if fraction < 0.995 then
-		return true
-	end
-	if lastChangeAt == nil or now < lastChangeAt then
-		return false
-	end
-	return now - lastChangeAt < config.staminaAutoHideSeconds
 end
 
 return HudRules

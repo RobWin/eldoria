@@ -671,6 +671,10 @@ local function casting(s: any, withRemotes: boolean?): (any, any, any)
 		world.addSpellRemotes()
 	end
 	world.run(SPELL_CAST)
+	local nameGui = world.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaSpellName")
+	if nameGui then
+		nameGui.AbsoluteSize = { X = 844, Y = 390 }
+	end
 	local function dress(character: any): any
 		character:FindFirstChild("HumanoidRootPart").AssemblyLinearVelocity = Vector3.zero
 		local tool = world.newTool("ElderStaff")

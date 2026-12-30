@@ -1,6 +1,6 @@
 --[[
 	Eldoria - healing item HUD (client presentation only, read-only).
-	A progress bar while the server runs a healing use, and a key hint right of the health bar that counts the
+	A progress bar while the server runs a healing use, and a key hint right of the vitals panel that counts the
 	shared cooldown down. Everything comes from attributes the server sets (HealingUse): item, end time and
 	duration on the character, cooldown end on the player, in server time. The key itself is handled in
 	EldoriaClient, which holds the inventory mirror. Runtime behaviour is UNVERIFIED in Studio.
@@ -30,17 +30,9 @@ local function build()
 	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- same as the other vitals scripts
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	local hud = UiLayout.hud(1280, 1, false, GameMode.rules(GameMode.CURRENT).survival)
+	local survival = GameMode.rules(GameMode.CURRENT).survival
 	local hint = Instance.new("TextLabel")
 	hint.Name = "Hint"
-	hint.AnchorPoint = Vector2.new(0, 1)
-	hint.Position = UDim2.new(
-		0,
-		UiLayout.HUD_LEFT + UiLayout.ICON_COL + UiLayout.NEEDS_BAR_WIDTH + 8,
-		1,
-		-hud.healthBottom
-	)
-	hint.Size = UDim2.fromOffset(90, UiLayout.HEALTH_BAR_HEIGHT)
 	hint.BackgroundTransparency = 1
 	hint.Font = Enum.Font.GothamBold
 	hint.TextSize = 12
@@ -51,29 +43,27 @@ local function build()
 	local bar = UiKit.bar({
 		parent = gui,
 		name = "HealingUse",
-		anchorPoint = Vector2.new(0.5, 1),
-		position = UDim2.new(0.5, 0, 1, -130), -- above the hotbar and its name label
-		size = UDim2.fromOffset(240, 18),
 		color = palette.success,
 		textSize = 12,
 		valueScale = 1,
+		kit = true,
 	})
 	bar.frame.Visible = false
 
-	-- Touch: the heal button (EldoriaTouchHud) replaces the key hint, the bar stands above the vitals.
+	-- Touch: the heal button (EldoriaTouchHud) replaces the key hint.
 	local function place()
+		local viewW = gui.AbsoluteSize.X
 		local touch = EldoriaInput.mode() == "touch"
-		hint.Visible = not touch
-		if touch then
-			local rect = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).healingUse
-			bar.frame.AnchorPoint = Vector2.zero
-			bar.frame.Position = UDim2.fromOffset(rect.x, rect.y)
-			bar.frame.Size = UDim2.fromOffset(rect.w, rect.h)
-		else
-			bar.frame.AnchorPoint = Vector2.new(0.5, 1)
-			bar.frame.Position = UDim2.new(0.5, 0, 1, -130)
-			bar.frame.Size = UDim2.fromOffset(240, 18)
+		local stack = UiLayout.bottomStack(viewW, gui.AbsoluteSize.Y, touch, survival)
+		local function set(frame, block)
+			frame.Position = UDim2.new(0.5, block.left - viewW / 2, 1, -block.top)
+			frame.Size = UDim2.fromOffset(block.right - block.left, block.top - block.bottom)
 		end
+		hint.Visible = not touch
+		if stack.blocks.hint then
+			set(hint, stack.blocks.hint)
+		end
+		set(bar.frame, stack.transients.healing)
 	end
 	place()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
@@ -104,10 +94,11 @@ local function build()
 		if using then
 			local left = math.clamp(endsAt - now, 0, seconds)
 			local def = ItemData.Get(itemId)
-			bar.setFraction(
-				1 - left / seconds,
-				string.format("%s  %.1f s", if def then def.Name else itemId, left)
-			)
+			local text = string.format("%.1f s", left)
+			if bar.frame.Size.X.Offset >= 120 then -- a narrow bar (short screens) has no room for the name
+				text = (if def then def.Name else itemId) .. "  " .. text
+			end
+			bar.setFraction(1 - left / seconds, text)
 		end
 		return using or wait > 0
 	end

@@ -7,10 +7,11 @@ local cases: { Case } = {
 		name = "hud rules: defaults, overrides and invalid values",
 		run = function(s)
 			local c, p = s.rules.resolve(nil)
-			assert(c.staminaAutoHideSeconds == 2 and c.lowPercent == 25 and #p == 0, "defaults")
-			c, p = s.rules.resolve({ staminaAutoHideSeconds = 5, lowPercent = 0 / 0, bogus = 1 })
-			assert(c.staminaAutoHideSeconds == 5 and c.lowPercent == 25, "valid applied, bad falls back")
+			assert(c.lowPercent == 25 and #p == 0, "defaults")
+			c, p = s.rules.resolve({ lowPercent = 0 / 0, bogus = 1 })
+			assert(c.lowPercent == 25, "bad falls back")
 			assert(#p == 2, "two problems")
+			assert(s.rules.resolve({ lowPercent = 40 }).lowPercent == 40, "valid applied")
 			assert(s.rules.resolve("x") ~= nil, "non-table is safe")
 			c.lowPercent = 99
 			assert(s.rules.DEFAULTS.lowPercent == 25, "defaults are not mutated")
@@ -33,36 +34,20 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "hud rules: stamina is hidden when full after the delay, with a fake clock",
-		run = function(s)
-			local r = s.rules
-			local cfg = r.resolve(nil)
-			assert(r.staminaVisible(0.5, nil, 100, cfg), "not full: visible")
-			assert(not r.staminaVisible(1, nil, 100, cfg), "full and never changed: hidden")
-			assert(r.staminaVisible(1, 100, 101.5, cfg), "just refilled: still visible")
-			assert(not r.staminaVisible(1, 100, 102, cfg), "hidden after 2 s")
-			assert(not r.staminaVisible(1, 100, 99, cfg), "clock going backwards stays hidden")
-			assert(r.staminaVisible(nil, nil, 0, cfg), "missing value stays visible")
-			assert(r.staminaVisible(0.994, 0, 1000, cfg), "just below full is visible")
-		end,
-	},
-	{
-		name = "hud layout: health block sits directly above stamina, clear of every other block",
+		name = "hud layout: health sits directly above stamina in one centred vitals block",
 		run = function(s)
 			local l = s.layout
 			for _, survival in ipairs({ true, false }) do
-				local hud = l.hud(1280, 6, false, survival)
-				assert(
-					hud.healthBottom == hud.staminaBottom + l.STAMINA_BAR_HEIGHT + l.HEALTH_GAP,
-					"health offset"
-				)
-				local h, st = hud.blocks.health, hud.blocks.stamina
-				assert(h.bottom >= st.top, "health above stamina")
-				assert(
-					h.left == l.HUD_LEFT and h.right == l.HUD_LEFT + l.ICON_COL + l.NEEDS_BAR_WIDTH,
-					"icon column included"
-				)
-				assert(st.right == h.right, "rows share one right edge")
+				for _, touch in ipairs({ false, true }) do
+					local b = l.bottomStack(1280, 720, touch, survival).blocks
+					assert(b.health.bottom >= b.stamina.top, "health above stamina")
+					assert(
+						b.health.left == b.stamina.left and b.health.right == b.stamina.right,
+						"one column"
+					)
+					assert(math.abs((b.vitals.left + b.vitals.right) / 2 - 640) < 1e-9, "centred")
+					assert((b.hunger ~= nil) == survival and (b.thirst ~= nil) == survival, "hardcore rows")
+				end
 			end
 		end,
 	},

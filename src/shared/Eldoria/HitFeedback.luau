@@ -180,6 +180,7 @@ HitFeedback.CUE = {
 	SIDE_MARGIN = 16, -- pixels kept free at the left and right screen edge
 	OWN_Y = 0.62, -- screen fraction of the row centre
 	ATTACK_Y = 0.72,
+	AIM_CLEARANCE = 18, -- pixels below the screen centre; the lift for the boss bar stops there
 	ROW_PADDING = 8, -- pixels between the rows; more than both outlines
 	MARK_NEAR = 40, -- studs from the camera up to which a mark has the full size; beyond it shrinks like its target
 	MARK_MIN_TEXT_SIZE = 28, -- pixels, still readable; reached at about 86 studs
@@ -188,8 +189,15 @@ HitFeedback.CUE = {
 export type CueLayout = { textSize: number, width: number, ownY: number, attackY: number }
 
 -- One text size for all cues, so none is smaller than another. widthPerPixel = width of the longest cue divided by the
--- text size it was measured at. All results in pixels; ownY and attackY are the row centres.
-function HitFeedback.cueLayout(widthPerPixel: number, screenWidth: number, screenHeight: number): CueLayout
+-- text size it was measured at. All results in pixels; ownY and attackY are the row centres. bossTop: top edge of the
+-- boss bar in the same pixels. Both rows move up as far as needed to end above it, but the own row (outline included) not
+-- above AIM_CLEARANCE below the screen centre; they never move down or shrink.
+function HitFeedback.cueLayout(
+	widthPerPixel: number,
+	screenWidth: number,
+	screenHeight: number,
+	bossTop: number?
+): CueLayout
 	local cue = HitFeedback.CUE
 	local usable = screenWidth - 2 * (cue.SIDE_MARGIN + cue.OUTLINE)
 	local textSize = cue.MAX_TEXT_SIZE
@@ -197,11 +205,19 @@ function HitFeedback.cueLayout(widthPerPixel: number, screenWidth: number, scree
 		textSize = math.clamp(math.floor(usable / widthPerPixel), 1, cue.MAX_TEXT_SIZE)
 	end
 	local ownY = cue.OWN_Y * screenHeight
+	local attackY = math.max(cue.ATTACK_Y * screenHeight, ownY + textSize + cue.ROW_PADDING)
+	if bossTop then
+		local half = textSize / 2 + cue.OUTLINE
+		local highest = math.min(ownY, math.ceil(screenHeight / 2 + cue.AIM_CLEARANCE + half)) -- UDim offsets truncate
+		local lifted = math.max(ownY - math.max(0, attackY + half - bossTop), highest)
+		attackY -= ownY - lifted
+		ownY = lifted
+	end
 	return {
 		textSize = textSize,
 		width = math.ceil(textSize * widthPerPixel) + 2 * cue.OUTLINE,
 		ownY = ownY,
-		attackY = math.max(cue.ATTACK_Y * screenHeight, ownY + textSize + cue.ROW_PADDING),
+		attackY = attackY,
 	}
 end
 

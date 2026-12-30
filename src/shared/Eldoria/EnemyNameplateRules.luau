@@ -1,6 +1,6 @@
 --!strict
 -- Pure rules of the enemy nameplate and boss bar (#224 slice 3): what to show by rank, ranges and the boss
--- bar rect. No Roblox types. Every number is a proposal (docs/ENEMY-RANKS-DESIGN.md).
+-- bar rows. No Roblox types. Every number is a proposal (docs/ENEMY-RANKS-DESIGN.md).
 
 local Rules = {}
 
@@ -8,9 +8,7 @@ Rules.RANGE = 25 -- studs, nameplate on look-at
 Rules.BOSS_RANGE = 80 -- studs, boss bar
 Rules.RECENT_HIT_SECONDS = 8
 
-Rules.BOSS_BAR_MAX_WIDTH = 600
-Rules.BOSS_BAR_SIDE_MARGIN = 16
-Rules.BOSS_BAR_BOTTOM = 156 -- px from the bottom; the healing use bar ends at 148
+-- Rows of the boss block; its place and width come from UiLayout.bottomStack.
 Rules.BOSS_NAME_HEIGHT = 18
 Rules.BOSS_TRAIT_HEIGHT = 14
 Rules.BOSS_BAR_HEIGHT = 18
@@ -86,19 +84,6 @@ function Rules.bossEngaged(
 		return false
 	end
 	return health < maxHealth or within(secondsSinceHit, Rules.RECENT_HIT_SECONDS)
-end
-
--- Boss block (name, traits, bar), bottom centre. x in px from the left, bottom/top in px from the bottom.
-function Rules.bossBarRect(viewW: any): { left: number, right: number, bottom: number, top: number }
-	local w = if finite(viewW) then math.max(0, viewW) else 0
-	local width = math.max(0, math.min(Rules.BOSS_BAR_MAX_WIDTH, w - 2 * Rules.BOSS_BAR_SIDE_MARGIN))
-	local height = Rules.BOSS_NAME_HEIGHT + Rules.BOSS_TRAIT_HEIGHT + Rules.BOSS_BAR_HEIGHT
-	return {
-		left = (w - width) / 2,
-		right = (w + width) / 2,
-		bottom = Rules.BOSS_BAR_BOTTOM,
-		top = Rules.BOSS_BAR_BOTTOM + height,
-	}
 end
 
 return Rules

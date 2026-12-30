@@ -1,6 +1,6 @@
 --[[
 	Eldoria – survival HUD (Layer 5A, client presentation only, READ-ONLY).
-	Two small bars (Hunger, Thirst) at the bottom left, just above the Inventory/Crafting buttons.
+	Two small bars (Hunger, Thirst) in the vitals panel at the bottom centre (UiLayout.bottomStack).
 	They read the player attributes the server's survival-stat system publishes (names from
 	Adapter.SURVIVAL_STATS; 100 = fed, falling toward 0). A missing or invalid attribute shows an
 	empty grey bar with "--". Hunger and thirst never kill; low values only slow the regeneration in the hub. Fires no
@@ -30,6 +30,7 @@ local function build()
 	local UiKit = require(script.Parent:WaitForChild("UiKit", 10))
 	local UiTheme = require(Eldoria:WaitForChild("UiTheme", 10))
 	local UiLayout = require(Eldoria:WaitForChild("UiLayout", 10))
+	local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput", 10))
 	local palette = UiTheme.palette
 
 	local FILL = {
@@ -44,45 +45,27 @@ local function build()
 	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- same setting as the Hotbar and Sprint HUD
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Bottom left, above the Inventory/Crafting toggle buttons (owned by EldoriaClient, see UiLayout),
-	-- clear of the centred hotbar and the top-centre notifications.
-	local holder = Instance.new("Frame")
-	holder.Name = "Needs"
-	holder.AnchorPoint = Vector2.new(0, 1)
-	holder.Position = UDim2.new(0, UiLayout.HUD_LEFT, 1, -UiLayout.NEEDS_BOTTOM)
-	holder.Size = UDim2.fromOffset(
-		UiLayout.ICON_COL + UiLayout.NEEDS_BAR_WIDTH,
-		#Adapter.SURVIVAL_STATS * (UiLayout.NEEDS_BAR_HEIGHT + UiLayout.NEEDS_GAP) - UiLayout.NEEDS_GAP
-	)
-	holder.BackgroundTransparency = 1
-	holder.Parent = gui
-	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, UiLayout.NEEDS_GAP)
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = holder
+	local rows = {} -- [stat name] = { row, icon, bar }
 
-	local function makeBar(stat, order)
+	local function makeBar(stat)
 		local row = Instance.new("Frame")
 		row.Name = stat.name .. "Row"
 		row.BackgroundTransparency = 1
-		row.Size = UDim2.fromOffset(UiLayout.ICON_COL + UiLayout.NEEDS_BAR_WIDTH, UiLayout.NEEDS_BAR_HEIGHT)
-		row.LayoutOrder = order
-		row.Parent = holder
+		row.Parent = gui
 		-- Item-style icons from the existing UiKit drawers (food and water flask), no new assets.
 		local icon = Instance.new("Frame")
 		icon.Name = "Icon"
 		icon.BackgroundTransparency = 1
-		icon.Size = UDim2.fromOffset(UiLayout.NEEDS_BAR_HEIGHT, UiLayout.NEEDS_BAR_HEIGHT)
 		icon.Parent = row
 		UiKit.drawIcon(icon, if stat.name == "Thirst" then "WaterFlask" else "Bread")
 		local bar = UiKit.bar({
 			parent = row,
 			name = stat.name,
-			position = UDim2.fromOffset(UiLayout.ICON_COL, 0),
-			size = UDim2.fromOffset(UiLayout.NEEDS_BAR_WIDTH, UiLayout.NEEDS_BAR_HEIGHT),
-			label = stat.name,
 			color = FILL[stat.name] or palette.text,
+			textSize = 10,
+			kit = true,
 		})
+		rows[stat.name] = { row = row, icon = icon, bar = bar }
 
 		local function render()
 			local fraction = Adapter.survivalFraction(player:GetAttribute(stat.name))
@@ -101,9 +84,28 @@ local function build()
 		render()
 	end
 
-	for order, stat in ipairs(Adapter.SURVIVAL_STATS) do
-		makeBar(stat, order)
+	for _, stat in ipairs(Adapter.SURVIVAL_STATS) do
+		makeBar(stat)
 	end
+
+	local function place()
+		local viewW = gui.AbsoluteSize.X
+		local touch = EldoriaInput.mode() == "touch"
+		local stack = UiLayout.bottomStack(viewW, gui.AbsoluteSize.Y, touch, true)
+		for name, entry in rows do
+			local block = stack.blocks[string.lower(name)]
+			local width, height = block.right - block.left, block.top - block.bottom
+			entry.row.Position = UDim2.new(0.5, block.left - viewW / 2, 1, -block.top)
+			entry.row.Size = UDim2.fromOffset(width, height)
+			entry.icon.Size = UDim2.fromOffset(height, height)
+			entry.bar.frame.Position = UDim2.fromOffset(stack.iconCol, 0)
+			entry.bar.frame.Size = UDim2.fromOffset(width - stack.iconCol, height)
+			entry.bar.setValueOnly(if touch then 9 else 10)
+		end
+	end
+	place()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	EldoriaInput.onChanged(place)
 end
 
 local ok, err = pcall(build)

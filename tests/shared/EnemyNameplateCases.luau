@@ -70,24 +70,27 @@ local cases: { Case } = {
 	{
 		name = "boss bar is bottom centre and clear of the HUD",
 		run = function(s)
-			-- Mirror of the healing use bar, owner EldoriaHealing.client.luau:54 (240 wide, 130-148 px).
-			for _, width in { 1280, 1920 } do
-				local rect = s.rules.bossBarRect(width)
-				check(rect.bottom > 148, "above the healing bar")
-				check(rect.right - rect.left <= 600, "at most 600 wide")
-				check(math.abs((rect.left + rect.right) / 2 - width / 2) < 1e-9, "centred")
-				check(rect.top < 720 / 2, "stays in the lower half at 720")
-				local healing = { left = width / 2 - 120, right = width / 2 + 120, bottom = 130, top = 148 }
-				check(not overlaps(rect, healing), "healing bar " .. width)
-				for _, touch in { false, true } do
-					for _, survival in { false, true } do
-						for name, block in s.layout.hud(width, 9, touch, survival).blocks do
-							check(not overlaps(rect, block), `{name} at {width}`)
-						end
+			local r = s.rules
+			check(
+				s.layout.BOSS_HEIGHT == r.BOSS_NAME_HEIGHT + r.BOSS_TRAIT_HEIGHT + r.BOSS_BAR_HEIGHT,
+				"block height"
+			)
+			for _, view in { { 1280, 720 }, { 1920, 1080 } } do
+				local width, height = view[1], view[2]
+				for _, survival in { false, true } do
+					local hud = s.layout.hud(width, 9, false, survival, height)
+					local rect = hud.transients.boss
+					check(rect.right - rect.left <= 600, "at most 600 wide")
+					check(math.abs((rect.left + rect.right) / 2 - width / 2) < 1e-9, "centred")
+					check(rect.top < height / 2, "stays in the lower half")
+					check(not overlaps(rect, hud.transients.healing), "healing bar " .. width)
+					check(not overlaps(rect, hud.transients.spell), "spell label " .. width)
+					for name, block in hud.blocks do
+						check(not overlaps(rect, block), `{name} at {width}`)
 					end
 				end
 			end
-			local small = s.rules.bossBarRect(400)
+			local small = s.layout.hud(400, 1, false, false, 720).transients.boss
 			check(small.left >= 0 and small.right <= 400, "fits a small view")
 		end,
 	},

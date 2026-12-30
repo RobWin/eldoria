@@ -780,6 +780,7 @@ local clientWorldSubject = {
 		DirectionIntent = directionIntent,
 		DirectionalMeleeRules = directionalMeleeRules,
 		DirectionalSwing = directionalSwing,
+		GameMode = loadPure("src/shared/Eldoria/GameMode.luau", "GameMode"),
 		HitFeedback = hitFeedback,
 		InputMap = inputMap,
 		InputRules = inputRules,

@@ -5,8 +5,7 @@
 	created by the server's vendor Movement); the server decides speed, Energy drain and regen.
 	No speed value ever leaves the client. The vendor client scripts are not used.
 	The stamina bar (a UiKit bar, UI slice U2) reads the replicated "Energy" player attribute
-	(0..Adapter.ENERGY_MAX) and sits above the Hunger/Thirst bars (hardcore mode) or at their place (normal mode); both HUD scripts take their
-	offsets from the shared UiLayout module. The touch button (EldoriaTouchHud) is a toggle: a latch of the same action.
+	(0..Adapter.ENERGY_MAX) and sits in the vitals panel at the bottom centre (UiLayout.bottomStack), always shown. The touch button (EldoriaTouchHud) is a toggle: a latch of the same action.
 	Opening a panel or losing the window focus ends the sprint (EldoriaInput); the key has to be pressed again.
 	Runtime behaviour and layout are UNVERIFIED in Studio.
 ]]
@@ -63,20 +62,13 @@ local function buildStaminaBar()
 	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- same setting as the Hotbar and Survival HUD
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Directly above the Hunger/Thirst block (hardcore mode) or at NEEDS_BOTTOM (normal mode); the
-	-- offsets come from UiLayout.
+	-- In the vitals panel (EldoriaHealth) at the bottom centre, always shown, the same on every device.
 	local GameMode = require(Eldoria:WaitForChild("GameMode", 10))
-	local hud = UiLayout.hud(1280, 1, false, GameMode.rules(GameMode.CURRENT).survival)
-	local HudRules = require(Eldoria:WaitForChild("HudRules", 10))
+	local survival = GameMode.rules(GameMode.CURRENT).survival
 	local HudIcons = require(script.Parent:WaitForChild("HudIcons", 10))
 	local HudIconAtlas = require(Eldoria:WaitForChild("HudIconAtlas", 10))
 	local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness", 10))
-	local hudConfig = HudRules.resolve(nil)
-	local icon = HudIcons.foot(gui, 14, palette.energy)
-	icon.AnchorPoint = Vector2.new(0, 1)
-	icon.Position = UDim2.new(0, UiLayout.HUD_LEFT + 1, 1, -hud.staminaBottom)
-	local bolt = HudIcons.bolt(gui, 11, palette.thirst) -- its marker with touch
-	bolt.Visible = false
+	local bolt = HudIcons.bolt(gui, 12, palette.energy)
 	local skin = HudIcons.skin(bolt, { -- the bolt of the icon atlas over the drawn one
 		atlas = HudIconAtlas,
 		owner = player,
@@ -90,66 +82,23 @@ local function buildStaminaBar()
 	local bar = UiKit.bar({
 		parent = gui,
 		name = "Energy",
-		anchorPoint = Vector2.new(0, 1),
-		position = UDim2.new(0, UiLayout.HUD_LEFT + UiLayout.ICON_COL, 1, -hud.staminaBottom),
-		size = UDim2.fromOffset(UiLayout.NEEDS_BAR_WIDTH, UiLayout.STAMINA_BAR_HEIGHT),
-		label = "Stamina",
 		color = palette.energy,
 		textSize = 10,
+		kit = true,
 	})
+	skin.enable(true)
 
-	-- Bottom left with mouse and gamepad; with touch in the vitals panel (EldoriaHealth) under the health bar, blue and
-	-- always shown.
-	local function isTouch()
-		return EldoriaInput.mode() == "touch"
-	end
-	local fillColor = palette.energy
 	local function place()
-		local touch = isTouch()
-		skin.enable(touch)
-		fillColor = if touch then palette.thirst else palette.energy
-		bar.setValueOnly(if touch then 9 else nil)
-		if touch then
-			local rect = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).stamina
-			local column = UiLayout.TOUCH_ICON_COL
-			bar.frame.AnchorPoint = Vector2.zero
-			bolt.Position = UDim2.fromOffset(rect.x, rect.y)
-			bar.frame.Position = UDim2.fromOffset(rect.x + column, rect.y)
-			bar.frame.Size = UDim2.fromOffset(rect.w - column, rect.h)
-		else
-			bar.frame.AnchorPoint = Vector2.new(0, 1)
-			bar.frame.Position = UDim2.new(0, UiLayout.HUD_LEFT + UiLayout.ICON_COL, 1, -hud.staminaBottom)
-			bar.frame.Size = UDim2.fromOffset(UiLayout.NEEDS_BAR_WIDTH, UiLayout.STAMINA_BAR_HEIGHT)
-		end
-	end
-
-	-- Auto-hide when full (HudRules.staminaVisible): visible while not full and for a short while after the last
-	-- change. At most one pending delayed re-check at a time.
-	local lastChange: number? = nil
-	local lastFraction: number? = nil
-	local pending = false
-	local function applyVisibility()
-		local visible = isTouch() or HudRules.staminaVisible(lastFraction, lastChange, os.clock(), hudConfig)
-		bar.frame.Visible = visible
-		icon.Visible = visible and not isTouch()
-		bolt.Visible = isTouch()
-		if visible and not isTouch() and lastFraction ~= nil and lastFraction >= 0.995 and not pending then
-			pending = true
-			task.delay(hudConfig.staminaAutoHideSeconds + 0.1, function()
-				pending = false
-				applyVisibility()
-			end)
-		end
-	end
-
-	local lastPercent: number? = nil
-	local function paint()
-		if lastPercent ~= nil and lastFraction ~= nil then
-			local max = tostring(Adapter.ENERGY_MAX)
-			local amount = tostring(math.floor(lastFraction * Adapter.ENERGY_MAX + 0.5))
-			bar.setFraction(lastFraction, if isTouch() then amount .. "/" .. max else lastPercent .. "%")
-		end
-		bar.setColor(if lastPercent ~= nil and lastPercent <= LOW_PERCENT then palette.danger else fillColor)
+		local viewW = gui.AbsoluteSize.X
+		local touch = EldoriaInput.mode() == "touch"
+		local stack = UiLayout.bottomStack(viewW, gui.AbsoluteSize.Y, touch, survival)
+		local block = stack.blocks.stamina
+		local height = block.top - block.bottom
+		bolt.Position = UDim2.new(0.5, block.left - viewW / 2, 1, -block.top)
+		bolt.Size = UDim2.fromOffset(height, height)
+		bar.frame.Position = UDim2.new(0.5, block.left + stack.iconCol - viewW / 2, 1, -block.top)
+		bar.frame.Size = UDim2.fromOffset(block.right - block.left - stack.iconCol, height)
+		bar.setValueOnly(if touch then 9 else 10)
 	end
 
 	local function render()
@@ -157,31 +106,20 @@ local function buildStaminaBar()
 		if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
 			bar.setMissing(true)
 			bar.setFraction(0, "--")
-			lastFraction = nil
-			lastPercent = nil
-			applyVisibility()
 			return
 		end
 		local fraction = math.clamp(value / Adapter.ENERGY_MAX, 0, 1)
-		lastFraction = fraction
-		lastChange = os.clock()
-		local percent = math.floor(fraction * 100 + 0.5)
-		lastPercent = percent
+		local max = tostring(Adapter.ENERGY_MAX)
 		bar.setMissing(false)
-		paint()
-		applyVisibility()
+		bar.setColor(
+			if math.floor(fraction * 100 + 0.5) <= LOW_PERCENT then palette.danger else palette.energy
+		)
+		bar.setFraction(fraction, tostring(math.floor(fraction * Adapter.ENERGY_MAX + 0.5)) .. "/" .. max)
 	end
 
 	player:GetAttributeChangedSignal("Energy"):Connect(render)
-	-- An input mode or window change only re-places, re-colours and re-checks the visibility of what is already
-	-- known: it is not an energy change, so it must not restart the auto-hide timer (a full bar stays hidden).
-	local function refresh()
-		place()
-		paint()
-		applyVisibility()
-	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
-	EldoriaInput.onChanged(refresh)
+	EldoriaInput.onChanged(place)
 	place()
 	render()
 end

@@ -1227,7 +1227,8 @@ end
 local MISSING_RGB = { 110, 104, 96 }
 
 -- props: parent, name, size, position, anchorPoint, label, color (rgb table), textSize, valueScale
--- (width share of the value text, 0.4 by default; 1 gives it the whole bar and hides the label).
+-- (width share of the value text, 0.4 by default; 1 gives it the whole bar and hides the label), kit (true: the navy
+-- look of the vitals HUD, UiTheme.kitPalette; fill colour and everything else unchanged).
 -- Returns { frame, setFraction(f, text), setColor(rgb), setMissing(isMissing), destroy }.
 -- The fill's UIGradient multiplies BackgroundColor3, so the gradient is neutral (white to light grey):
 -- the fill colour stays the colour the caller asked for.
@@ -1235,17 +1236,18 @@ function UiKit.bar(props)
 	props = props or {}
 	local fillRgb = props.color or palette.health
 	local valueScale = UiLayout.clampFraction(props.valueScale or 0.4)
+	local backRgb = if props.kit then UiTheme.kitPalette.cell else palette.backgroundDeep
 	local frame = make("Frame", {
 		Name = props.name or "Bar",
 		Size = props.size or UDim2.fromOffset(180, sizes.barHeight + 4),
 		Position = props.position or UDim2.fromScale(0, 0),
 		AnchorPoint = props.anchorPoint or Vector2.new(0, 0),
-		BackgroundColor3 = color(palette.backgroundDeep),
+		BackgroundColor3 = color(backRgb),
 		BorderSizePixel = 0,
 		ClipsDescendants = true,
 	}, props.parent)
 	addCorner(frame, 0, sizes.cornerBar)
-	addStroke(frame, palette.borderDark, sizes.strokeThin, 0)
+	addStroke(frame, if props.kit then UiTheme.kitPalette.button else palette.borderDark, sizes.strokeThin, 0)
 
 	local fill = make("Frame", {
 		Name = "Fill",
@@ -1307,7 +1309,7 @@ function UiKit.bar(props)
 			frame.BackgroundColor3 = color(MISSING_RGB)
 			fill.Size = UDim2.fromScale(0, 1)
 		else
-			frame.BackgroundColor3 = color(palette.backgroundDeep)
+			frame.BackgroundColor3 = color(backRgb)
 		end
 	end
 

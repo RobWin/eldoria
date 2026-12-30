@@ -397,10 +397,12 @@ local function makeToggleButton(text, posX)
 	btn.AnchorPoint = Vector2.new(0, 1)
 	btn.Position = UDim2.new(0, posX, 1, -14)
 	btn.Size = UDim2.fromOffset(120, 36)
-	btn.BackgroundColor3 = BG
+	local navy = require(ReplicatedStorage.Eldoria.UiTheme).kitPalette
+	local gold = Color3.fromRGB(table.unpack(navy.gold))
+	btn.BackgroundColor3 = Color3.fromRGB(table.unpack(navy.button))
 	btn.BackgroundTransparency = 0.1
 	btn.Text = text
-	btn.TextColor3 = ACCENT
+	btn.TextColor3 = gold
 	btn.Font = Enum.Font.GothamBold
 	btn.TextSize = 15
 	btn.Parent = gui
@@ -408,8 +410,8 @@ local function makeToggleButton(text, posX)
 	corner.CornerRadius = UDim.new(0, 8)
 	corner.Parent = btn
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = ACCENT
-	stroke.Transparency = 0.6
+	stroke.Color = gold
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = btn
 	return btn
 end

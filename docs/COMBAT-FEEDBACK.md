@@ -104,11 +104,13 @@ own `pcall`; a dead victim gets none.
   `GetTextBoundsAsync` would. The tests use a fake width, so the real width of the font is UNVERIFIED in Studio.
 - Row centres are at 62 % and 72 % of the screen height. The second row is at least text size + 8 px below the first,
   which takes effect below 680 px height at 60 px text.
-- Known limit, computed for 60 px text with its outline (row 2 ends 33 px below its centre):
-  - The healing bar (148 to 130 px from the bottom) is touched below about 655 px screen height.
-  - The boss block (name, traits, bar: 206 to 156 px from the bottom, `EnemyNameplateRules`) is touched below about
-    854 px. At 1280x720 row 2 spans about 485-551 px: it covers the name and trait lines (514-546) and the top 5 px of
-    the bar (546-564). At 1920x1080 it is clear.
+- Both rows move up together as far as needed to end above the boss bar (`UiLayout.bottomStack`), whether one shows or
+  not. The own row (outline included) does not move above 18 px below the screen centre. The rows never move down or
+  shrink. The HUD counts inside the device safe area; the empty GUI `EldoriaSafeArea` measures it.
+- Known limit: where the room is too small the rows stay at that limit and draw above the HUD (`DisplayOrder` 50). Cues
+  may then briefly cover HUD elements on phones and small windows. The attack row also covers the boss bar at 1280x720
+  and 1366x768 with mouse or gamepad. The own row is clear of the boss bar at 1280x720, both rows at 1600x900 and
+  1920x1080 (computed, not seen in Studio).
 
 A spear plays `arrowHit` where it lands for everybody (`EldoriaSpearThrow`), except when it was blocked or broke the guard:
 `SpearShot` says so with `blocked` ([RANGED-ANIMATION](RANGED-ANIMATION.md) section 14).
