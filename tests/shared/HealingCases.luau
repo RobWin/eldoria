@@ -530,7 +530,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "ration: a run tops the bandages up to three, once, after the kit",
+		name = "ration: a realm visit tops the bandages up to three, once, after the kit; a death brings no second ration",
 		run = function(s)
 			local function run(held)
 				local w = { held = held, runId = nil, ready = false, grants = {} } :: any
@@ -562,11 +562,29 @@ local cases: { Case } = {
 				expect((w.grants[1] or 0) == granted, held .. " held: " .. tostring(w.grants[1]))
 				w.held = 0
 				w.ration.supply("p")
-				expect(#w.grants <= 1, "once per run")
+				expect(#w.grants <= 1, "once")
 				w.runId = "run-2"
 				w.ration.supply("p")
-				expect(w.held == 3, "again in the next run")
+				expect(#w.grants <= 1 and w.held == 0, "not again in the next run of the visit")
+				w.ration.leave("p")
+				w.ration.supply("p")
+				expect(w.held == 3, "again on the next visit")
 			end
+
+			-- Die, re-enter, collect the bag: still three.
+			local w = run(0)
+			w.ready = true
+			w.runId = "run-1"
+			w.ration.supply("p")
+			local bag = w.held
+			w.held, w.runId = 0, nil
+			w.ration.supply("p")
+			w.runId = "run-2"
+			w.ration.supply("p")
+			expect(w.held == 0, "the ration lies in the bag")
+			w.held += bag
+			w.ration.supply("p")
+			expect(w.held == 3 and #w.grants == 1, "no bandage was made by the death")
 		end,
 	},
 	{

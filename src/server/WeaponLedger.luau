@@ -1,11 +1,13 @@
 --!strict
 --[[
-	Weapon and shield condition on the owned entries themselves (ADR 0027 slice 4b-2, step 5a): reads, swing, wear and
-	repair. UNWIRED: nothing in the game loads this module, WeaponInstances still owns the live condition.
+	Weapon and shield condition on the owned entries themselves (ADR 0027 slice 4b-2): reads, swing, wear and repair
+	(step 5a), new rolls and the records of units that left the inventory (step 5b-1). UNWIRED: nothing in the game loads
+	this module, WeaponInstances still owns the live condition.
 
-	It holds no item state. Rarity, roll and durability are the attributes of an entry of the player's record; a view is
-	built from them on every read and written back as one batch. Pure and server-only: no requires, no Roblox globals,
-	no yields. All access is injected:
+	It holds no state of OWNED items: rarity, roll and durability are the attributes of an entry of the player's record; a
+	view is built from them on every read and written back as one batch. What it does hold, for this session only, are the
+	pools of units that are no longer owned and the running number of the rolls (see "Pools"). Pure and server-only: no
+	requires, no Roblox globals, no yields. All access is injected:
 	  api                               the result of WeaponInstances.new
 	  itemRules                         ItemRules
 	  rows                              the weapon and shield rows (a row without `damage` is a shield)
@@ -19,6 +21,12 @@
 	                                    False or a raise must mean that nothing was changed
 	  shieldWorn(player, notice?, record) (optional)    a block wore this shield; notice = "low" | "broken"
 	  warn(text) (optional)
+	  salt                              integer, the secret of the rolls
+	  limits = { records, loose, shields }    records: weapons with attributes that may be held before a new roll is
+	                                    refused; loose: weapons in loose; shields: the same two limits for shields.
+	                                    At the cutover 64/64/32, as in WeaponInstances
+	  announce(player, view) (optional)       a unit was rolled new
+	  bindingsChanged(player) (optional)      a commit gave attributes to a unit or took a unit with them away
 
 	Views. A view has the shape of a WeaponInstances record and is a fresh copy: changing it changes nothing. Its uid is
 	only there to pass the validation (every unit of an item has the same one) and is NEVER an identity; that is the
@@ -38,14 +46,44 @@
 
 	Every change is all or nothing: a refused or raising plan or commit changes nothing, tells no notice and never
 	raises. It is warned once per player, action and code until releasePlayer.
+
+	Pools. `open` is the `instances` hook of the inventory gate (its contract: the header there, "Unit attributes"). A unit
+	with attributes that leaves the record goes to the tail of `loose`, so a drop that is taken up again keeps its roll
+	and wear; `custody` holds worn pieces that went to a stash outside of the record. Both are oldest first. A draft works
+	on its own lists and only settle publishes them; published tables are never edited, which is how check finds a draft
+	that is out of date. The serials survive releasePlayer, so no number is rolled twice.
+	  * A claim takes the newest loose record of the item, inside `found` never; otherwise it rolls. The cap refuses only
+	    a new roll: the unit then arrives without attributes.
+	  * releaseWorn runs after the pieces went through loose. When loose is full, worn pieces on their way to custody can
+	    therefore push out the oldest loose records.
+	  * A withdrawal from the chest that mixes units with and without attributes can exceed the cap: units that bring
+	    their attributes along are never shown to the hook, so a claim of the same plan cannot count them.
 ]]
 
 type Unit = { instanceId: string, entry: any, view: any }
+-- A unit that left the record; `from` is the instance id it had there.
+type Loose = { from: string, itemId: string, attributes: any }
+type Pools = { loose: { Loose }, custody: { Loose } }
 
 local WeaponLedger = {}
 
 local function isFinite(n: any): boolean
 	return type(n) == "number" and n == n and n ~= math.huge and n ~= -math.huge
+end
+
+local function isInt(n: any): boolean
+	return isFinite(n) and n % 1 == 0
+end
+
+local function copyOf(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for key, child in pairs(value) do
+		copy[key] = copyOf(child)
+	end
+	return copy
 end
 
 local function isHeld(entry: any): boolean
@@ -54,6 +92,13 @@ end
 
 function WeaponLedger.new(deps: any): any
 	local api, itemRules = deps.api, deps.itemRules
+	local limits = deps.limits
+	assert(isInt(deps.salt), "WeaponLedger: the salt must be an integer")
+	assert(type(limits) == "table", "WeaponLedger: limits are missing")
+	for _, name in ipairs({ "records", "loose", "shields" }) do
+		assert(isInt(limits[name]) and limits[name] >= 0, "WeaponLedger: bad limit " .. name)
+	end
+	local rules = api.attributeRules()
 	local rowById: { [string]: any } = {}
 	for _, row in ipairs(deps.rows) do
 		rowById[row.id] = row
@@ -62,6 +107,9 @@ function WeaponLedger.new(deps: any): any
 	local store: any = {}
 	local swung: { [any]: { itemId: string, instanceId: string } } = {}
 	local warned: { [any]: { [string]: boolean } } = {}
+	local pools: { [any]: Pools } = {} -- nil = empty; replaced, never edited
+	local serials: { [number]: number } = {} -- per user; kept over a leave
+	local finding: { [any]: boolean } = {} -- set while a world source grants
 
 	local function entriesOf(player: any): { any }
 		local record = deps.record(player)
@@ -413,9 +461,289 @@ function WeaponLedger.new(deps: any): any
 		return false
 	end
 
+	-- A copy of list with record at its tail. Beyond the limit of its class (weapon or shield) the oldest one leaves.
+	local function withLoose(list: { Loose }, record: Loose): { Loose }
+		local out = table.clone(list)
+		table.insert(out, record)
+		local shields = isShield(record.itemId)
+		local n, oldest = 0, nil
+		for index, other in ipairs(out) do
+			if isShield(other.itemId) == shields then
+				n += 1
+				oldest = oldest or index
+			end
+		end
+		if oldest and n > (if shields then limits.shields else limits.loose) then
+			table.remove(out, oldest)
+		end
+		return out
+	end
+
+	-- The attributes of a view if the entries take them, or nil plus a code and a detail.
+	local function checkedAttributes(view: any, def: any): (any, any, any)
+		local attributes, code, detail = api.toAttributes(view, def)
+		if attributes == nil then
+			return nil, code, detail
+		end
+		local fits, why = rules[view.itemId](attributes)
+		if not fits then
+			return nil, "invalid-attributes", why
+		end
+		return attributes, nil, nil
+	end
+
+	-- One draft per plan of the gate (see "Pools"). The origin makes no difference.
+	function store.open(player: any, _origin: string): any
+		local userId = deps.userId(player)
+		assert(isInt(userId), "WeaponLedger: the user id must be an integer")
+		local base = pools[player]
+		local baseSerial = serials[userId] or 0
+		local isFound = finding[player] == true
+		local custody: { Loose } = if base ~= nil then base.custody else {}
+
+		local loose: { Loose } = if base ~= nil then base.loose else {}
+		local serial = baseSerial
+		local departed: { [string]: boolean } = {}
+		local claimed = { weapons = 0, shields = 0 }
+		local minted: { any } = {}
+		local problems: { { code: any, detail: any } } = {}
+		local changed, settled = false, false
+		local draft = {}
+
+		local function atCap(shields: boolean): boolean
+			local n = if shields then claimed.shields else claimed.weapons
+			for _, entry in ipairs(entriesOf(player)) do
+				if
+					rowById[entry.itemId] ~= nil
+					and isShield(entry.itemId) == shields
+					and isHeld(entry)
+					and entry.attributes ~= nil
+					and not departed[entry.instanceId]
+				then
+					n += 1
+				end
+			end
+			for _, record in ipairs(custody) do
+				if isShield(record.itemId) == shields then
+					n += 1
+				end
+			end
+			return n >= (if shields then limits.shields else limits.records)
+		end
+
+		function draft.depart(entry: any): boolean
+			local ok, problem = pcall(function()
+				if rowById[entry.itemId] == nil or type(entry.attributes) ~= "table" then
+					return
+				end
+				loose = withLoose(loose, {
+					from = entry.instanceId,
+					itemId = entry.itemId,
+					attributes = copyOf(entry.attributes),
+				})
+				departed[entry.instanceId] = true
+				changed = true
+			end)
+			if not ok then
+				table.insert(problems, { code = "depart-raised", detail = problem })
+			end
+			return true
+		end
+
+		-- Everything that can raise comes before the first write to the draft.
+		local function take(itemId: string): any
+			local row = rowById[itemId]
+			if row == nil then
+				return nil
+			end
+			local shields = isShield(itemId)
+			local def = deps.getDef(itemId)
+			local rest, found: { any } = loose, {}
+			local attributes: any, code: any, detail: any = nil, nil, nil
+			local isNew = false
+			local nextSerial = serial
+
+			local at: number? = nil
+			if not isFound then
+				for index = #loose, 1, -1 do
+					if loose[index].itemId == itemId then
+						at = index
+						break
+					end
+				end
+			end
+			if at ~= nil then
+				local view = viewOf(player, loose[at])
+				if view ~= nil then
+					attributes, code, detail = checkedAttributes(view, def)
+				else
+					code, detail = "invalid-record", "the attributes of a dropped unit are not usable"
+				end
+				rest = table.clone(loose)
+				table.remove(rest, at)
+				if attributes == nil then
+					table.insert(found, { code = code, detail = detail })
+				end
+			end
+			if attributes == nil and not atCap(shields) then
+				nextSerial += 1
+				local view, why = api.deriveRecord(row, def, deps.salt, userId, nextSerial)
+				if view ~= nil then
+					attributes, code, detail = checkedAttributes(view, def)
+				else
+					code, detail = "not-rolled", why
+				end
+				if attributes ~= nil then
+					isNew = true
+				else
+					table.insert(found, { code = code, detail = detail })
+				end
+			end
+			local kept = if isNew then { itemId = itemId, attributes = copyOf(attributes) } else nil
+
+			loose, serial = rest, nextSerial
+			for _, problem in ipairs(found) do
+				table.insert(problems, problem)
+			end
+			if attributes ~= nil then
+				if shields then
+					claimed.shields += 1
+				else
+					claimed.weapons += 1
+				end
+				changed = true
+			end
+			if kept ~= nil then
+				table.insert(minted, kept)
+			end
+			return attributes
+		end
+
+		function draft.claim(itemId: string, _instanceId: string): any
+			local ok, result = pcall(take, itemId)
+			if not ok then
+				table.insert(problems, { code = "claim-raised", detail = result })
+				return nil
+			end
+			return result
+		end
+
+		function draft.check(): boolean
+			return not settled and pools[player] == base and (serials[userId] or 0) == baseSerial
+		end
+
+		-- The ledger has committed. The two writes come first; a callback that raises can no longer undo them.
+		function draft.settle()
+			if settled then
+				return
+			end
+			settled = true
+			serials[userId] = serial
+			pools[player] = { loose = loose, custody = custody }
+			for _, problem in ipairs(problems) do
+				pcall(complain, player, "unit", problem.code, problem.detail)
+			end
+			if deps.announce then
+				for _, unit in ipairs(minted) do
+					pcall(function()
+						local view = viewOf(player, unit)
+						if view ~= nil then
+							deps.announce(player, view)
+						end
+					end)
+				end
+			end
+			if changed and deps.bindingsChanged then
+				pcall(deps.bindingsChanged, player)
+			end
+		end
+
+		return draft
+	end
+
+	-- Runs a grant from a world source: what is planned in it is rolled NEW. The grant must not yield. Returns its results.
+	function store.found(player: any, grant: () -> ...any): ...any
+		local before = finding[player]
+		finding[player] = true
+		local results = table.pack(pcall(grant))
+		finding[player] = before
+		if not results[1] then
+			error(results[2], 0)
+		end
+		return table.unpack(results, 2, results.n)
+	end
+
+	-- Runs the removal of one whole stack. The gate shows the unit to `open`, so nothing is left to do here; stackId is
+	-- only there for the signature of the live store.
+	function store.releaseStack(_player: any, _stackId: string, remove: () -> ...any): ...any
+		return remove()
+	end
+
+	-- Runs a removal of several worn pieces. `remove` returns the instance ids that left; their loose records go, in that
+	-- order, to the tail of custody (toStash) or of loose. An id without a record moves none.
+	function store.releaseWorn(player: any, toStash: boolean, remove: () -> { string })
+		local ids: any = remove()
+		-- The removal is done: nothing below may raise, or the caller would take it for a failed one.
+		if type(ids) ~= "table" then
+			pcall(complain, player, "release-worn", "bad-result", "the removal returned no list")
+			return
+		end
+		local now = pools[player]
+		if now == nil then
+			return
+		end
+		local loose = table.clone(now.loose)
+		local moved: { Loose } = {}
+		for _, id in ipairs(ids) do
+			for index = #loose, 1, -1 do
+				if loose[index].from == id then
+					table.insert(moved, table.remove(loose, index) :: Loose)
+					break
+				end
+			end
+		end
+		if #moved == 0 then
+			return
+		end
+		local custody = if toStash then table.clone(now.custody) else now.custody
+		local target = if toStash then custody else loose
+		for _, record in ipairs(moved) do
+			table.insert(target, record)
+		end
+		pools[player] = { loose = loose, custody = custody }
+	end
+
+	-- What the pools hold, oldest first, as copies.
+	function store.outsideFor(player: any): { loose: { any }, custody: { any } }
+		local function listOf(list: { Loose }): { any }
+			local out = {}
+			for _, record in ipairs(list) do
+				table.insert(out, {
+					instanceId = record.from,
+					itemId = record.itemId,
+					attributes = copyOf(record.attributes),
+				})
+			end
+			return out
+		end
+		local now = pools[player]
+		return {
+			loose = listOf(if now ~= nil then now.loose else {}),
+			custody = listOf(if now ~= nil then now.custody else {}),
+		}
+	end
+
+	-- Forgets the units outside of the record and the last swing. The serials go on.
+	function store.resetOutside(player: any)
+		pools[player] = nil
+		swung[player] = nil
+	end
+
 	function store.releasePlayer(player: any)
 		swung[player] = nil
 		warned[player] = nil
+		pools[player] = nil
+		finding[player] = nil
 	end
 
 	return store

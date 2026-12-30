@@ -141,17 +141,29 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "Extraktion fehlgeschlagen: Deine Gegenstände bleiben bei dir",
 	},
 	["run.dead_lost"] = {
-		en = "Your run has ended: everything you carried beyond the starter kit is lost",
-		de = "Deine Expedition ist vorbei: Alles außer der Startausrüstung ist verloren",
+		en = "You died. Your bag lies where you fell: fetch it in the new run. [H] aborts that run and loses collected loot.",
+		de = "Du bist gestorben. Dein Beutel liegt, wo du gefallen bist: Hol ihn in der neuen Expedition. [H] bricht sie ab, gesammelte Beute geht verloren.",
 	},
 	["run.dead_lost_worn_kept"] = {
-		en = "Your run has ended: everything you carried beyond the starter kit is lost, the gear you wear comes home with you",
-		de = "Deine Expedition ist vorbei: Alles außer der Startausrüstung ist verloren, angelegte Ausrüstung kommt mit nach Hause",
+		en = "You died. Your bag lies where you fell: fetch it in the new run. [H] aborts that run: collected loot is lost, worn gear stays yours.",
+		de = "Du bist gestorben. Dein Beutel liegt, wo du gefallen bist: Hol ihn in der neuen Expedition. [H] bricht sie ab: Gesammeltes ist verloren, Angelegtes bleibt dir.",
+	},
+	["run.timeout_lost"] = {
+		en = "Time is up: everything you carried beyond the starter kit is lost",
+		de = "Die Zeit ist um: Alles außer der Startausrüstung ist verloren",
+	},
+	["run.timeout_lost_worn_kept"] = {
+		en = "Time is up: everything you carried beyond the starter kit is lost, the gear you wear comes home with you",
+		de = "Die Zeit ist um: Alles außer der Startausrüstung ist verloren, angelegte Ausrüstung kommt mit nach Hause",
 	},
 	["run.dead"] = { en = "Your run has ended", de = "Deine Expedition ist vorbei" },
 	["run.leaving"] = { en = "Leaving the run: stay unharmed", de = "Du brichst ab: Lass dich nicht treffen" },
 	["run.abort_cancelled"] = { en = "Abort cancelled: {reason}", de = "Abbruch gestoppt: {reason}" },
 	["run.aborted"] = {
+		en = "Run aborted: what you carried is lost, the gear you wear stays yours",
+		de = "Expedition abgebrochen: Getragenes ist verloren, angelegte Ausrüstung bleibt dir",
+	},
+	["run.aborted_lost"] = {
 		en = "Run aborted: your loot and the gear you carried are lost",
 		de = "Expedition abgebrochen: Beute und mitgeführte Ausrüstung sind verloren",
 	},
@@ -234,12 +246,12 @@ local CATALOG: { [string]: { [string]: string } } = {
 	-- Leaving a realm (EldoriaRealmExit dialog).
 	["exit.title"] = { en = "Leave the realm", de = "Das Reich verlassen" },
 	["exit.lost"] = {
-		en = "Lost: all you carry or wear beyond the starter kit, also gear you brought, and this run's loot.",
-		de = "Verloren: Alles, was du trägst oder angelegt hast, außer der Startausrüstung, auch mitgebrachte Ausrüstung und die Beute dieser Expedition.",
+		en = "Lost: all you carry beyond the starter kit, also what you brought, and this run's loot.",
+		de = "Verloren: Getragenes außer der Startausrüstung, auch Mitgebrachtes, und die Beute dieser Expedition.",
 	},
 	["exit.kept"] = {
-		en = "Kept: extracted loot returns to your backpack (at your hideout, if any). Chest content and overflow stay in the chest. Nothing is saved.",
-		de = "Behalten: Extrahierte Beute im Rucksack (am Versteck, falls da). Truhe und Überlauf bleiben in der Truhe. Nichts wird gespeichert.",
+		en = "Kept: the gear you wear. Extracted loot returns to your backpack (at your hideout, if any). Chest and overflow stay. Nothing is saved.",
+		de = "Behalten: Angelegte Ausrüstung. Extrahierte Beute im Rucksack (am Versteck, falls da). Truhe und Überlauf bleiben. Nichts wird gespeichert.",
 	},
 	["exit.abort"] = { en = "Abort run", de = "Expedition abbrechen" },
 	["exit.return"] = { en = "Return to hub", de = "Zurück ins Zentrum" },
