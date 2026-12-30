@@ -4809,25 +4809,27 @@ for _, case in ipairs(require("./shared/HealingCases")) do
 	table.insert(suites, { case = case, subject = healingSubject })
 end
 
--- Weapon condition on the owned entries (ADR 0027 slice 4b-2, step 5a, unwired) through the real gate.
-for _, case in ipairs(require("./shared/WeaponLedgerCases")) do
-	table.insert(suites, {
-		case = case,
-		subject = {
-			module = loadPure("src/server/WeaponLedger.luau", "WeaponLedger"),
-			instances = weaponInstances,
-			rules = itemRules,
-			weaponDefs = weaponDefs,
-			shieldDefs = shieldDefs,
-			catalog = catalog,
-			gate = inventoryGate,
-			owner = gridOwner,
-			grid = gridInventoryForOwner,
-			equipment = itemLedgerSubject.EquipmentCore,
-			read = fs.readFile,
-			list = listLuau,
-		},
-	})
+-- Weapon condition on the owned entries (ADR 0027 slice 4b-2, steps 5a and 5b-1, unwired) through the real gate.
+for _, list in ipairs({ require("./shared/WeaponLedgerCases"), require("./shared/WeaponLedgerPoolsCases") }) do
+	for _, case in ipairs(list) do
+		table.insert(suites, {
+			case = case,
+			subject = {
+				module = loadPure("src/server/WeaponLedger.luau", "WeaponLedger"),
+				instances = weaponInstances,
+				rules = itemRules,
+				weaponDefs = weaponDefs,
+				shieldDefs = shieldDefs,
+				catalog = catalog,
+				gate = inventoryGate,
+				owner = gridOwner,
+				grid = gridInventoryForOwner,
+				equipment = itemLedgerSubject.EquipmentCore,
+				read = fs.readFile,
+				list = listLuau,
+			},
+		})
+	end
 end
 
 -- Repair kits: the store rule, the service and the server wiring.
