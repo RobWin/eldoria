@@ -4831,12 +4831,13 @@ for _, case in ipairs(require("./shared/HealingCases")) do
 	table.insert(suites, { case = case, subject = healingSubject })
 end
 
--- Weapon condition on the owned entries (ADR 0027 slice 4b-2, steps 5a to 5c-1, unwired) through the real gate.
+-- Weapon condition on the owned entries (ADR 0027 slice 4b-2, steps 5a to 5c-2, unwired) through the real gate.
 for _, list in
 	ipairs({
 		require("./shared/WeaponLedgerCases"),
 		require("./shared/WeaponLedgerPoolsCases"),
 		require("./shared/WeaponLedgerStashCases"),
+		require("./shared/WeaponLedgerPlayCases"),
 	} :: { any })
 do
 	for _, case in ipairs(list) do
