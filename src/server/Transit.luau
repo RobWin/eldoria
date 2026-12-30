@@ -13,10 +13,14 @@
 --   * Realm (persistent): the stash is not usable there anyway, so nothing is reclaimed. The same nonce
 --     is written again and the teleport is retried; an earlier teleport that completes late still
 --     arrives with a valid nonce.
---   * leave() forgets the player and touches neither the store nor the stash.
+--   * leave() forgets the player and never touches the stash of the place. A disconnect in a realm loses no
+--     content that only this module knows: a return trip whose record was never confirmed is turned into a
+--     tombstone and its content written under the recovery key; an inbound stash that was claimed, but not
+--     handed over before the leave, is forwarded there too. The content is never claimable under both keys.
 --   * Hub (deps.adopts): every join claims the trip record by the user id, with or without a nonce, and after
 --     it the recovery record that recover() left when a player disconnected in a realm. The recovery key is
---     polled a few more times, because that write may land after the join.
+--     polled a few more times, because that write may land after the join. The destination place is not
+--     checked: a record that no realm claimed belongs to this user as well.
 --   * A write is refused for good when the key holds another nonce that is newer than the creation of its own
 --     nonce: a stale retry never replaces a newer departure.
 --
@@ -62,8 +66,11 @@ type Trip = {
 	wrote: boolean, -- a write of this nonce was tried, so it may be stored although no answer confirmed it
 	createdAt: number, -- of this nonce; a retry keeps it
 	issuedAt: number,
+	race: string?, -- last known, in case the race system forgets a leaving player first
+	look: any,
 	cancelTimer: (() -> ())?,
 }
+type Buffered = { stash: TransitRecord.Stash, id: string, extras: any, record: any }
 type Recovery = {
 	started: boolean, -- the first claim follows the trip claim
 	inFlight: boolean, -- a claim call is running (or the first one is still to come)
@@ -99,7 +106,8 @@ Transit.ARRIVAL_ATTEMPTS = 4
 Transit.EXPIRY_MARGIN_SECONDS = 30 -- clock difference between two servers
 Transit.PROBE_KEY = "studio-probe" -- never a user id
 Transit.RETRY_SECONDS = table.freeze({ 5, 10, 20, 30 })
--- The polls of the recovery key end after 65 s (RETRY_SECONDS), so they cover every write retry.
+-- The polls of the recovery key end after 65 s (RETRY_SECONDS), so they cover the retries of recover(). After a
+-- leave this is also the limit for the tombstone or claim that comes before the write.
 Transit.RECOVERY_WRITE_SECONDS = 60
 Transit.RECOVERY_KEY_PREFIX = "recovery:"
 local POLL_SECONDS = 0.1
@@ -110,10 +118,14 @@ function Transit.new(deps: any): any
 	local trips: { [any]: Trip } = {}
 	local arrivals: { [any]: ArrivalEntry } = {}
 	local lastDepart: { [any]: number } = {}
-	local buffered: { [any]: { { stash: TransitRecord.Stash, id: string, extras: any } } } = {}
+	local buffered: { [any]: { Buffered } } = {}
 	-- [player] = why recover() must not write the content of this player; survives leave().
 	local elsewhere: { [any]: string } = setmetatable({}, { __mode = "k" }) :: any
-	local recoveries = 0 -- running recover() calls
+	-- [player] = time of leave() or recover(): from then on nothing is claimed for or handed to this player.
+	local gone: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+	local recoveries = 0 -- running recovery writes, with the tombstone before them
+	local tripClaims: { [ArrivalEntry]: any } = {} -- [entry] = player while its claim runs, also after leave()
+	local recoveryClaims: { [ArrivalEntry]: any } = {} -- the same for the recovery key
 
 	local function keyOf(player: any): string
 		return tostring(deps.userId(player))
@@ -194,6 +206,69 @@ function Transit.new(deps: any): any
 		return outcome, value
 	end
 
+	-- Repeats call() after an "error" until the deadline; it runs at least once.
+	local function untilAnswered(deadline: number, call: () -> (string, any)): (string, any)
+		local failures = 0
+		while true do
+			local status, value = call()
+			local left = deadline - deps.clock()
+			if status ~= "error" or left <= 0 then
+				return status, value
+			end
+			failures += 1
+			deps.sleep(math.min(retrySeconds(failures), left))
+		end
+		return "error", nil
+	end
+
+	-- Writes the record under the recovery key; yields for at most RECOVERY_WRITE_SECONDS plus one store call.
+	local function storeRecovery(
+		player: any,
+		record: TransitRecord.Record,
+		createdAt: number
+	): (boolean, string)
+		local key = recoveryKeyOf(player)
+		local status = ""
+		untilAnswered(createdAt + Transit.RECOVERY_WRITE_SECONDS, function(): (string, any)
+			status = write(key, record, createdAt, TransitRecord.RECOVERY_TTL_SECONDS)
+			return if status == "occupied" then "error" else status, nil
+		end)
+		if status == "ok" or status == "same" then
+			return true, "stored"
+		elseif status == "taken" then
+			return true, "claimed" -- an earlier write was applied and a hub has the content
+		end
+		return false, status
+	end
+
+	-- Runs work() in its own thread; recoveriesPending() counts it from now on.
+	local function inBackground(work: () -> ())
+		recoveries += 1
+		deps.spawn(function()
+			local ok, err = pcall(work)
+			recoveries -= 1
+			if not ok then
+				deps.warn("recovery failed: " .. tostring(err))
+			end
+		end)
+	end
+
+	-- A record this server has claimed, but nobody received: moves it under the recovery key as it is, with race
+	-- and look. The record may have been claimed there, so it needs a fresh nonce.
+	local function forward(player: any, claimed: any)
+		inBackground(function()
+			local createdAt = deps.clock()
+			local record = table.clone(claimed)
+			record.nonce = deps.newId()
+			record.issuedAt = createdAt
+			record.claimedBy = nil
+			local stored, code = storeRecovery(player, record, createdAt)
+			if not stored then
+				deps.warn("a stash that arrived after the player left is lost: " .. code)
+			end
+		end)
+	end
+
 	local attempt: (player: any, trip: Trip) -> ()
 
 	local function finish(player: any, trip: Trip, travelled: boolean)
@@ -221,27 +296,33 @@ function Transit.new(deps: any): any
 		deps.notify(player, "The journey failed: a newer one of yours exists. Please rejoin.", "red")
 	end
 
+	-- One try to turn the own record of a trip into a tombstone. "claimed": nobody else can claim it any more.
+	local function takeBack(player: any, trip: Trip): string
+		local claimant = deps.serverId .. ":source:" .. trip.nonce
+		local status = claim(keyOf(player), trip.nonce, claimant, function(current: any): (any, string?)
+			if type(current) == "table" and current.nonce == trip.nonce then
+				if current.claimedBy ~= nil then
+					return nil, "taken"
+				end
+				return current, nil
+			end
+			if current ~= nil and trip.stored then
+				return nil, "taken" -- replaced by a newer record, so ours was used
+			end
+			if TransitRecord.writeRefusal(current, trip.nonce, trip.createdAt) == "superseded" then
+				return nil, "superseded" -- the newer value also stops our late write
+			end
+			-- Never written or already gone: the tombstone also stops a write that lands late.
+			return { v = TransitRecord.VERSION, nonce = trip.nonce, issuedAt = trip.issuedAt }, nil
+		end)
+		return status
+	end
+
 	-- Hub: take the own record back; unfreeze only when nobody else can claim it any more.
 	local function reclaim(player: any, trip: Trip)
-		local claimant = deps.serverId .. ":source:" .. trip.nonce
 		local failures = 0
 		while trips[player] == trip do
-			local status = claim(keyOf(player), trip.nonce, claimant, function(current: any): (any, string?)
-				if type(current) == "table" and current.nonce == trip.nonce then
-					if current.claimedBy ~= nil then
-						return nil, "taken"
-					end
-					return current, nil
-				end
-				if current ~= nil and trip.stored then
-					return nil, "taken" -- replaced by a newer record, so ours was used
-				end
-				if TransitRecord.writeRefusal(current, trip.nonce, trip.createdAt) == "superseded" then
-					return nil, "superseded" -- the newer value also stops our late write
-				end
-				-- Never written or already gone: the tombstone also stops a write that lands late.
-				return { v = TransitRecord.VERSION, nonce = trip.nonce, issuedAt = trip.issuedAt }, nil
-			end)
+			local status = takeBack(player, trip)
 			if trips[player] ~= trip then
 				return
 			end
@@ -310,13 +391,15 @@ function Transit.new(deps: any): any
 			deps.warn("the chosen look was not recorded: " .. tostring(look))
 			look = nil
 		end
+		trip.look = look or trip.look
+		trip.race = deps.getRace(player) or trip.race
 		return TransitRecord.build({
-			look = look,
+			look = trip.look,
 			userId = deps.userId(player),
 			nonce = trip.nonce,
 			destinationPlaceId = trip.destination,
 			issuedAt = deps.clock(),
-			race = deps.getRace(player),
+			race = trip.race,
 			stash = trip.stash,
 			loot = trip.extras and trip.extras.loot,
 			loadout = trip.extras and trip.extras.loadout,
@@ -325,6 +408,36 @@ function Transit.new(deps: any): any
 			stage = trip.extras and trip.extras.stage,
 			workbench = trip.extras and trip.extras.workbench,
 		}, deps.isKnownItem, deps.fitsSlot, deps.isShield)
+	end
+
+	-- A return trip without a confirmed record when the player left: its content moves under the recovery key.
+	local function rescue(player: any, trip: Trip)
+		local createdAt = deps.clock()
+		local source = table.clone(trip)
+		source.nonce = deps.newId()
+		local record, reason = recordOf(player, source)
+		if record == nil then
+			deps.warn("no recovery record: " .. tostring(reason))
+			return
+		end
+		inBackground(function()
+			local status = untilAnswered(createdAt + Transit.RECOVERY_WRITE_SECONDS, function(): (string, any)
+				return takeBack(player, trip), nil
+			end)
+			if status == "taken" then
+				return -- a hub already has the content
+			elseif status ~= "claimed" then
+				-- After an error the trip record may exist, so the content must not be written again.
+				deps.warn("no recovery of an unconfirmed return trip: " .. status)
+				return
+			end
+			-- A new time: the tombstone may have taken a while, and it must not shorten the retries.
+			record.issuedAt = deps.clock()
+			local stored, code = storeRecovery(player, record, record.issuedAt)
+			if not stored then
+				deps.warn("the content of a disconnected player is lost: " .. code)
+			end
+		end)
 	end
 
 	local function armWatchdog(player: any, trip: Trip, number: number, seconds: number)
@@ -406,11 +519,13 @@ function Transit.new(deps: any): any
 
 	-- Whatever happens in resolve, the arrival ends: a departure is never refused for good.
 	local function settleArrival(player: any, entry: ArrivalEntry)
+		tripClaims[entry] = player
 		local ok, err = pcall(resolve, player, entry)
 		if not ok and entry.status == "pending" then
 			entry.status = "error" -- arrivalOpen may claim again
 		end
 		entry.done = true
+		tripClaims[entry] = nil
 		if not ok then
 			deps.warn("arrival failed: " .. tostring(err))
 		end
@@ -459,7 +574,7 @@ function Transit.new(deps: any): any
 	-- options: reserve (own server), persistent (see the header). Returns (accepted, code). May yield; the
 	-- outcome of an accepted departure is reported to the player, not to the caller.
 	function self.depart(player: any, destination: number, options: any): (boolean, string)
-		if not deps.isPresent(player) then
+		if not deps.isPresent(player) or gone[player] ~= nil then
 			return false, "left"
 		elseif trips[player] ~= nil then
 			return false, "travelling"
@@ -484,7 +599,7 @@ function Transit.new(deps: any): any
 			if not ok then
 				deps.warn("departure refused, the transit store does not answer: " .. tostring(err))
 				return false, "studio"
-			elseif not deps.isPresent(player) then
+			elseif not deps.isPresent(player) or gone[player] ~= nil then
 				return false, "left" -- the probe yielded
 			elseif trips[player] ~= nil then
 				return false, "travelling"
@@ -510,6 +625,8 @@ function Transit.new(deps: any): any
 			wrote = false,
 			createdAt = deps.clock(),
 			issuedAt = now,
+			race = nil,
+			look = nil,
 			cancelTimer = nil,
 		}
 		local record, reason = recordOf(player, trip)
@@ -531,10 +648,11 @@ function Transit.new(deps: any): any
 		end
 	end
 
-	local function deliver(player: any, stash: TransitRecord.Stash, id: string, extras: any)
+	-- record = the claimed record itself, to forward it when the player leaves before a holder exists.
+	local function deliver(player: any, stash: TransitRecord.Stash, id: string, extras: any, record: any)
 		if holder == nil then
 			buffered[player] = buffered[player] or {}
-			table.insert(buffered[player], { stash = stash, id = id, extras = extras })
+			table.insert(buffered[player], { stash = stash, id = id, extras = extras, record = record })
 			return
 		end
 		local ok, imported = pcall(holder.import, player, stash, id, extras)
@@ -551,7 +669,7 @@ function Transit.new(deps: any): any
 		buffered = {}
 		for player, list in pairs(waiting) do
 			for _, entry in ipairs(list) do
-				deliver(player, entry.stash, entry.id, entry.extras)
+				deliver(player, entry.stash, entry.id, entry.extras, entry.record)
 			end
 		end
 	end
@@ -583,7 +701,7 @@ function Transit.new(deps: any): any
 			stage = TransitRecord.stageOf(record.stage),
 			workbench = TransitRecord.workbenchOf(record.workbench),
 		}
-		deliver(player, known, record.nonce, if next(extras) then extras else nil)
+		deliver(player, known, record.nonce, if next(extras) then extras else nil, record)
 		-- Arrive has returned without the race: apply it now, but never over a race chosen meanwhile.
 		if entry.race ~= nil and entry.waitOver and deps.getRace(player) == nil then
 			local ok, err = pcall(deps.applyRace, player, entry.race)
@@ -600,35 +718,43 @@ function Transit.new(deps: any): any
 	function resolve(player: any, entry: ArrivalEntry)
 		-- The hub takes whatever waits under the user id; elsewhere the nonce selects the record.
 		local nonce = if entry.adopt then nil else entry.nonce
-		local status: string, record: any = "error", nil
-		for try = 1, Transit.ARRIVAL_ATTEMPTS do
-			status, record = claim(
-				keyOf(player),
-				nonce,
-				entry.claimant,
-				function(current: any): (any, string?)
-					local refusal = TransitRecord.refusal(current, {
-						userId = deps.userId(player),
-						placeId = deps.placeId,
-						nonce = nonce,
-						now = deps.clock(),
-					})
-					if refusal then
-						return nil, refusal
-					end
-					return current, nil
+		local function try(): (string, any)
+			return claim(keyOf(player), nonce, entry.claimant, function(current: any): (any, string?)
+				if entry.adopt and gone[player] ~= nil then
+					return nil, "left" -- unclaimed, so the next join of a hub finds it
 				end
-			)
-			if status ~= "error" or arrivals[player] ~= entry then
+				local refusal = TransitRecord.refusal(current, {
+					userId = deps.userId(player),
+					placeId = if entry.adopt then nil else deps.placeId,
+					nonce = nonce,
+					now = deps.clock(),
+				})
+				if refusal then
+					return nil, refusal
+				end
+				return current, nil
+			end)
+		end
+		local status: string, record: any = "error", nil
+		for number = 1, Transit.ARRIVAL_ATTEMPTS do
+			status, record = try()
+			if status ~= "error" or gone[player] ~= nil then
 				break
 			end
-			if try < Transit.ARRIVAL_ATTEMPTS then
-				deps.sleep(try)
+			if number < Transit.ARRIVAL_ATTEMPTS then
+				deps.sleep(number)
 			end
 		end
-		if arrivals[player] ~= entry then
+		if gone[player] ~= nil then
+			if status == "error" then
+				-- A try may have been applied although it raised, so the same claimant asks until it knows.
+				status, record = untilAnswered(gone[player] + Transit.RECOVERY_WRITE_SECONDS, try)
+			end
+			entry.status = status
 			if status == "claimed" then
-				deps.warn("a player left while the stash arrived; it is lost")
+				forward(player, record)
+			elseif status == "error" then
+				deps.warn("a player left and the inbound record could not be checked")
 			end
 			return
 		end
@@ -660,35 +786,40 @@ function Transit.new(deps: any): any
 	-- One claim of the recovery key. Everything but a claimed record is silent; an error is logged once.
 	function claimRecovery(player: any, entry: ArrivalEntry)
 		local recovery = entry.recovery :: Recovery
-		if arrivals[player] ~= entry then
+		if arrivals[player] ~= entry or gone[player] ~= nil then
 			return -- left: the record waits for the next join
 		end
 		recovery.inFlight = true
+		recoveryClaims[entry] = player
 		local before = recovery.status
 		local ok, err = pcall(function()
-			local status, record = claim(
-				recoveryKeyOf(player),
-				nil,
-				recovery.claimant .. ":" .. recovery.claims,
-				function(current: any): (any, string?)
+			local claimant = recovery.claimant .. ":" .. recovery.claims
+			local function try(): (string, any)
+				return claim(recoveryKeyOf(player), nil, claimant, function(current: any): (any, string?)
+					if gone[player] ~= nil then
+						return nil, "left" -- unclaimed, so it stays for the next join
+					end
 					local refusal = TransitRecord.refusal(current, {
 						userId = deps.userId(player),
-						placeId = deps.placeId,
 						now = deps.clock(),
 					}, TransitRecord.RECOVERY_TTL_SECONDS)
 					if refusal then
 						return nil, refusal
 					end
 					return current, nil
-				end
-			)
+				end)
+			end
+			local status, record = try()
+			if status == "error" and gone[player] ~= nil then
+				status, record = untilAnswered(gone[player] + Transit.RECOVERY_WRITE_SECONDS, try)
+			end
 			recovery.status = status
 			if status == "claimed" then
 				recovery.claims += 1
-				if arrivals[player] == entry then
+				if gone[player] == nil then
 					accept(player, entry, record)
 				else
-					deps.warn("a player left while the recovered stash arrived; it is lost")
+					forward(player, record)
 				end
 			end
 		end)
@@ -697,6 +828,7 @@ function Transit.new(deps: any): any
 			err = tostring(err)
 		end
 		recovery.inFlight = false
+		recoveryClaims[entry] = nil
 		if recovery.status == "error" and before ~= "error" then
 			deps.warn("the recovery record could not be claimed: " .. (if ok then "store" else err))
 		end
@@ -725,10 +857,13 @@ function Transit.new(deps: any): any
 	end
 
 	-- Once per join, with the nonce from the join data (untrusted). Yields for at most waitSeconds; a
-	-- claim that answers later is still delivered, and its race applied when the player has none yet.
+	-- claim that answers later is still delivered, and its race applied when the player has none yet. Refused
+	-- ("left") for a player who is not present or after leave() or recover(): the record stays unclaimed.
 	function self.arrive(player: any, nonce: any, waitSeconds: number): Arrival
 		if arrivals[player] ~= nil then
 			return { status = "repeated", race = nil }
+		elseif gone[player] ~= nil or not deps.isPresent(player) then
+			return { status = "left", race = nil }
 		end
 		local adopt = deps.adopts ~= nil and deps.adopts() == true
 		local entry: ArrivalEntry = {
@@ -744,7 +879,6 @@ function Transit.new(deps: any): any
 			recovery = nil,
 		}
 		arrivals[player] = entry -- before anything that can raise
-		elsewhere[player] = nil
 		setPending(player, true)
 		if not TransitRecord.isNonce(nonce) and not adopt then
 			entry.done = true
@@ -807,12 +941,39 @@ function Transit.new(deps: any): any
 		return trips[player] ~= nil
 	end
 
+	-- From now on nothing is claimed for or handed to this player; what waited for a holder is forwarded.
+	local function markGone(player: any)
+		if gone[player] ~= nil then
+			return
+		end
+		gone[player] = deps.clock()
+		local waiting = buffered[player]
+		buffered[player] = nil
+		for _, entry in ipairs(waiting or {}) do
+			forward(player, entry.record)
+		end
+	end
+
+	-- Whether the claim of the inbound stash still runs, before or after leave(). Reads only: no claim is started.
+	-- true: the content of the player is not here yet, and leave() forwards it to the recovery key. A settled
+	-- arrival is false, also after an "error" (an unclaimed record then waits for the next join of a hub).
+	function self.arrivalUnresolved(player: any): boolean
+		for _, claiming in pairs(tripClaims) do
+			if claiming == player then
+				return true
+			end
+		end
+		return false
+	end
+
 	-- Realm, on a disconnect in the middle of a run: stores what the player keeps under the recovery key, for
-	-- the next join of the hub `destination`. Before or after leave(). The content is copied before the first
+	-- the next join of a hub (`destination`). Before or after leave(), which must be called in any case, also by a
+	-- closing server: only leave() moves an unconfirmed trip. Afterwards nothing is handed to this player any more.
+	-- Not while arrivalUnresolved(): leave() then takes care of the inbound stash. The content is copied before the first
 	-- yield; the call then yields until the outcome is known (at most RECOVERY_WRITE_SECONDS plus one store call).
 	-- extras as from holder.freeze. Returns (true, "stored" | "claimed") or (false, code):
 	--   "travelling"   a trip record with the content is stored: nothing to do
-	--   "unconfirmed"  a trip write was tried without a confirmation; it may exist, so nothing is written
+	--   "unconfirmed"  the trip has no confirmed record; leave() moves its content to the recovery key
 	--   "travelled"    the content was already used elsewhere
 	--   "repeated"     recover was called before for this player
 	--   "invalid"      no record could be built
@@ -824,6 +985,7 @@ function Transit.new(deps: any): any
 		extras: any,
 		destination: number
 	): (boolean, string)
+		markGone(player)
 		local trip = trips[player]
 		if trip then
 			return false, if trip.stored then "travelling" else "unconfirmed"
@@ -840,26 +1002,7 @@ function Transit.new(deps: any): any
 		elsewhere[player] = "repeated"
 		recoveries += 1
 		local ok, stored, code = pcall(function(): (boolean, string)
-			local key = recoveryKeyOf(player)
-			local deadline = createdAt + Transit.RECOVERY_WRITE_SECONDS
-			local failures = 0
-			while true do
-				local status = write(key, record, createdAt, TransitRecord.RECOVERY_TTL_SECONDS)
-				if status == "ok" or status == "same" then
-					return true, "stored"
-				elseif status == "taken" then
-					return true, "claimed" -- an earlier write was applied and a hub has the content
-				elseif status == "superseded" then
-					return false, status
-				end
-				local left = deadline - deps.clock()
-				if left <= 0 then
-					return false, status
-				end
-				failures += 1
-				deps.sleep(math.min(retrySeconds(failures), left))
-			end
-			return false, "error"
+			return storeRecovery(player, record, createdAt)
 		end)
 		recoveries -= 1
 		if not ok then
@@ -871,25 +1014,39 @@ function Transit.new(deps: any): any
 		return stored :: any, code
 	end
 
-	-- recover() calls that still run; a closing server waits for 0.
+	-- Recovery work that still runs: recover() calls, trips and arrivals of players who left, and claims that may
+	-- still have to be forwarded. A closing server waits for 0.
 	function self.recoveriesPending(): number
-		return recoveries
+		local pending = recoveries
+		for _, claims in ipairs({ tripClaims, recoveryClaims }) do
+			for _, player in pairs(claims) do
+				if gone[player] ~= nil then
+					pending += 1
+				end
+			end
+		end
+		return pending
 	end
 
+	-- PlayerRemoving, or a closing server while the player is still present. Never yields; may be repeated.
 	function self.leave(player: any)
+		markGone(player)
 		local trip = trips[player]
+		trips[player] = nil
 		if trip then
 			setTimer(trip, nil)
 			elsewhere[player] = if trip.stored then "travelling" else "unconfirmed"
+			-- A chest that leaves the hub ends with the player anyway: saves are off.
+			if trip.persistent and not trip.stored then
+				rescue(player, trip)
+			end
 		end
 		local entry = arrivals[player]
 		if entry and entry.recovery and entry.recovery.cancelTimer then
 			entry.recovery.cancelTimer()
 		end
-		trips[player] = nil
 		arrivals[player] = nil
 		lastDepart[player] = nil
-		buffered[player] = nil
 	end
 
 	return self

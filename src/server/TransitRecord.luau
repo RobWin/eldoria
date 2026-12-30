@@ -26,7 +26,7 @@ export type Record = {
 	look: Look?, -- chosen character look; absent = none
 	claimedBy: string?, -- set = tombstone, never claimable again
 }
-export type Expected = { userId: number, placeId: number, nonce: string?, now: number }
+export type Expected = { userId: number, placeId: number?, nonce: string?, now: number }
 
 local TransitRecord = {}
 
@@ -316,7 +316,7 @@ function TransitRecord.writeRefusal(
 end
 
 -- nil when an arriving player may claim the record, else the refusal code. Without expected.nonce any nonce is
--- accepted (the record is then selected by its key and the user id alone).
+-- accepted (the record is then selected by its key and the user id alone), without expected.placeId any place.
 function TransitRecord.refusal(record: any, expected: Expected, ttl: number?): string?
 	if record == nil then
 		return "absent"
@@ -336,7 +336,7 @@ function TransitRecord.refusal(record: any, expected: Expected, ttl: number?): s
 	if record.userId ~= expected.userId then
 		return "wrong_user"
 	end
-	if record.destinationPlaceId ~= expected.placeId then
+	if expected.placeId ~= nil and record.destinationPlaceId ~= expected.placeId then
 		return "wrong_place"
 	end
 	if expired(record, expected.now, ttl or TransitRecord.TTL_SECONDS) then

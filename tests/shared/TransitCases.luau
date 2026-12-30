@@ -773,6 +773,71 @@ local function recover(w: any, realm: any, stash: any, player: any?): any
 	return answer
 end
 
+-- Fails when a content of 12 Wood is claimable under two keys after any store call. Before the first server.
+local function watchCopies(w: any)
+	local update = w.update
+	local function check()
+		local copies = 0
+		for _, record in pairs(w.store) do
+			if record.claimedBy == nil and record.stash and record.stash.Wood == 12 then
+				copies += 1
+			end
+		end
+		assert(copies <= 1, "the content is claimable under two keys")
+	end
+	w.update = function(key: string, transform: any, ttl: number): any
+		local ok, value = pcall(update, key, transform, ttl)
+		check()
+		if not ok then
+			error(value, 0)
+		end
+		return value
+	end
+end
+
+local TRIP_KEY, RECOVERY_KEY = tostring(USER), "recovery:" .. USER
+
+local function claimable(w: any, key: string): boolean
+	return w.store[key] ~= nil and w.store[key].claimedBy == nil
+end
+
+-- A realm whose player ended a run with 12 Wood; `faults` meet the write of the way back and what follows.
+local function returning(ctx: any, faults: { any }): (any, any, any)
+	local w = newWorld()
+	watchCopies(w)
+	local realm = newRealm(ctx, w)
+	local player = newPlayer()
+	realm.join(player)
+	arrive(w, realm, player, nil)
+	realm.looks[player] = { Hair = "braid" }
+	realm.extracted[player] = { Wood = 12 }
+	w.faults = faults
+	realm.returns.runEnded(player)
+	for _ = 1, 20 do -- until the first write was tried
+		if realm.transit.isTravelling(player) then
+			break
+		end
+		w.advance(0.5)
+	end
+	assert(realm.transit.isTravelling(player), "on the way back")
+	return w, realm, player
+end
+
+-- An unclaimed record for the realm, as a hub left it.
+local function inbound(w: any): string
+	w.store[TRIP_KEY] = {
+		v = 1,
+		userId = USER,
+		nonce = "inbound",
+		destinationPlaceId = ELVES,
+		issuedAt = w.t,
+		race = "Elf",
+		look = { Hair = "braid" },
+		stash = { Wood = 12 },
+	}
+	return "inbound"
+end
+
 local cases: { Case } = {
 	{
 		name = "transit record: build copies and bounds the stash and refuses unknown items",
@@ -3807,6 +3872,263 @@ local cases: { Case } = {
 				"adoption only in the hub, never beside the Studio test save"
 			)
 			assert(has(world, "map:UpdateAsync(key, transform, ttlSeconds)"), "the caller sets the life")
+		end,
+	},
+	{
+		name = "disconnect: an unconfirmed return trip moves to the recovery key, never beside the trip record",
+		run = function(ctx)
+			for name, faults in
+				pairs({
+					["not written"] = { "error" },
+					["written but raised"] = { "applied" },
+					["tombstone raised"] = { "error", "applied" },
+					["written, tombstone raised"] = { "applied", "applied" },
+					["recovery write raised"] = { "error", false, "applied" },
+					["store down for a while"] = { "applied", "error", "error" },
+					["write still running"] = { "hang" },
+				} :: { [string]: { any } })
+			do
+				local w, realm, player = returning(ctx, faults)
+				realm.noRace = true -- the race system may forget the player first
+				realm.leave(player)
+				realm.leave(player)
+				w.unhang()
+				w.advance(40)
+				eq(realm.transit.recoveriesPending(), 0, name .. ": done")
+				assert(not claimable(w, TRIP_KEY), name .. ": the trip is a tombstone")
+				assert(claimable(w, RECOVERY_KEY), name .. ": recovery record")
+				local record = w.store[RECOVERY_KEY]
+				eq(record.race, "Elf", name .. ": race")
+				eq(record.look.Hair, "braid", name .. ": look")
+				eq(#realm.sent, 0, name .. ": no late teleport")
+				local hub, back = adoptingHub(ctx, w)
+				w.advance(100)
+				eq(hub.usable(back), 12, name .. ": once in the hub")
+			end
+		end,
+	},
+	{
+		name = "disconnect: a trip that was claimed, superseded or never answered writes no recovery record",
+		run = function(ctx)
+			local w, realm, player = returning(ctx, { "applied" })
+			local hub, back = adoptingHub(ctx, w)
+			eq(hub.usable(back), 12, "the hub was faster")
+			realm.leave(player)
+			w.advance(100)
+			eq(w.store[RECOVERY_KEY], nil, "taken")
+			eq(hub.usable(back), 12, "one copy")
+
+			local w2, realm2, player2 = returning(ctx, { "error" })
+			w2.store[TRIP_KEY] = {
+				v = 1,
+				userId = USER,
+				nonce = "newer",
+				destinationPlaceId = HUB,
+				issuedAt = w2.t + 5,
+				stash = { Stone = 1 },
+			}
+			local warned = #realm2.warnings
+			realm2.leave(player2)
+			w2.advance(100)
+			eq(w2.store[RECOVERY_KEY], nil, "superseded")
+			eq(w2.store[TRIP_KEY].nonce, "newer", "untouched")
+			eq(#realm2.warnings, warned + 1, "warned")
+
+			local w3, realm3, player3 = returning(ctx, { "error" })
+			w3.allFail = "error"
+			realm3.leave(player3)
+			eq(realm3.transit.recoveriesPending(), 1, "counted at once")
+			w3.advance(59)
+			eq(realm3.transit.recoveriesPending(), 1, "still trying")
+			w3.advance(1)
+			eq(realm3.transit.recoveriesPending(), 0, "given up")
+			w3.allFail = nil
+			local updates = w3.updates
+			w3.advance(500)
+			eq(w3.updates, updates, "nothing later")
+			eq(next(w3.store), nil, "nothing written")
+		end,
+	},
+	{
+		name = "disconnect: a normal teleport writes no recovery record",
+		run = function(ctx)
+			local w, realm, player = returning(ctx, {})
+			eq(#realm.sent, 1, "sent")
+			local updates = w.updates
+			realm.leave(player)
+			eq(realm.transit.recoveriesPending(), 0, "nothing pending")
+			w.advance(500)
+			eq(w.updates, updates, "no store call")
+			assert(claimable(w, TRIP_KEY) and w.store[RECOVERY_KEY] == nil, "only the trip record")
+		end,
+	},
+	{
+		name = "disconnect: a realm claims nothing for a player who is gone; the hub adopts the record",
+		run = function(ctx)
+			local w = newWorld()
+			watchCopies(w)
+			local nonce = inbound(w)
+			local realm = newRealm(ctx, w)
+			local absent, left, captured = newPlayer(), newPlayer(), newPlayer()
+			eq(arrive(w, realm, absent, nonce)().status, "left", "not present")
+			realm.present[left] = true
+			realm.transit.leave(left) -- a closing server: the player is still present
+			eq(arrive(w, realm, left, nonce)().status, "left", "after the leave")
+			local ok, code = realm.transit.depart(left, HUB, { persistent = true })
+			assert(not ok and code == "left", "no departure either")
+			realm.present[captured] = true
+			assert(recover(w, realm, { Stone = 1 }, captured).ok, "captured")
+			eq(arrive(w, realm, captured, nonce)().status, "left", "after recover")
+			for _, player in ipairs({ absent, left, captured }) do
+				eq(realm.pending[player], nil, "no pending arrival")
+				eq(realm.transit.arrivalUnresolved(player), false, "no claim")
+			end
+			assert(claimable(w, TRIP_KEY), "untouched")
+			local hub, back = adoptingHub(ctx, w)
+			eq(hub.usable(back), 12, "adopted although it was addressed to the realm")
+			assert(not claimable(w, RECOVERY_KEY), "and the recovery record")
+		end,
+	},
+	{
+		name = "disconnect: an inbound claim that answers after the leave is forwarded with race and look",
+		run = function(ctx)
+			for name, fault in
+				pairs({ slow = "hang", raised = "applied", down = "error" } :: { [string]: string })
+			do
+				local w = newWorld()
+				watchCopies(w)
+				local nonce = inbound(w)
+				w.store[TRIP_KEY].stash.OldRelic = 1 -- unknown in this version
+				local realm = newRealm(ctx, w)
+				local player = newPlayer()
+				realm.join(player)
+				w.faults = { fault }
+				arrive(w, realm, player, nonce)
+				eq(realm.transit.arrivalUnresolved(player), true, name .. ": running")
+				eq(realm.transit.recoveriesPending(), 0, name .. ": the player is still here")
+				realm.leave(player)
+				eq(realm.transit.arrivalUnresolved(player), true, name .. ": also after the leave")
+				eq(realm.transit.recoveriesPending(), 1, name .. ": pending")
+				if fault == "applied" then
+					w.allFail = "error" -- longer than the attempts of an arrival
+					w.advance(30)
+					eq(realm.transit.recoveriesPending(), 1, name .. ": keeps asking")
+					w.allFail = nil
+				end
+				w.unhang()
+				w.advance(31)
+				eq(realm.transit.arrivalUnresolved(player), false, name .. ": over")
+				eq(realm.transit.recoveriesPending(), 0, name .. ": done")
+				assert(not claimable(w, TRIP_KEY) and claimable(w, RECOVERY_KEY), name .. ": moved")
+				local record = w.store[RECOVERY_KEY]
+				eq(record.race, "Elf", name .. ": race")
+				eq(record.look.Hair, "braid", name .. ": look")
+				eq(record.stash.OldRelic, 1, name .. ": nothing is filtered")
+				eq(#realm.applied, 0, name .. ": nothing applied in the realm")
+				local hub, back = adoptingHub(ctx, w)
+				eq(hub.usable(back), 12, name .. ": once in the hub")
+			end
+
+			-- The store never answers: the retries end, and an unclaimed record stays for the hub.
+			local w = newWorld()
+			local nonce = inbound(w)
+			local realm = newRealm(ctx, w)
+			local player = newPlayer()
+			realm.join(player)
+			w.allFail = "error"
+			arrive(w, realm, player, nonce)
+			realm.leave(player)
+			w.advance(61)
+			eq(realm.transit.recoveriesPending(), 0, "ended")
+			w.allFail = nil
+			w.advance(100)
+			assert(claimable(w, TRIP_KEY) and w.store[RECOVERY_KEY] == nil, "left alone")
+		end,
+	},
+	{
+		name = "disconnect: a stash that still waits for its owner is forwarded, not dropped",
+		run = function(ctx)
+			local w = newWorld()
+			watchCopies(w)
+			local nonce = inbound(w)
+			local realm = newRealm(ctx, w)
+			realm.transit.setHolder(nil)
+			local player = newPlayer()
+			realm.join(player)
+			eq(arrive(w, realm, player, nonce)().status, "claimed", "claimed")
+			eq(realm.transit.arrivalUnresolved(player), false, "settled")
+			realm.leave(player)
+			assert(claimable(w, RECOVERY_KEY), "forwarded")
+			eq(w.store[RECOVERY_KEY].race, "Elf", "race")
+			eq(w.store[RECOVERY_KEY].look.Hair, "braid", "look")
+			realm.transit.setHolder(realm.holder)
+			eq(next(realm.returns.freeze(player)), nil, "not handed over as well")
+			local hub, back = adoptingHub(ctx, w)
+			eq(hub.usable(back), 12, "once in the hub")
+		end,
+	},
+	{
+		name = "disconnect: arrivalUnresolved only reads, and a settled error is not unresolved",
+		run = function(ctx)
+			local w = newWorld()
+			local nonce = inbound(w)
+			local realm = newRealm(ctx, w)
+			local player = newPlayer()
+			realm.join(player)
+			eq(realm.transit.arrivalUnresolved(player), false, "before the arrival")
+			w.allFail = "error"
+			arrive(w, realm, player, nonce)
+			w.advance(10)
+			w.allFail = nil
+			local updates = w.updates
+			eq(realm.transit.arrivalUnresolved(player), false, "settled with an error")
+			w.advance(10)
+			eq(w.updates, updates, "no claim was started")
+			w.faults = { "hang" }
+			local ok, code = realm.transit.depart(player, HUB, { persistent = true })
+			assert(not ok and code == "arriving", "a departure starts the claim again")
+			eq(realm.transit.arrivalUnresolved(player), true, "running again")
+			w.unhang()
+			eq(realm.transit.arrivalUnresolved(player), false, "delivered")
+			eq(realm.returns.freeze(player).Wood, 12, "in the realm")
+		end,
+	},
+	{
+		name = "disconnect: a hub player who leaves during a claim keeps the record for the next join",
+		run = function(ctx)
+			for name, setup in
+				pairs({
+					["trip, unclaimed"] = { key = TRIP_KEY, faults = { "hang" } :: { any } },
+					["trip, claimed"] = { key = TRIP_KEY, faults = { "applied" } :: { any } },
+					["recovery, unclaimed"] = { key = RECOVERY_KEY, faults = { false, "hang" } :: { any } },
+					["recovery, claimed"] = {
+						key = RECOVERY_KEY,
+						faults = { false, "hang", "applied" } :: { any },
+					},
+				} :: { [string]: any })
+			do
+				local w = newWorld()
+				watchCopies(w)
+				inbound(w)
+				if setup.key == RECOVERY_KEY then
+					w.store[RECOVERY_KEY] = w.store[TRIP_KEY]
+					w.store[TRIP_KEY] = nil
+				end
+				w.faults = setup.faults
+				local hub, player = adoptingHub(ctx, w)
+				if name == "recovery, claimed" then
+					-- The running claim was applied, its answer is an error.
+					w.store[RECOVERY_KEY].claimedBy = "hub9:recovery:hub9-id2:0"
+				end
+				hub.leave(player)
+				eq(hub.transit.recoveriesPending(), 1, name .. ": pending")
+				w.unhang()
+				w.advance(30)
+				eq(hub.transit.recoveriesPending(), 0, name .. ": done")
+				local other, back = adoptingHub(ctx, w, "hub10")
+				w.advance(100)
+				eq(other.usable(back), 12, name .. ": once")
+			end
 		end,
 	},
 }
