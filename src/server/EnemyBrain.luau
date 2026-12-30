@@ -25,12 +25,14 @@
 	  walk(body, point, speed, jump)  halt(body)  look(body, point?)  nil = look where it walks
 	  strike(body, id, move) -> boolean   striking(body) -> boolean   feint(body, id, move)   say(body, bark)
 	  warp(body, point)   puts a stuck enemy back to its post; only used when no player is near
+	  ranged                          true: archers and casters shoot (switch EldoriaEnemyRanged)
 	  hides(body, point, target) -> boolean   a body of this kind standing at point (a standing height, as from ground) cannot
 	                                  be seen from the place of the target belief
 ]]
 
 local BehaviorTree = require(script.Parent.BehaviorTree)
 local EnemyGeometry = require(script.Parent.EnemyGeometry)
+local EnemyMoves = require(script.Parent.EnemyMoves)
 local EnemyNavigator = require(script.Parent.EnemyNavigator)
 local EnemyPersonalities = require(script.Parent.EnemyPersonalities)
 local EnemySenses = require(script.Parent.EnemySenses)
@@ -63,6 +65,10 @@ EnemyBrain.CLOSE_RANGE = 7 -- somebody this near, in sight and on its level, is 
 EnemyBrain.SAME_LEVEL = 4
 
 local distance = EnemyGeometry.distance
+local function shotOf(agent: any): any
+	return EnemyMoves.shots[agent.personality.shot or ""]
+end
+
 local BAD_COVER_KEPT = 4 -- places where hiding failed that the group remembers
 local COVER_APART = 4 -- studs between the places of two hiding enemies
 local SHOVE_LOOK = 30 -- studs to the point a pushed enemy looks at; far away, so the direction stays while it slides
@@ -139,7 +145,9 @@ function EnemyBrain.new(ports: any): any
 		end
 		-- It neither turns its back on somebody next to it nor stands there idle: as long as the player stays within
 		-- the distance at which it circles, it fights, a little beyond the border too.
-		local close = agent.personality.keep * 1.2 + 4
+		-- An archer or caster does so as far as it shoots.
+		local shot = shotOf(agent)
+		local close = if shot then shot.to else agent.personality.keep * 1.2 + 4
 		if
 			distance(agent.position, target) < close
 			and target.visible
@@ -225,17 +233,17 @@ function EnemyBrain.new(ports: any): any
 		local count = #living(agent.group)
 		local outside = isOutside(agent)
 		agent.outsideSince = if outside then agent.outsideSince or agent.now else nil
-		local perched = onPerch(agent)
+		-- Who shoots and sees the target needs no way to it.
+		local perched = onPerch(agent) and not (visible and shotOf(agent))
 		agent.wasPerched, agent.wasOutside = perched, outside -- what brain.struck goes by
 		local noWay = agent.now < agent.noWayUntil and perched
 		-- Hit from where it cannot fight back. Somebody right in front of it is fought instead.
-		local close = visible
-			and distance(agent.position, target) < EnemyBrain.CLOSE_RANGE
-			and math.abs(agent.position.y - target.y) <= EnemyBrain.SAME_LEVEL
+		local close = agent.close()
 		local shot = agent.now - (agent.group.shotAt[agent.targetId] or -math.huge) < EnemyBrain.COVER_SECONDS
 		local underFire = known and (perched or outside) and not close and (shot or agent.goal == "cover")
 		local token = false
-		if visible and not outside and not noWay and not underFire then
+		local ready = close or not shotOf(agent) or agent.now >= agent.shotReadyAt -- else it takes no turn
+		if visible and not outside and not noWay and not underFire and ready then
 			local limit = if agent.now < agent.group.rallyUntil
 				then EnemySquad.RALLY_TURNS
 				else EnemySquad.TURNS
@@ -382,10 +390,24 @@ function EnemyBrain.new(ports: any): any
 		function agent.reachOf(move: any): number
 			return if move then math.min(move.to, 5.5) else 5.5
 		end
+		-- Somebody it sees stands right in front of it.
+		function agent.close(): boolean
+			local target = agent.target
+			return target ~= nil
+				and target.known
+				and target.visible
+				and distance(agent.position, target) < EnemyBrain.CLOSE_RANGE
+				and math.abs(agent.position.y - target.y) <= EnemyBrain.SAME_LEVEL
+		end
 		function agent.strike(move: any, direction: string?): boolean
+			if move.shot and agent.now < agent.shotReadyAt then
+				return false
+			end
 			local begun = agent.targetId ~= nil
 				and ports.strike(body, agent.targetId, move, direction) == true
-			if begun then
+			if begun and move.shot then
+				agent.shotReadyAt = agent.now + move.cooldown
+			elseif begun then
 				agent.group.perches[agent.targetId] = nil -- somebody reaches it after all
 			end
 			return begun
@@ -581,7 +603,7 @@ function EnemyBrain.new(ports: any): any
 		end
 		born += 1
 		local at = ports.position(body)
-		local base = EnemyPersonalities.get(info.template, info.boss)
+		local base = EnemyPersonalities.get(info.template, info.boss, ports.ranged == true)
 		local post = info.post
 			or {
 				x = at.x,
@@ -619,6 +641,7 @@ function EnemyBrain.new(ports: any): any
 			combo = 0,
 			roundStep = 1,
 			lastStrike = -math.huge,
+			shotReadyAt = -math.huge,
 			noWayUntil = -math.huge,
 			perchSpread = born * 1.7 % EnemyBrain.PERCH_SPREAD, -- its own, see PERCH_SPREAD
 			hurtAt = -math.huge,

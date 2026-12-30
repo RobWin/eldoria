@@ -7,7 +7,8 @@
 	set(fn | nil)   fn(player, raw, source, attackerPosition, direction, attacker, tier) -> number, outcome? installs the hook; nil
 	                resets to identity. attackerPosition: where the attacker stands (Vector3), nil when the caller has
 	                none. direction: attack direction of a directional melee swing (prototype), nil for everything else.
-	                source: "melee", "bow", "throw" (Combat) or "mob" (every hit of an enemy, all of them melee).
+	                source: "melee", "bow", "throw" (Combat), "mob" (a blow of an enemy), or for a shot of an enemy "bow"
+	                (arrow) and "magic" (spell bolt); then attackerPosition is where the shot was released.
 	                attacker: the model of the mob that hit (Mobs), nil for everything else.
 	                tier: "heavy" for a strong blow of a mob (`tier` of its move) and for the last blow of a player's
 	                combo (prototype), nil for everything else.

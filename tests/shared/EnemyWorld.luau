@@ -10,6 +10,7 @@ local function distance(a: any, b: any): number
 	return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
 end
 
+-- ranged: archers and casters shoot (EldoriaEnemyRanged); a shot is listed in world.blows like a blow.
 -- directional: blows carry a direction (the Studio-only prototype); world.feints lists the feints.
 -- options: { seed?, walls = { { minX, maxX, minZ, maxZ } }?, path = (from, to) -> { points }?, pathSeconds? }
 -- pits = { box }: places without ground (a ledge, water): a body can get there, but no way counts as clear.
@@ -92,6 +93,7 @@ function EnemyWorld.new(modules: any, options: any?): any
 		end,
 		random = random,
 		directional = o.directional,
+		ranged = o.ranged,
 		players = function()
 			local out = {}
 			for _, player in ipairs(world.players) do

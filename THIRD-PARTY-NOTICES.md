@@ -61,9 +61,10 @@ Deer, roe deer, rabbit and wolf models (Roblox assets 102685037446303, 111552405
 
 ## KayKit Character Animations
 
-- Used for four committed clips: `HarvestMine` (harvest.mine, clip `Pickaxing`, first swing), `CombatChop` (combat.chop,
-  `Melee_1H_Attack_Chop`), `CombatSliceDiagonal` (combat.sliceDiagonal, `Melee_1H_Attack_Slice_Diagonal`) and
-  `CombatSliceHorizontal` (combat.sliceHorizontal, `Melee_1H_Attack_Slice_Horizontal`).
+- Used for five committed clips: `HarvestMine` (harvest.mine, clip `Pickaxing`, first swing), `CombatChop` (combat.chop,
+  `Melee_1H_Attack_Chop`), `CombatSliceDiagonal` (combat.sliceDiagonal, `Melee_1H_Attack_Slice_Diagonal`),
+  `CombatSliceHorizontal` (combat.sliceHorizontal, `Melee_1H_Attack_Slice_Horizontal`) and `EnemyBowAttack` (enemy.bowAttack,
+  `Ranged_Bow_Draw` followed by `Ranged_Bow_Release`).
 - Source: https://kaylousberg.itch.io/kaykit-character-animations, version "Free 1.1" (archive `KayKit_Character_Animations_1.1.zip`,
   14858957 bytes, sha256 `65882f31f905ad2e953819648a59287cdeab8f623908d5ef701971d3758be20f`), author Kay Lousberg.
 - Licence: CC0 1.0 (Creative Commons Zero). Licence text found inside the archive (`License.txt`) states CC0; crediting
@@ -110,6 +111,8 @@ Deer, roe deer, rabbit and wolf models (Roblox assets 102685037446303, 111552405
 - Also used for the enemy hit reaction `EnemyHit` (enemy.hit, `Hit_Chest`, from `UAL1_Standard.glb`).
 - Also used for the enemy attacks `EnemyJabAttack` (enemy.jabAttack, `Punch_Jab`), `EnemyCrossAttack` (enemy.crossAttack,
   `Punch_Cross`) and `EnemySlashAttack` (enemy.slashAttack, `Sword_Attack`), all from `UAL1_Standard.glb`.
+- Also used for the enemy cast `EnemySpellAttack` (enemy.spellAttack, `Spell_Simple_Enter` followed by `Spell_Simple_Shoot`, from
+  `UAL1_Standard.glb`).
 - Also used for the player reactions `ReactionHitChest` (reaction.hitChest, `Hit_Chest`) and `ReactionHitHead`
   (reaction.hitHead, `Hit_Head`), both from `UAL1_Standard.glb`.
 - Source: https://quaternius.itch.io/universal-animation-library (free "Standard" pack), author Quaternius. Archive checked by

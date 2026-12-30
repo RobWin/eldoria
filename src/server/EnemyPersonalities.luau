@@ -19,6 +19,7 @@
 	formation  how a group led by this enemy stands around its target (EnemySquad)
 	calls   warns its camp; voice: whose words it uses (Loc "enemy.<voice>.<bark>"), nil = it does not speak
 	duties  what the members of a camp do while nothing happens, by number
+	shot    ranged enemies only (EnemyPersonalities.ranged): what it shoots (EnemyMoves.shots) while nobody is close
 	phases  bosses only: from this health fraction on, these fields change
 ]]
 
@@ -50,6 +51,7 @@ export type Personality = {
 	moves: { [string]: number },
 	combo: number,
 	combos: { EnemyMoves.Combo }?,
+	shot: string?,
 	knock: number,
 	formation: string,
 	calls: boolean,
@@ -469,9 +471,25 @@ EnemyPersonalities.byBoss = {
 
 EnemyPersonalities.default = personality({})
 
--- bossName is nil for an ordinary enemy. Never nil: an unknown type gets the default.
-function EnemyPersonalities.get(template: string, bossName: string?): Personality
+local function shooter(template: string, shot: string, keep: number): Personality
+	local out = table.clone(EnemyPersonalities.byTemplate[template])
+	out.shot, out.keep = shot, keep
+	return out
+end
+
+-- With the switch EldoriaEnemyRanged only: the same characters, but they shoot from a distance. Bosses are not here.
+EnemyPersonalities.ranged = {
+	SkeletonArcher = shooter("SkeletonArcher", "arrow", 28),
+	OrcShaman = shooter("OrcShaman", "bolt", 24),
+	ShadowCultist = shooter("ShadowCultist", "bolt", 24),
+	Necromancer = shooter("Necromancer", "bolt", 26),
+} :: { [string]: Personality }
+
+-- bossName is nil for an ordinary enemy. ranged = the switch of the ranged enemies is on. Never nil: an unknown type
+-- gets the default.
+function EnemyPersonalities.get(template: string, bossName: string?, ranged: boolean?): Personality
 	return (bossName and EnemyPersonalities.byBoss[bossName])
+		or (ranged and not bossName and EnemyPersonalities.ranged[template])
 		or EnemyPersonalities.byTemplate[template]
 		or EnemyPersonalities.default
 end

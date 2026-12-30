@@ -2,8 +2,9 @@
 --[[
 	EnemyHost - the Roblox side of the enemy mind (ADR 0026): answers the ports of EnemyBrain from the running place and
 	moves the bodies. No decision is made here. Bodies are models under Workspace.Enemies, player ids are UserIds.
-	EnemyHost.new(mobs, directional?) returns the brain for Mobs.setBrain; mobs = the vendor Mobs module (blows and
-	damage), directional = the switch of the Studio-only directional melee (docs/DIRECTIONAL-MELEE.md).
+	EnemyHost.new(mobs, directional?, ranged?) returns the brain for Mobs.setBrain; mobs = the vendor Mobs module (blows and
+	damage), directional = the switch of the Studio-only directional melee (docs/DIRECTIONAL-MELEE.md),
+	ranged = the switch of the enemies that shoot (docs/ENEMY-AI.md).
 ]]
 
 local PathfindingService = game:GetService("PathfindingService")
@@ -67,7 +68,7 @@ local function dutyOf(info: any): string
 	return duties[(info.post.index - 1) % #duties + 1]
 end
 
-function EnemyHost.new(mobs: any, directional: boolean?): any
+function EnemyHost.new(mobs: any, directional: boolean?, ranged: boolean?): any
 	-- Creatures and characters never count as obstacles, neither for sight nor for the way.
 	local function filter(solidOnly: boolean): RaycastParams
 		local ignore: { Instance } = {}
@@ -320,6 +321,7 @@ function EnemyHost.new(mobs: any, directional: boolean?): any
 		ground = ground,
 		path = path,
 		directional = directional == true,
+		ranged = ranged == true,
 		walk = function(model: Model, point: any, speed: number, jump: boolean)
 			local humanoid = humanoidOf(model)
 			humanoid.WalkSpeed = speed

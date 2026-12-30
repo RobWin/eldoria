@@ -72,6 +72,8 @@ EnemyClipSelector.NAMES = {
 	"EnemyOverheadAttack",
 	"EnemySmashAttack",
 	"EnemySweepAttack",
+	"EnemyBowAttack",
+	"EnemySpellAttack",
 }
 
 -- Move -> equivalent clips. A move that is not listed plays the plain attack of the set.
@@ -104,13 +106,16 @@ local UNARMED: Attacks = {
 	sweep = { "EnemyZombieAttack" },
 	charge = { "EnemyZombieAttack" },
 }
-local CASTER: Attacks = {} -- always the plain swing: no spells yet
+local ARCHER: Attacks = table.clone(ARMED)
+ARCHER.arrow = { "EnemyBowAttack" }
+local CASTER: Attacks = { bolt = { "EnemySpellAttack" } } -- every blow is the plain swing
 local ATTACKS: { [string]: Attacks } = {
 	Goblin = SMALL,
 	Kobold = SMALL,
 	Minotaur = GIANT,
 	CaveTroll = GIANT,
 	Zombie = UNARMED,
+	SkeletonArcher = ARCHER,
 	OrcShaman = CASTER,
 	ShadowCultist = CASTER,
 	Necromancer = CASTER,

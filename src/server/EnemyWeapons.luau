@@ -9,7 +9,7 @@ local EnemyWeapons = {}
 -- Enemy config.Template -> the weapon ids it may hold; one is chosen by the spawn position, so enemies of one kind
 -- hold different weapons. An id that appears twice is twice as likely. The ORDER is pinned: with these lists the
 -- authored Greenvale spawns pick distinct weapons (tests/shared/EnemyWeaponsCases.luau); change it only together
--- with that test. No bows: there are no bow rows and enemies have no ranged attack (docs/WEAPON-ITEMS.md).
+-- with that test. No bows and staffs: those of the ranged enemies are in EnemyRangedWeapon.
 EnemyWeapons.BY_TEMPLATE = {
 	Goblin = { "DaggerGoblin", "SpearGoblin", "SwordGoblinRusty", "DaggerGoblin", "DaggerGoblinHook" },
 	Kobold = { "HammerGoblinClubhammer", "DaggerGoblinShiv" },
@@ -21,7 +21,7 @@ EnemyWeapons.BY_TEMPLATE = {
 	OrcRaider = { "DaggerOrcBone", "DaggerOrc", "SwordOrcSlab", "SpearOrc", "HammerOrcMaul" },
 	DwarfOutlaw = { "SwordDwarfShort", "SwordDwarfBroad", "SpearDwarf", "DaggerDwarfMining" },
 	ElfRogue = { "SwordElfShort", "DaggerElfThorn", "SpearElf", "SwordElfLeafBlade" },
-	-- Melee only so far: no bow and no staff item exists for them. The Zombie is absent, it fights with empty hands.
+	-- What they hold without EldoriaEnemyRanged, or while the mesh of their bow or staff is missing. The Zombie is absent, it fights with empty hands.
 	SkeletonArcher = { "DaggerUndead" },
 	OrcShaman = { "DaggerOrcBone" },
 	ShadowCultist = { "DaggerUndead" },

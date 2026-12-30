@@ -69,7 +69,7 @@ local cases: { Case } = {
 			expect(
 				count(
 					s.read(MOBS),
-					'local root = mobRoot(s.model)\n\tlocal dealt =\n\t\tIncomingDamage.apply(target, attackDamage, "mob", root and root.Position, direction, s.model, tier)'
+					'local source, from = "mob", root and root.Position\n\tif shot then\n\t\tsource, from = shot.source, shot.origin\n\tend\n\tlocal dealt = IncomingDamage.apply(target, attackDamage, source, from, direction, s.model, tier)'
 				) == 1,
 				"Mobs"
 			)

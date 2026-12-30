@@ -18,6 +18,7 @@ Nothing is written until every selected job has converted and passed its checks.
 """
 import hashlib
 import json
+import math
 import os
 import sys
 
@@ -103,7 +104,8 @@ def validate_job(job, tolerance):
     Enemy: no grip; a loop follows the movement loop rules (rmFile, loopTolerance, markers exactly {End}); a one-shot has
     {End} or {Impact, End}, an attack (id ends in "attack") must have Impact inside the range. Only an enemy one-shot may
     carry a `recovery` {clip, frameRange}: a second action of the same file, or the rest of the same action, appended after
-    the range (see sample_job). An enemy attack may name its `strikingHand` (see striking_hand).
+    the range (see sample_job). An enemy attack may name its `strikingHand` (see striking_hand), or be a `release`: the
+    aimed pose is held at the end of the range and the recovery is the shot itself (Impact: the sample before the range end).
     Raises ValueError."""
     lo, hi = job["frameRange"]
     if not lo < hi:
@@ -116,6 +118,10 @@ def validate_job(job, tolerance):
         job["category"] == "enemy" and "Impact" in job["markers"] and job["strikingHand"] in STRIKING_HANDS
     ):
         raise ValueError("%s: strikingHand is LeftHand or RightHand of an enemy clip with Impact" % job["id"])
+    if job.get("release") is not None and not (job["release"] is True and job["category"] == "enemy"
+                                               and "Impact" in job["markers"] and job.get("recovery")
+                                               and not job.get("strikingHand")):
+        raise ValueError("%s: release belongs to an enemy attack with Impact and a recovery, without strikingHand" % job["id"])
     if job["category"] == "harvest":
         if job["loop"]:
             raise ValueError("job %s: harvest clips are one-shots (loop=false)" % job["id"])
@@ -260,9 +266,16 @@ def validate_enemy_job(job, tolerance):
             raise ValueError("%s: a recovery needs a clip and a frame range" % job["id"])
 
 
-def join_samples(times, samples, more_times, more_samples):
-    """Append a second sampled action; its first sample replaces nothing (it must equal the last one, see check_join)."""
+RELEASE_JOIN_DEGREES = 30.0  # a released string or hand snaps within RELEASE_FRAMES; more than this is another pose
+RELEASE_FRAMES = 2
+
+
+def join_samples(times, samples, more_times, more_samples, gap=0.0):
+    """Append a second sampled action; its first sample replaces nothing (it must equal the last one, see check_join).
+    With a `gap` (a release, seconds) the first sample is kept that long after the last one: the poses need not be equal."""
     end = times[-1]
+    if gap > 0:
+        return times + [end + gap + t for t in more_times], {name: samples[name] + more_samples[name] for name in samples}
     joined = {name: samples[name] + more_samples[name][1:] for name in samples}
     return times + [end + t for t in more_times[1:]], joined
 
@@ -658,9 +671,11 @@ def main():
             more_duration, more_times, more_samples, _r, _f, _rng = sample_source(
                 bpy, arm, recovery["clip"], fps, bones, tuple(recovery["frameRange"])
             )
-            join = check_join(job["id"], samples, more_samples, jobs["loopTolerance"], retarget(profile, times, samples, rest, tol)[1])
-            times, samples = join_samples(times, samples, more_times, more_samples)
-            duration += more_duration
+            gap = RELEASE_FRAMES / fps if job.get("release") else 0.0
+            tolerance = dict(jobs["loopTolerance"], degrees=RELEASE_JOIN_DEGREES, studs=math.inf) if gap else jobs["loopTolerance"]
+            join = check_join(job["id"], samples, more_samples, tolerance, retarget(profile, times, samples, rest, tol)[1])
+            times, samples = join_samples(times, samples, more_times, more_samples, gap)
+            duration += gap + more_duration
         if suggest:
             suggestions[job["id"]] = suggest_impact(profile, times, samples)
             suggestions[job["id"]]["sourceFps"] = src_fps
@@ -758,6 +773,8 @@ def main():
                     entry[key] = job[key]
         if job.get("strikingHand"):
             entry["strikingHand"] = job["strikingHand"]
+        if job.get("release"):
+            entry["release"] = True
         if recovery:
             entry["recovery"] = recovery
             entry["validation"]["recoveryJoinDegrees"] = round(join[0], 3)

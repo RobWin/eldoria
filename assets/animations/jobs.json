@@ -866,6 +866,72 @@
       ]
     },
     {
+      "id": "enemy.bowAttack",
+      "module": "EnemyBowAttack",
+      "displayName": "Enemy: bow shot",
+      "weaponType": "none",
+      "clip": "Ranged_Bow_Draw",
+      "description": "raises the bow, draws the string and looses the arrow",
+      "frameRange": [
+        0,
+        32
+      ],
+      "markers": {
+        "Impact": 31.2,
+        "End": 32
+      },
+      "source": "kaykit",
+      "profile": "kaykit_medium_to_r15.json",
+      "file": "Animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb",
+      "category": "enemy",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "release": true,
+      "recovery": {
+        "clip": "Ranged_Bow_Release",
+        "frameRange": [
+          0,
+          16
+        ]
+      }
+    },
+    {
+      "id": "enemy.spellAttack",
+      "module": "EnemySpellAttack",
+      "displayName": "Enemy: spell bolt",
+      "weaponType": "none",
+      "clip": "Spell_Simple_Enter",
+      "description": "raises the left hand and lets a bolt fly from it",
+      "frameRange": [
+        0,
+        12.8
+      ],
+      "markers": {
+        "Impact": 12,
+        "End": 12.8
+      },
+      "source": "quaternius-ual1",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL1_Standard.glb",
+      "category": "enemy",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "release": true,
+      "recovery": {
+        "clip": "Spell_Simple_Shoot",
+        "frameRange": [
+          0,
+          12
+        ]
+      }
+    },
+    {
       "id": "enemy.hit",
       "module": "EnemyHit",
       "displayName": "Enemy: hit reaction",

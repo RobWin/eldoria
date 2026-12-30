@@ -4,7 +4,7 @@
 	enemy's agent (EnemyBrain), which offers now, personality, target (its belief; aim = the last one it had), and the actions
 	  go(point, pace) -> "arrived" | "moving" | "blocked"   stand()   look(point)
 	  strike(move) -> boolean   striking() -> boolean   feint(move)   dash(point, speed)   say(bark)   random()
-	  noWay()   inArea(point)   intoArea(point)   groundAt(point)   hides(point)   coverTaken(point)   badCover(point)
+	  close()   noWay()   inArea(point)   intoArea(point)   groundAt(point)   hides(point)   coverTaken(point)   badCover(point)
 	Trees are shared and hold no state.
 ]]
 
@@ -348,9 +348,29 @@ local cover = guard(hasTarget, sequence({ findCover, walkToCover, waitInCover })
 
 -- ===== the fight =====
 
+-- An archer or caster shoots; only somebody close is struck.
 local function chooseMove(agent: any)
+	if agent.personality.shot and not agent.close() then
+		agent.move = EnemyMoves.shots[agent.personality.shot]
+		return
+	end
 	local distance = EnemyGeometry.distance(own(agent), agent.target)
 	agent.move = EnemyMoves.pick(agent.personality.moves, distance, agent.random())
+end
+
+-- Before a shot it only needs to see the target from near enough. No blow to reach, so no "no way" either: with
+-- nowhere to go it ends the attempt and keeps its distance.
+local function takeAim(agent: any, move: any): string
+	local target = agent.target
+	if agent.now > agent.approachEnds then
+		return "failure"
+	end
+	if target.visible and EnemyGeometry.distance(own(agent), target) <= move.to then
+		agent.stand()
+		agent.look(target)
+		return if agent.now >= agent.shotReadyAt then "success" else "failure"
+	end
+	return if agent.go(target, "chase") == "blocked" then "failure" else "running"
 end
 
 local approach = action({
@@ -359,6 +379,15 @@ local approach = action({
 		chooseMove(agent)
 	end,
 	tick = function(agent)
+		if agent.personality.shot then
+			local aims = agent.move ~= nil and agent.move.shot ~= nil
+			if aims == agent.close() then
+				chooseMove(agent) -- the target came close or got away
+			end
+			if agent.move and agent.move.shot then
+				return takeAim(agent, agent.move)
+			end
+		end
 		local move = agent.move
 		local distance = EnemyGeometry.distance(own(agent), agent.target)
 		local level = onLevel(agent)
@@ -389,7 +418,7 @@ local approach = action({
 
 -- Where a blow comes from. Only in the directional prototype: otherwise nil, and no chance is used up.
 local function chooseDirection(agent: any, move: any): string?
-	return if agent.directional then EnemyMoves.directionOf(move, agent.random()) else nil
+	return if agent.directional and not move.shot then EnemyMoves.directionOf(move, agent.random()) else nil
 end
 
 local windUp = action({
@@ -540,6 +569,7 @@ local recover = action({
 		agent.recovering = true -- the blow is over: from here on a hit may push it (EnemyBrain.push)
 		agent.openUntil = agent.now + agent.move.recover
 		local again = agent.target ~= nil
+			and not agent.move.shot
 			and agent.combo < 2
 			and EnemyGeometry.distance(own(agent), agent.target) < 7
 			and onLevel(agent)

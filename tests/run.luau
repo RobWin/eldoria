@@ -2867,6 +2867,45 @@ local enemyComboSubject = {
 for _, case in ipairs(require("./shared/EnemyComboCases")) do
 	table.insert(suites, { case = case, subject = enemyComboSubject })
 end
+-- Enemies that shoot: flight, release, mind, remote and weapon.
+local enemyShotRules = loadPure("src/shared/Eldoria/EnemyShotRules.luau", "EnemyShotRules")
+for _, case in ipairs(require("./shared/EnemyShotCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = enemyShotRules,
+			moves = enemyMindModules.EnemyMoves,
+			personalities = enemyMindModules.EnemyPersonalities,
+			world = enemyMindSubject.world,
+			windup = enemyBlowRule,
+			incoming = function(): any
+				return loadPure("src/shared/SurvivorCore/systems/IncomingDamage.luau", "IncomingDamage")
+			end,
+			load = function(path: string, extra: any?): any
+				local environment: any = {
+					game = {
+						GetService = function(): any
+							return { Eldoria = { EnemyShotRules = enemyShotRules } }
+						end,
+					},
+					require = function(target: any): any
+						return target
+					end,
+				}
+				for name, value in pairs(extra or {}) do
+					environment[name] = value
+				end
+				return luau.load(
+					fs.readFile(path),
+					{ debugName = path, environment = environment, injectGlobals = true }
+				)()
+			end,
+			roblox = roblox,
+			read = fs.readFile,
+			piece = enemyComboSubject.piece,
+		},
+	})
+end
 -- Directional mobs (Studio-only prototype): the mind, the real blows of vendor Mobs and the client arrow.
 for _, case in ipairs(require("./shared/DirectionalMobCases")) do
 	table.insert(suites, {

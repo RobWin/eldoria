@@ -170,6 +170,13 @@ file. It may also be the rest of the same action, where the hand comes forward a
 | enemy.overheadAttack | UAL2 Sword_Regular_C (8-37.6) | no | 0.3333 | 1.2333 | - |
 | enemy.smashAttack | UAL2 Sword_Heavy_Combo (52-92.8) | no | 0.4333 | 1.7 | - |
 | enemy.sweepAttack | UAL2 Sword_Heavy_Combo (0-16) | no | 0.4667 | 0.6667 | - |
+| enemy.bowAttack | KayKit Ranged_Bow_Draw + Ranged_Bow_Release (0-16) | no | 1.3 | 2.0667 | - |
+| enemy.spellAttack | UAL1 Spell_Simple_Enter + Spell_Simple_Shoot (left hand) | no | 0.5 | 1.1 | - |
+
+**Release.** The bow and the spell are no swing: the shot leaves at the end of the aim. Such a job says `release: true` and needs a
+`recovery`, which is the shot itself. `Impact` is the last sample before the end of `frameRange`. The string or hand snaps, so the two
+source actions do not meet within `loopTolerance` (bow 9 degrees, spell 26). The recovery therefore begins two source frames later with its own first
+pose; more than 30 degrees fails the run. `Spell_Simple_Shoot` alone has no wind-up, its hand is out from the first frame.
 
 The attack starts and ends in its own guard pose and `enemy.hit` does not return to its start pose, so playback must blend in and out.
 The hook and the sweep have no recovery: `Melee_Hook_Rec` starts 7.1 degrees away from the end of `Melee_Hook` (tolerance 1), and the
@@ -188,7 +195,9 @@ stretched to `AttackWindup`; after the impact the clip runs at 1 to 2.5 times th
 | Goblin (also the Warlord), Kobold | attack, backhand | attack, backhand | overhead | sweep | slash |
 | Minotaur, Cave Troll | hook, slash | hook | smash, overhead | sweep | hook |
 | Zombie | zombieAttack, hook | jab, cross | hook | zombieAttack | zombieAttack |
-| Orc Shaman, Shadow Cultist, Necromancer | attack | attack | attack | attack | attack |
+| Orc Shaman, Shadow Cultist, Necromancer (without a shot) | attack | attack | attack | attack | attack |
+
+With the switch `EldoriaEnemyRanged` the Skeleton Archer plays `EnemyBowAttack` for the move `arrow` and the three casters `EnemySpellAttack` for `bolt`.
 
 The skeleton keeps the undead idle and walk. The table is complete on purpose; which moves a type really uses is in
 `EnemyPersonalities.luau`. The weapon in the hand is not considered: a spear is slashed, not thrust, and a two-handed weapon is swung with one hand.
@@ -318,11 +327,11 @@ the same id is ignored until the run reached 90% of its duration (`AnimationRegi
 ## Licence rule
 
 Only sources whose own licence file inside the archive says CC0 produce committed files. Every source has a section in
-`THIRD-PARTY-NOTICES.md` naming exactly the modules derived from it (KayKit: HarvestMine, CombatChop, CombatSliceDiagonal and CombatSliceHorizontal; Quaternius UAL2: HarvestChop,
+`THIRD-PARTY-NOTICES.md` naming exactly the modules derived from it (KayKit: HarvestMine, CombatChop, CombatSliceDiagonal, CombatSliceHorizontal and EnemyBowAttack; Quaternius UAL2: HarvestChop,
 HarvestGather, the two Shield* modules, EnemyZombieIdle, EnemyZombieWalk, EnemyZombieAttack, EnemyAttack, EnemyHookAttack,
 EnemyBackhandAttack, EnemyOverheadAttack, EnemySmashAttack, EnemySweepAttack, ReactionKnockback, ReactionGetUp,
 ReactionShieldBreak, ReactionSwordBlock the five AttackSword* modules, the three CombatSword* modules and ComboSword; Quaternius UAL1: the seven Movement* modules, EnemyHit,
-EnemyJabAttack, EnemyCrossAttack, EnemySlashAttack,
+EnemyJabAttack, EnemyCrossAttack, EnemySlashAttack, EnemySpellAttack,
 ReactionHitChest and ReactionHitHead). The web page of a store is not the licence. Quaternius also publishes a general text at
 quaternius.com/license.html; the file in the archive is what is checked and cited.
 

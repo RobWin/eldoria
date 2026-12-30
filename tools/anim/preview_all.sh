@@ -14,7 +14,8 @@ for pair in harvest.chop:HarvestChop harvest.mine:HarvestMine harvest.gather:Har
   enemy.zombieIdle:EnemyZombieIdle enemy.zombieWalk:EnemyZombieWalk enemy.zombieAttack:EnemyZombieAttack \
   enemy.attack:EnemyAttack enemy.jabAttack:EnemyJabAttack enemy.crossAttack:EnemyCrossAttack enemy.slashAttack:EnemySlashAttack \
   enemy.hookAttack:EnemyHookAttack enemy.backhandAttack:EnemyBackhandAttack enemy.overheadAttack:EnemyOverheadAttack \
-  enemy.smashAttack:EnemySmashAttack enemy.sweepAttack:EnemySweepAttack enemy.hit:EnemyHit; do
+  enemy.smashAttack:EnemySmashAttack enemy.sweepAttack:EnemySweepAttack enemy.bowAttack:EnemyBowAttack \
+  enemy.spellAttack:EnemySpellAttack enemy.hit:EnemyHit; do
   id="${pair%%:*}"; mod="${pair##*:}"
   lune run tools/anim/dump_clip.luau "src/shared/Eldoria/AnimationClips/$mod.luau" > ".cache/anim/dump/$mod.json"
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
