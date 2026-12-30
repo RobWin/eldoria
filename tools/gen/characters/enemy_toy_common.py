@@ -517,7 +517,7 @@ class Model:
     """One enemy family. cfg: name, asset id, parts/presets paths, SCALES, TIERS, P (the live palette dict), BUILDERS, NOTES, PICKS (preset id -> (tier, part ids)),
     weapon_note, description, script (file name), target (head top), extra_tops (slot names whose tops are reported); optional maxTriangles (total cap of this model,
     default MAX_TOTAL_TRIANGLES), extra_check(rig, meshes), run on every checked preset, wired (in src/server/EnemyRigData.luau behind the switch
-    EldoriaEnemyRigs), seen (default True: the uploaded static Models were loaded in a Studio edit view; the uploaded ids are the previous head version), uploaded (default True; False: nothing was uploaded and
+    EldoriaEnemyRigs), seen (default True: the uploaded static Models were loaded in a Studio edit view), current_ids (default False: the status says that the uploaded ids are the previous head version; True: they are the current meshes), uploaded (default True; False: nothing was uploaded and
     no Studio claim is made) and played (sentence about a Studio playtest of a wired model, replaces "rig and clips not Studio-tested")."""
 
     def __init__(self, D, cfg):
@@ -620,7 +620,8 @@ class Model:
             return "built in Blender, rendered and compared with the owner's sheet; not uploaded, not imported or tested in Studio; not wired into the game, no rig or animation"
         seen = "loaded in a Studio edit view (static)" if self.c.get("seen", True) else "not loaded or tested in Studio"
         game = f"wired behind switch EldoriaEnemyRigs (default off); {self.c.get('played', 'rig and clips not Studio-tested')}" if self.c.get("wired") else "not wired into the game, no rig or animation"
-        return f"built in Blender, rendered and compared with the owner's sheet; uploaded 2026-12-29, {seen}; {game}; the uploaded ids are the previous head version (not re-uploaded)"
+        old = "" if self.c.get("current_ids") else "; the uploaded ids are the previous head version (not re-uploaded)"
+        return f"built in Blender, rendered and compared with the owner's sheet; uploaded 2026-12-29, {seen}; {game}{old}"
 
     def write_spec(self, rig, meshes, preset, summaries):
         c, D = self.c, self.D

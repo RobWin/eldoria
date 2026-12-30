@@ -679,3 +679,26 @@ Uploaded only, not wired into the game. Static Models, all moderation Approved (
 | zombie_uncommon | 97816003284733 | b06b885b358f36a3 |
 | zombie_rare | 105811620024786 | 83f92fdd21bd9a44 |
 | zombie_legendary | 92004651791255 | 66dbeffb0879087d |
+
+## Toy bandit, orc shaman, shadow cultist and necromancer (2026-12-29)
+
+Uploaded only, not wired into the game. Static Models, all moderation Approved (creator 12232298137). Exported with `export_enemy_glb.py --version 1` (GLB v1) at commit 57c08a42. All 16 loaded and viewed in a Studio edit view (static, throwaway local place; front and back; all meshes present, heights 5.40-5.74); not playtested.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| bandit_common | 79430215977619 | 9906c334968c2ab7 |
+| bandit_uncommon | 131212014907459 | b6c478fd4c976d10 |
+| bandit_rare | 84646406025020 | 4b13e1db294e6648 |
+| bandit_legendary | 99274227483977 | 4f2edfdb31fa8729 |
+| orc_shaman_common | 133341892865873 | e5ef096aba10d44b |
+| orc_shaman_uncommon | 90597327001099 | f8fb0a5d692ae58f |
+| orc_shaman_rare | 108784591223706 | 53813dc8770d9b26 |
+| orc_shaman_legendary | 91463099352888 | 7f06996478e7a5c3 |
+| shadow_cultist_common | 131622287473923 | c0fd4d120a846f6b |
+| shadow_cultist_uncommon | 122755892021538 | cf6e9577517f21f8 |
+| shadow_cultist_rare | 119295462064384 | ce8e595fc4a230de |
+| shadow_cultist_legendary | 112781661470317 | 7ca428aad7d428d8 |
+| necromancer_common | 134590592423220 | 36098b3f6f7e7abe |
+| necromancer_uncommon | 101770844984882 | 716984d870500d21 |
+| necromancer_rare | 83205744211544 | 85eb84432a95e73f |
+| necromancer_legendary | 96190024148661 | 42b94154b925d70b |
