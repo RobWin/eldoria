@@ -49,6 +49,7 @@ local ENEMY_LABELS: { [string]: string } = {
 	OrcShaman = "Ork-Schamane",
 	ShadowCultist = "Schatten-Kultist",
 	Necromancer = "Nekromant",
+	AxeKnight = "Axt-Ritter",
 	dummy = "Trainingspuppe",
 	clear = "Alle entfernen",
 }

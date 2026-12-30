@@ -43,6 +43,7 @@ WeaponLoot.TEMPLATE_PEOPLE = {
 	OrcShaman = "orc",
 	ShadowCultist = "undead", -- no cultist weapons exist
 	Necromancer = "undead",
+	AxeKnight = "bandit", -- the human people is no enemy people (no drop chance of its own)
 } :: { [string]: string }
 
 -- Chance per kill that the enemy drops one weapon.

@@ -22,6 +22,7 @@ EnemyWeapons.BY_TEMPLATE = {
 	DwarfOutlaw = { "SwordDwarfShort", "SwordDwarfBroad", "SpearDwarf", "DaggerDwarfMining" },
 	ElfRogue = { "SwordElfShort", "DaggerElfThorn", "SpearElf", "SwordElfLeafBlade" },
 	-- Melee only so far: no bow and no staff item exists for them. The Zombie is absent, it fights with empty hands.
+	-- The AxeKnight is absent too: its axe is part of its model.
 	SkeletonArcher = { "DaggerUndead" },
 	OrcShaman = { "DaggerOrcBone" },
 	ShadowCultist = { "DaggerUndead" },

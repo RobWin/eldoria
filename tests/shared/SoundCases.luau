@@ -247,6 +247,7 @@ add("every enemy voice names cues that exist and carry a range", function(s)
 		"OrcShaman",
 		"ShadowCultist",
 		"Necromancer",
+		"AxeKnight",
 	}) do
 		assert(s.SD.ENEMY_VOICES[enemyType] ~= nil, enemyType .. " of the realm camps is silent")
 	end

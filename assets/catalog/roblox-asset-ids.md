@@ -738,6 +738,16 @@ Part of this section because `enemy_rig_data.mjs` reads it; the exporter commit 
 | necromancer_rare | 83205744211544 | 85eb84432a95e73f |
 | necromancer_legendary | 96190024148661 | 42b94154b925d70b |
 
+### Axe knight (2026-12-30)
+
+Part of this section because `enemy_rig_data.mjs` reads it; the exporter commit above does not apply. Owner design (cardboard figure), uploaded on the owner's request. Exported with `robelior_axe_knight.py --out` (GLB v4, commit c43d802f). Static Model of 16 meshes in studs, moderation Approved (creator 12232298137). Rig built with `EnemyRigBuilder.build` in a throwaway Studio place on 2026-12-30: stands upright, idle, walk, attack and hit clips play, the axe stays in the hand. Spawning, AI, damage and loot not playtested. Superseded, do not use: v1 88575880000513 (exported in metres, too small), v2 136896636988517 and v3 134899594669870 (cloth cut through the armour at bent joints). Wired behind switch `EldoriaEnemyRigs` (default off).
+
+Loot pieces, uploaded only, not wired and without item definitions; exported in metres like the Robelior human kit: armour kit v3 120995112256925 (v1 110053764868463 and v2 78756778472176 superseded), axe v1 85942232282503.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| axe_knight_common | 122709265305489 | dc4c53d95921a092 |
+
 ## Toy goblin and kobold v2 (2026-12-29, superseded)
 
 Superseded by "Toy goblin and kobold (2026-12-30, GLB v4)" above; kept for provenance. Exported with `export_enemy_glb.py` from the branch state of commit 5b05aea0. All moderation Approved (creator 12232298137). Loaded in a Studio edit view (static). Studio playtest of these meshes in a throwaway place 2026-12-29: 4 goblins and 2 kobolds spawned rigged with weapons, walked and attacked (not all presets, not the Warlord).
