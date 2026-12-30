@@ -516,7 +516,7 @@ def render(rig, base, own, items, out, views, res, samples):
             ns, (az, el) = scenes[v]
             F = X.dress(rig, allm, ns, skin, hair, mat)
             lb.pose_worn(F, STAND)
-            lb.shot(cam, tt, out / f"{v}.png", (0, 0, h * .5), h * 3.05, az, el, 85, (int(res * 1.12), res))
+            lb.shot(cam, tt, out / f"{v}.png", (0, 0, h * .5), h * 3.5, az, el, 85, (int(res * 1.12), res))
             X.clear(F)
 
 
