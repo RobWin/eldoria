@@ -204,13 +204,11 @@ local cases: { Case } = {
 			local rules: any = {}
 			expect(not pcall(P.setDirectional, rules, noop), "missing functions raise")
 			for _, name in ipairs({
-				"isGuard",
 				"newState",
-				"wish",
-				"settle",
 				"raise",
 				"lower",
-				"protectingDirection",
+				"protects",
+				"mirror",
 				"guardThrough",
 			}) do
 				rules[name] = noop
@@ -232,8 +230,38 @@ local cases: { Case } = {
 				error("owner bug")
 			end)
 			expect(P.guard({}) == nil, "error = no guard, the shield question is not asked")
+			expect(P.attackDirection({}) == nil, "nothing to ask")
+			expect(not pcall(P.setDirectional, rules, noop, "left"), "malformed attack function raises")
+			local attack: any = "left"
+			P.setDirectional(rules, noop, function(): any
+				return attack
+			end)
+			expect(P.attackDirection({}) == "left", "attack direction")
+			attack = 1
+			expect(P.attackDirection({}) == nil, "malformed direction")
+			P.setDirectional(rules, noop, function()
+				error("owner bug")
+			end)
+			expect(P.attackDirection({}) == nil, "error = no direction")
 			P.setDirectional(nil)
 			expect(P.guard({}) == "shield" and P.directionalRules() == nil, "cleared")
+			expect(P.attackDirection({}) == nil, "cleared too")
+		end,
+	},
+	{
+		name = "BlockRules: a free block never breaks, also at 0 Energy; a paid one still does",
+		run = function(s)
+			local R = s.rules
+			local cfg = table.clone(R.DEFAULTS)
+			cfg.energyPerDamage, cfg.minRaiseEnergy = 0, 0
+			expect(#R.validate(cfg) == 0, "valid")
+			local state = R.newState()
+			R.raise(state, 0, cfg)
+			local cost, broke = R.absorb(state, 1, 0, 1000, cfg)
+			expect(cost == 0 and broke == false and R.isRaised(state), "free")
+			expect(not R.isBroken(state, 1), "not broken")
+			cost, broke = R.absorb(state, 1, 0, 0, R.DEFAULTS)
+			expect(cost == 0 and broke == true, "legacy rule unchanged at 0 Energy")
 		end,
 	},
 	{

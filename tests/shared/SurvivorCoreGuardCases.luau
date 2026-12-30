@@ -1553,12 +1553,12 @@ local cases: { Case } = {
 			assert(
 				string.find(
 					vendor,
-					"blockRemote.OnServerEvent:Connect(function(player, wantsToBlock, direction)\n"
+					"blockRemote.OnServerEvent:Connect(function(player, wantsToBlock)\n"
 						.. '\t\tif typeof(wantsToBlock) ~= "boolean" then\n\t\t\treturn',
 					1,
 					true
 				),
-				"BlockIntent must accept a boolean first; the direction is optional"
+				"BlockIntent must accept a boolean and nothing else"
 			)
 			assert(string.find(vendor, 'Remotes.event("SprintIntent")', 1, true), "SprintIntent remote")
 			assert(

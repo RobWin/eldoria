@@ -1,13 +1,11 @@
 --!strict
 --[[
-	DirectionIntent - pure rules that turn input into one of three attack/guard directions ("left", "right", "middle").
+	DirectionIntent - pure rules that turn input into one of three attack directions ("left", "right", "middle").
 	No requires, no services; time is injected.
 
 	KEYBOARD (keyboard and mouse; WASD instead of mouse movement). a, d, w = the key is held; S is ignored.
 	  attackFromKeys(a, d, w) -> direction   A -> "left", D -> "right", W -> "middle" (overhead), no key -> "right";
 	                                         W+A -> "left", W+D -> "right"; A+D together -> W ? "middle" : "right"
-	  guardFromKeys(a, d, w) -> direction?   the same, but nil without a direction key and for A+D without W: the
-	                                         caller guards "front" then, exactly as on the gamepad
 
 	EXPLICIT DIRECTION (gamepad stick, touch swipe; no cursor lock needed)
 	  new() -> sampler                       holds the chosen direction; initial direction "right"
@@ -106,26 +104,15 @@ function DirectionIntent.swipe(dx: number, dy: number): string?
 	return "middle"
 end
 
--- Keys held at this moment (a = A, d = D, w = W); S never counts. nil = no direction key decides.
-local function fromKeys(a: boolean, d: boolean, w: boolean): string?
-	if a and d then
-		return if w then "middle" else nil
-	elseif a then
-		return "left"
-	elseif d then
-		return "right"
-	elseif w then
-		return "middle"
-	end
-	return nil
-end
-
+-- Keys held at this moment (a = A, d = D, w = W); S never counts. Only `true` counts as held.
 function DirectionIntent.attackFromKeys(a: boolean, d: boolean, w: boolean): string
-	return fromKeys(a == true, d == true, w == true) or DirectionIntent.INITIAL
-end
-
-function DirectionIntent.guardFromKeys(a: boolean, d: boolean, w: boolean): string?
-	return fromKeys(a == true, d == true, w == true)
+	local left, right = a == true, d == true
+	if left and not right then
+		return "left"
+	elseif right and not left then
+		return "right"
+	end
+	return if w == true then "middle" else DirectionIntent.INITIAL
 end
 
 return DirectionIntent

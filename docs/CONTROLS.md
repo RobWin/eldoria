@@ -11,7 +11,7 @@ Source: `src/shared/Eldoria/InputMap.luau`. Mouse buttons are not in it: they ne
 |---|---|---|---|
 | attack, use | - | left mouse button (`Tool.Activated`); with the directional sword prototype the direction comes from the held keys: A left, D right, W overhead, none right | R2 (the engine activates the Tool) |
 | `bowDraw` | Gameplay | left mouse button (in `EldoriaBow`) | R2, hold and let go |
-| `block` | Gameplay | right mouse button (in `EldoriaBlock`); sword guard direction from the held keys, front without one | L2 |
+| `block` | Gameplay | right mouse button (in `EldoriaBlock`); no direction, also not with the directional sword prototype | L2 |
 | `sprint` | Gameplay | LeftShift | L3 |
 | `stance` (crouch) | Gameplay | LeftControl | R3 |
 | `dodge` | Gameplay | V | B |
