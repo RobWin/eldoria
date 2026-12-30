@@ -17,6 +17,12 @@ export const FAMILIES = [
   { spec: 'enemy-cave-troll-v1', template: 'CaveTroll', label: 'Cave Troll' },
   { spec: 'enemy-goblin-v1', template: 'Goblin', label: 'Goblin' },
   { spec: 'enemy-kobold-v1', template: 'Kobold', label: 'Kobold' },
+  { spec: 'enemy-zombie-v1', template: 'Zombie', label: 'Zombie' },
+  { spec: 'enemy-skeleton-archer-v1', template: 'SkeletonArcher', label: 'Skeleton Archer' },
+  { spec: 'enemy-bandit-v1', template: 'Bandit', label: 'Bandit' },
+  { spec: 'enemy-orc-shaman-v1', template: 'OrcShaman', label: 'Orc Shaman' },
+  { spec: 'enemy-shadow-cultist-v1', template: 'ShadowCultist', label: 'Shadow Cultist' },
+  { spec: 'enemy-necromancer-v1', template: 'Necromancer', label: 'Necromancer' },
 ];
 
 export function assetIds() {

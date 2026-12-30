@@ -402,6 +402,11 @@ local cases: { Case } = {
 				"ElfRogue",
 				"Goblin",
 				"Skeleton",
+				"Zombie",
+				"SkeletonArcher",
+				"OrcShaman",
+				"ShadowCultist",
+				"Necromancer",
 			}) do
 				local p = s.personalities.byTemplate[name]
 				expect(p.combos and #p.combos >= 2 and p.combo > 0, name .. " has combos")

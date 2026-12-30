@@ -1,7 +1,7 @@
-"""Static GLB per enemy preset (orc and skeleton warriors, minotaur, cave troll, goblin, kobold, zombie, skeleton archer, bandit, orc shaman, shadow cultist, necromancer) for a Roblox upload. Builds every preset of the presets files through the
+"""Static GLB per enemy preset (orc and skeleton warriors, minotaur, cave troll, goblin, kobold, zombie, skeleton archer, bandit, orc shaman, shadow cultist, necromancer, demon, treant) for a Roblox upload. Builds every preset of the presets files through the
 generators' own build_meshes / check; never opens or saves a .blend of the repository for writing and never overwrites a file.
 
-  blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python <this> -- [--family orc|skeleton|minotaur|cave-troll|goblin|kobold|zombie|skeleton-archer|bandit|orc-shaman|shadow-cultist|necromancer] [--preset ID] [--version N] [--out DIR]
+  blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python <this> -- [--family orc|skeleton|minotaur|cave-troll|goblin|kobold|zombie|skeleton-archer|bandit|orc-shaman|shadow-cultist|necromancer|demon|treant] [--preset ID] [--version N] [--out DIR]
 
 Output: DIR/enemy-<preset id>-v<N>.glb, DIR defaults to %USERPROFILE%/Documents/EldoriaUpload.
 
@@ -28,7 +28,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 FAMILIES = {"orc": "enemy_orc_warrior", "skeleton": "enemy_skeleton_warrior", "minotaur": "enemy_minotaur", "cave-troll": "enemy_cave_troll",
             "goblin": "enemy_goblin", "kobold": "enemy_kobold", "zombie": "enemy_zombie", "skeleton-archer": "enemy_skeleton_archer",
-            "bandit": "enemy_bandit", "orc-shaman": "enemy_orc_shaman", "shadow-cultist": "enemy_shadow_cultist", "necromancer": "enemy_necromancer"}
+            "bandit": "enemy_bandit", "orc-shaman": "enemy_orc_shaman", "shadow-cultist": "enemy_shadow_cultist", "necromancer": "enemy_necromancer",
+            "demon": "enemy_demon", "treant": "enemy_treant"}
 ARGV = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 TOL = 1.5 / 255
 # palette entries that must show up unshaded or nearly so: (slot, kind, palette key); only the eyes slot may be absent (Common skeleton)
@@ -45,6 +46,8 @@ SAMPLES = {
     "orc-shaman": [("body", "fixed", "skin"), ("cape", "fixed", "robe"), ("belt", "fixed", "gold"), ("boots", "fixed", "boot")],
     "shadow-cultist": [("torso", "fixed", "robe"), ("tasset", "fixed", "robe"), ("eyes", "fixed", "glow"), ("belt", "fixed", "gold"), ("boots", "fixed", "boot")],
     "necromancer": [("body", "fixed", "glove"), ("torso", "fixed", "robe"), ("tasset", "fixed", "robe"), ("belt", "fixed", "gold"), ("boots", "fixed", "boot")],
+    "demon": [("body", "fixed", "glove"), ("cape", "fixed", "trim"), ("horns", "fixed", "horn_dk"), ("belt", "fixed", "gold"), ("boots", "fixed", "boot")],
+    "treant": [("tasset", "fixed", "wood"), ("belt", "fixed", "leather"), ("belt", "fixed", "emblem"), ("boots", "fixed", "gold")],
 }
 
 

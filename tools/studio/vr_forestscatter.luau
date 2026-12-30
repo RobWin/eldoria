@@ -27,7 +27,8 @@
 	VierReiche_Natur.<realm> (median size, measured trunk), so vr_landscape scatter/repair/grow come first. At most
 	MAX_KINDS species per realm and family; a realm without trees of a family it needs borrows them from another realm
 	(human conifers from the dwarves). Colours are not copied: crowns without a texture get ForestScatterRules.leafColor.
-	Giants use the same templates.
+	Giants use the same templates. Toy species (env-toy-*) are scaled uniformly by scale and painted white or in their colour
+	(ForestScatterRules.colorOf); vr_toytrees { floor = true } swaps the templates of an earlier bake without a new one.
 
 	MASK  8 x 8 studs per field. Blocked: buildings and everything else that is built (all parts below workspace that are
 	near the ground, but not the planted nature), doors, starts, extraction points, camps, loot, footpaths. Saved trunks
@@ -947,7 +948,8 @@ local function cleanTemplate(source, name)
 end
 
 -- The template of an upload, or nil and a reason.
-local function makeTemplate(name, spec)
+local function makeTemplate(rules, name)
+	local spec = rules.SPECIES[name]
 	local source, reason = loadAsset(spec.assetId)
 	if source == nil then
 		return nil, reason
@@ -962,7 +964,15 @@ local function makeTemplate(name, spec)
 		source:Destroy()
 		return nil, string.format("the upload has %d parts, exactly one MeshPart is needed", #found)
 	end
+	if spec.scale ~= nil then
+		found[1].Size *= spec.scale
+	end
 	local part = cleanTemplate(found[1], name)
+	local r, g, b = rules.colorOf(name)
+	if r ~= nil then
+		part.Color = Color3.fromRGB(r, g, b)
+		part:SetAttribute("Spielzeug", true) -- vr_toytrees { floor = true } has nothing to do here
+	end
 	source:Destroy()
 	return part, nil
 end
@@ -1151,7 +1161,7 @@ function M.bake(what)
 	end
 	for name in rules.speciesOf(rects) do
 		local spec = rules.SPECIES[name]
-		local part, reason = makeTemplate(name, spec)
+		local part, reason = makeTemplate(rules, name)
 		if part == nil then
 			folder:Destroy()
 			return fail(string.format("%s (%s, %d): %s", name, spec.source, spec.assetId, tostring(reason)))

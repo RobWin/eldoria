@@ -19,14 +19,16 @@
 	  FigureLibrary.isBuilt(id)
 	  FigureLibrary.wearPlan(id)                     -- plan, template for CharacterKitWear.wear; nil while not built
 	  FigureLibrary.kitId(raceId, body?)             -- KITS id of that race and body (LookData.kitChoice().body), or nil;
-	                                                 -- a male human gets Human_m_robelior (two assets) once it is built
+	                                                 -- a male human gets Human_m_robelior (two assets) once it is built;
+	                                                 -- nil also for a race with a ready-made figure (Orc) whose kit is not
+	                                                 -- uploaded or could not be built: playerPreset is worn then
 	  FigureLibrary.kitReady(raceId, body?)          -- that modular kit is built; without a body: any kit of the race;
 	                                                 -- false for a male human while Human_m_robelior is loading
 	  FigureLibrary.kitPlan(raceId, choice)          -- plan, library for CharacterKitWear.wear; nil while not built.
 	                                                 -- choice: LookData.kitChoice,
-	                                                 -- its body picks the kit
+	                                                 -- its body picks the kit; nil: the first preset of the kit
 	  FigureLibrary.previewModel(raceId, choice?)    -- new unparented, anchored copy of what a player of that race wears;
-	                                                 -- choice: LookData.kitChoice for a kit race; nil while not built
+	                                                 -- choice: LookData.kitChoice; nil while not built
 	  FigureLibrary.mix(kitManifest, unit)           -- random allowed kit choice; unit(n) in [0, 1) per slot (pure)
 	  FigureLibrary.enemyModel(template, unit)       -- new unparented figure of ENEMY_KITS; nil: use the
 	                                                 -- CreatureFactory model
@@ -78,7 +80,8 @@ FigureLibrary.RACES = {
 	{ race = "bandit_e", template = "Bandit", assetId = 130698752641485 },
 	{ race = "bandit_f", template = "Bandit", assetId = 109278802390473 },
 } :: { Race }
--- Player races (RaceData ids) and their manifest races, the default first; Human wears a modular kit instead (RACE_KITS).
+-- Player races (RaceData ids) and their manifest races, the default first; Human wears a modular kit instead
+-- (RACE_KITS), Orc too as soon as that kit is built.
 FigureLibrary.PLAYER_RACES = {
 	Elf = { "robelior_elf_m", "elf_f" },
 	Orc = { "robelior_orc" },
@@ -92,6 +95,12 @@ export type Kit = { manifest: string, assetId: number, knightManifest: string?, 
 FigureLibrary.ROBELIOR_BASE_ASSET_ID = 125711025222852
 FigureLibrary.ROBELIOR_KNIGHT_ASSET_ID = 101360452151432
 local ROBELIOR = "Human_m_robelior"
+-- The modular Robelior races: KITS id -> manifest. Each names its uploaded assets itself (assetId, mouthAssetId); 0 =
+-- not uploaded: nothing is loaded and players keep the ready-made figure, which is also the first preset of the kit.
+-- The ids are not "Orc" or "Dwarf": the attribute EldoriaFigure "kit_dwarf" stands for the older dwarf kit (EquipmentVisuals).
+local RACE_KIT_MANIFESTS = {
+	robelior_orc = "KitManifestRobeliorOrc",
+}
 -- Player races dressed from separately chosen parts.
 FigureLibrary.KITS = {
 	Human_m = { manifest = "KitManifestHumanM", assetId = 92413348831447 },
@@ -104,9 +113,16 @@ FigureLibrary.KITS = {
 		knightAssetId = FigureLibrary.ROBELIOR_KNIGHT_ASSET_ID,
 	},
 } :: { [string]: Kit }
+FigureLibrary.KIT_MOUTHS = {} :: { [string]: number } -- [EldoriaFigure id] = mouth asset, read by MouthLibrary
+for id, name in RACE_KIT_MANIFESTS do
+	local kitData = require((script :: any).Parent[name]) :: any
+	FigureLibrary.KITS[id] = { manifest = name, assetId = kitData.assetId }
+	FigureLibrary.KIT_MOUTHS["kit_" .. id] = kitData.mouthAssetId
+end
 -- Player race (RaceData id) -> body (LookData kitBody) -> KITS id; "default" for a race with a single body.
 FigureLibrary.RACE_KITS = {
 	Human = { m = "Human_m", f = "Human_f" },
+	Orc = { default = "robelior_orc" },
 } :: { [string]: { [string]: string } }
 -- Enemy types (config.Template) whose figure is built from a kit of KITS while none of their presets (RACES) is
 -- built. outfit: the one they all wear; outfitTint: RGB multiplied into the outfit layers only, so that a
@@ -896,12 +912,21 @@ local function kitRules(): any
 end
 
 -- The one place that chooses the kit: the Robelior kit for a male human once it is built, else the KITS id of the
--- race and body (Human_m stays the fallback), nil for none.
+-- race and body (Human_m stays the fallback), nil for none. A race that also has a ready-made figure gets its kit only
+-- while that is loading or built.
 function FigureLibrary.kitId(raceId: any, body: any?): string?
 	local bodies = FigureLibrary.RACE_KITS[raceId]
 	local id = bodies and bodies[if body == nil then "default" else body]
 	if id == "Human_m" and kits[ROBELIOR] then
 		return ROBELIOR
+	end
+	if
+		id
+		and not kits[id]
+		and FigureLibrary.PLAYER_RACES[raceId]
+		and (FigureLibrary.KITS[id].assetId == 0 or FigureLibrary.settled("kit_" .. id))
+	then
+		return nil
 	end
 	return id
 end
@@ -928,13 +953,14 @@ function FigureLibrary.kitReady(raceId: any, body: any?): boolean
 	return false
 end
 
-function FigureLibrary.kitPlan(raceId: any, choice: any): (any, any)
-	local kit, id = wearableKit(raceId, choice.body)
+function FigureLibrary.kitPlan(raceId: any, choice: any?): (any, any)
+	local kit, id = wearableKit(raceId, choice and choice.body)
 	if not kit then
 		return nil, nil
 	end
+	local worn = choice or kit.manifest.presets[1]
 	local plan =
-		kitRules().plan(kit.manifest, if id == ROBELIOR then robeliorChoice(kit.manifest, choice) else choice)
+		kitRules().plan(kit.manifest, if id == ROBELIOR then robeliorChoice(kit.manifest, worn) else worn)
 	for _, layer in plan.layers do
 		layer.frame = CFrame.new(vec(layer.offset)) * kit.turn
 		layer.color = Color3.fromRGB(layer.rgb[1], layer.rgb[2], layer.rgb[3])
@@ -947,7 +973,7 @@ end
 -- plus the invisible body part Head, which the portrait is framed from. No joints, Humanoid or scripts.
 function FigureLibrary.previewModel(raceId: any, choice: any?): any
 	local plan, source
-	if FigureLibrary.RACE_KITS[raceId] and choice then
+	if FigureLibrary.kitId(raceId, choice and choice.body) then
 		plan, source = FigureLibrary.kitPlan(raceId, choice)
 	else
 		plan, source = FigureLibrary.wearPlan(FigureLibrary.playerPreset(raceId))
@@ -1204,6 +1230,9 @@ function FigureLibrary.start(overrides: any?)
 	local function startKit(id: string, entry: Kit)
 		deps.spawn(function()
 			local ok, err = pcall(function()
+				if entry.assetId == 0 then
+					return -- not uploaded
+				end
 				local kitData = require((script :: any).Parent[entry.manifest]) :: any
 				local problems = kitRules().problems(kitData)
 				for _, problem in problems do

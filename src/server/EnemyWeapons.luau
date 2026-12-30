@@ -21,6 +21,11 @@ EnemyWeapons.BY_TEMPLATE = {
 	OrcRaider = { "DaggerOrcBone", "DaggerOrc", "SwordOrcSlab", "SpearOrc", "HammerOrcMaul" },
 	DwarfOutlaw = { "SwordDwarfShort", "SwordDwarfBroad", "SpearDwarf", "DaggerDwarfMining" },
 	ElfRogue = { "SwordElfShort", "DaggerElfThorn", "SpearElf", "SwordElfLeafBlade" },
+	-- Melee only so far: no bow and no staff item exists for them. The Zombie is absent, it fights with empty hands.
+	SkeletonArcher = { "DaggerUndead" },
+	OrcShaman = { "DaggerOrcBone" },
+	ShadowCultist = { "DaggerUndead" },
+	Necromancer = { "DaggerUndead" },
 } :: { [string]: { string } }
 
 -- Hand point relative to the root centre (= Body at rest) for the giants, whose hand is not at the end of a hanging

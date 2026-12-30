@@ -1,0 +1,86 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_treant.py --write-data; presets of assets/characters/robelior-treant.parts.json",
+ "kit": "robelior-enemies",
+ "tiers": "names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dry grey wood without bracers; Rare has teal leaves on dark wood, Legendary autumn fire colours on near-black wood.",
+ "presets": [
+  {
+   "id": "treant_common",
+   "race": "treant",
+   "role": "brute",
+   "tier": "Common",
+   "maxTriangles": 34000,
+   "picks": {
+    "body": "body.treant_bark",
+    "head": "head.treant_block",
+    "eyes": "eyes.treant_ink",
+    "face": "face.treant_smirk",
+    "torso": "torso.treant_planks",
+    "shoulders": "shoulders.treant_leaves",
+    "belt": "belt.treant_emblem",
+    "tasset": "tasset.treant_skirt",
+    "boots": "boots.treant_bands",
+    "crown": "crown.treant_trees"
+   }
+  },
+  {
+   "id": "treant_uncommon",
+   "race": "treant",
+   "role": "brute",
+   "tier": "Uncommon",
+   "maxTriangles": 34000,
+   "picks": {
+    "body": "body.treant_bark",
+    "head": "head.treant_block",
+    "eyes": "eyes.treant_ink",
+    "face": "face.treant_smirk",
+    "torso": "torso.treant_planks",
+    "shoulders": "shoulders.treant_leaves",
+    "bracers": "bracers.treant_leafy",
+    "belt": "belt.treant_emblem",
+    "tasset": "tasset.treant_skirt",
+    "boots": "boots.treant_bands",
+    "crown": "crown.treant_trees"
+   }
+  },
+  {
+   "id": "treant_rare",
+   "race": "treant",
+   "role": "brute",
+   "tier": "Rare",
+   "maxTriangles": 34000,
+   "picks": {
+    "body": "body.treant_bark",
+    "head": "head.treant_block",
+    "eyes": "eyes.treant_ink",
+    "face": "face.treant_smirk",
+    "torso": "torso.treant_planks",
+    "shoulders": "shoulders.treant_leaves",
+    "bracers": "bracers.treant_leafy",
+    "belt": "belt.treant_emblem",
+    "tasset": "tasset.treant_skirt",
+    "boots": "boots.treant_bands",
+    "crown": "crown.treant_trees"
+   }
+  },
+  {
+   "id": "treant_legendary",
+   "race": "treant",
+   "role": "brute",
+   "tier": "Legendary",
+   "maxTriangles": 34000,
+   "picks": {
+    "body": "body.treant_bark",
+    "head": "head.treant_block",
+    "eyes": "eyes.treant_ink",
+    "face": "face.treant_smirk",
+    "torso": "torso.treant_planks",
+    "shoulders": "shoulders.treant_leaves",
+    "bracers": "bracers.treant_leafy",
+    "belt": "belt.treant_emblem",
+    "tasset": "tasset.treant_skirt",
+    "boots": "boots.treant_bands",
+    "crown": "crown.treant_trees"
+   }
+  }
+ ]
+}

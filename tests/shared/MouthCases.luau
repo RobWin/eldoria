@@ -2,7 +2,7 @@
 -- Tests for the mouth movement: MouthMotion, MouthTracks, MouthManifest, MouthLibrary and MouthView, on Lune's Roblox Instances with a
 -- fake asset loader. No Studio execution: InsertService, AudioAnalyzer, TimePosition and the look are not covered.
 -- Subject: { motion, tracks, manifest, view, newLibrary, figures = FigureLibrary, wear = CharacterKitWear, human = KitManifestRobeliorHumanM,
--- raceFigures, roblox, read }.
+-- orcKit = KitManifestRobeliorOrc, raceFigures, roblox, read }.
 type Case = { name: string, run: (any) -> () }
 
 local cases: { Case } = {}
@@ -12,6 +12,7 @@ end
 
 local SHAPES = { closed = true, small = true, mid = true, wide = true, round = true, rest = true }
 local HUMAN = "kit_human_m_robelior"
+local ORC_KIT = "kit_robelior_orc"
 
 add("loudness: silence, noise and bad numbers keep it shut; the cue volume is divided out", function(s)
 	local M = s.motion
@@ -173,10 +174,17 @@ add("manifest: every face and figure that players wear has a complete pack of th
 	for id in s.newLibrary().ASSETS do
 		complete(id)
 	end
-	local faces = s.manifest[HUMAN].faces
-	for _, option in s.human.slots.face.order do
-		local key = `face__{option}__Head__fixed`
-		assert(faces[key] and near(faces[key].size, s.human.meshes[key].size, 1e-6), key)
+	for id, assetId in s.figures.KIT_MOUTHS do
+		complete(id)
+		assert(type(assetId) == "number", id)
+	end
+	assert(s.figures.KIT_MOUTHS[ORC_KIT] == s.orcKit.mouthAssetId, "the orc kit names its mouths")
+	for id, kit in { [HUMAN] = s.human, [ORC_KIT] = s.orcKit } do
+		local faces = s.manifest[id].faces
+		for _, option in kit.slots.face.order do
+			local key = `face__{option}__Head__fixed`
+			assert(faces[key] and near(faces[key].size, kit.meshes[key].size, 1e-6), key)
+		end
 	end
 	for _, race in s.raceFigures.races do
 		for _, preset in race.presets do
@@ -305,6 +313,17 @@ add(
 		s.view.show(s.roblox.Instance.new("Model"), "wide")
 	end
 )
+
+add("library: each face of the orc kit gets its own mouth at rest", function(s)
+	for _, option in s.orcKit.slots.face.order do
+		local key = `face__{option}__Head__fixed`
+		local character, layers = dressed(s, ORC_KIT, key, s.orcKit.meshes[key].size)
+		local module, warnings = library(s, ORC_KIT, fakePack(s, ORC_KIT))
+		assert(#warnings == 0 and module.dress(character), option)
+		assert(layers:FindFirstChild(`mouth__{option}__Head__fixed`), option .. ": mouth")
+		assert(layers:FindFirstChild(key) == nil, option .. ": face replaced")
+	end
+end)
 
 add("library: a character dressed before the pack arrived gets its mouths too", function(s)
 	local id = "robelior_orc_v1"

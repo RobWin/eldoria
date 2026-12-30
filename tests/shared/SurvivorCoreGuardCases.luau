@@ -569,7 +569,7 @@ local cases: { Case } = {
 				assert(listed[name], "template not in ENEMY_TEMPLATES: " .. name)
 			end
 			assert(
-				nServer == 19 and nListed == nServer,
+				nServer == 24 and nListed == nServer,
 				string.format("server %d, listed %d", nServer, nListed)
 			)
 		end,
@@ -666,7 +666,7 @@ local cases: { Case } = {
 			)
 			assert(string.find(server, "not disabledSpawns[i]", 1, true), "disabled spawn must not retry")
 			local _, templates = string.gsub(server, '\tTemplate = "', "")
-			assert(templates == 19, "expected 19 enemy archetypes, found " .. templates)
+			assert(templates == 24, "expected 24 enemy archetypes, found " .. templates)
 			local _, spawns = string.gsub(server, "makeEnemy%(", "")
 			-- Definition, Greenvale spawner and realm camp director, Studio-only test enemies (TestPickerCases).
 			assert(spawns == 4, "every enemy must be created through makeEnemy")
@@ -778,8 +778,15 @@ local cases: { Case } = {
 				string.find(syncFn, "SurvivorCorePort.notePushed(player, inv)", 1, true),
 				"syncInventory must record the pushed projection"
 			)
-			local leave =
-				string.find(server, "\tinventories[player] = nil\n\tSurvivorCorePort.forget(player)", 1, true)
+			-- Only the capture of a leaving realm player comes between: it still reads the port (ADR 0024).
+			local leave = string.find(
+				server,
+				"\tinventories[player] = nil\n\tif expeditionWorld ~= nil then\n"
+					.. "\t\texpeditionWorld.captureLeave(player) -- still needs the ledger and the worn pieces\n\tend\n"
+					.. "\tSurvivorCorePort.forget(player)",
+				1,
+				true
+			)
 			assert(leave, "PlayerRemoving must forget the player in the port")
 		end,
 	},
@@ -2174,6 +2181,8 @@ local cases: { Case } = {
 				["117780680219008"] = true, -- robelior_mouthpack_dwarf
 				["99368682887136"] = true, -- robelior_mouthpack_orc
 				["88132176182433"] = true, -- robelior_figure_orc
+				["105746221831927"] = true, -- kit_robelior_orc
+				["71893974077487"] = true, -- robelior_mouths_orc
 				["88602491481972"] = true, -- robelior_bandit_a
 				["127684222239556"] = true, -- robelior_bandit_b
 				["78838652016443"] = true, -- robelior_bandit_c
@@ -2225,6 +2234,30 @@ local cases: { Case } = {
 				["87492535106177"] = true, -- kobold_uncommon
 				["138932260110483"] = true, -- kobold_rare
 				["127945927297841"] = true, -- kobold_legendary
+				["98645334993940"] = true, -- zombie_common
+				["135058180360782"] = true, -- zombie_uncommon
+				["120588061927013"] = true, -- zombie_rare
+				["95079413943927"] = true, -- zombie_legendary
+				["99190519061652"] = true, -- skeleton_archer_common
+				["70541677870307"] = true, -- skeleton_archer_uncommon
+				["132817438054678"] = true, -- skeleton_archer_rare
+				["72250951096988"] = true, -- skeleton_archer_legendary
+				["79430215977619"] = true, -- bandit_common
+				["131212014907459"] = true, -- bandit_uncommon
+				["84646406025020"] = true, -- bandit_rare
+				["99274227483977"] = true, -- bandit_legendary
+				["133341892865873"] = true, -- orc_shaman_common
+				["90597327001099"] = true, -- orc_shaman_uncommon
+				["108784591223706"] = true, -- orc_shaman_rare
+				["91463099352888"] = true, -- orc_shaman_legendary
+				["131622287473923"] = true, -- shadow_cultist_common
+				["122755892021538"] = true, -- shadow_cultist_uncommon
+				["119295462064384"] = true, -- shadow_cultist_rare
+				["112781661470317"] = true, -- shadow_cultist_legendary
+				["134590592423220"] = true, -- necromancer_common
+				["101770844984882"] = true, -- necromancer_uncommon
+				["83205744211544"] = true, -- necromancer_rare
+				["96190024148661"] = true, -- necromancer_legendary
 				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
 				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
 				["135629253292812"] = true, -- hideout-campfire

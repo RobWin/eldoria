@@ -113,7 +113,7 @@ local builder = require(script.Parent.HideoutBuilder).new({
 
 hideoutModels.start()
 
--- ===== Arrival at the hideout (one-time, after a transit import only) =====
+-- ===== Arrival at the hideout (one-time, after a transit or recovery import only) =====
 -- The state object exists before the transit holder is set and before the session: an import can run before the goto
 -- rules below exist. `goHome` is filled in with them; until then the arrival waits (hasPlot is false).
 local ARRIVAL_WINDOW = 60 -- seconds from character-ready in which the arrival may still fire
@@ -479,7 +479,8 @@ for _, player in ipairs(Players:GetPlayers()) do
 	watch(player)
 end
 
--- The chest content travels with the player between hub and realms (ADR 0024).
+-- The chest content travels with the player between hub and realms (ADR 0024). After a disconnect in a realm the same
+-- import adds the recovered content to a chest that may already be in use, also up to a minute after the join.
 if placeBoot.transit then
 	require(script.Parent.TransitWorld).get().setHolder({
 		freeze = session.freeze,
@@ -495,7 +496,7 @@ if placeBoot.transit then
 			queueView(player)
 			local stored = session.import(player, stash, id, extras)
 			if stored then
-				-- Only a transit arrival arms the one-time go home; a fresh join never does.
+				-- Only a claimed transit or recovery record arms the one-time go home; a join without one never does.
 				arrival.arm(player)
 				arrival.poke(player)
 			end

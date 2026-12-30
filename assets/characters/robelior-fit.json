@@ -72,7 +72,7 @@
       "torso": "outfit", "boots": "footwear", "helmet": "headgear", "hood": "headgear", "hair": "hairstyle",
       "legs": "legs", "beard": "beard", "face": "face", "shoulders": "shoulders", "bracers": "bracers", "gloves": "gloves", "belt": "belt", "cape": "cape", "body": "body"
     },
-    "runtimeNote": "KitRules.plan currently wears only face, beard, headgear, outfit, hairstyle, legs, shins and footwear; shoulders, bracers, gloves, belt and cape are manifest data until the runtime owner extends the rules."
+    "runtimeNote": "KitRules.plan wears face, beard, headgear, outfit, hairstyle, legs, shins, footwear, shoulders, belt and bracers; gloves and cape are manifest data until the runtime owner extends the rules."
   },
   "races": {
     "human": {
