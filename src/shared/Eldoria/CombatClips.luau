@@ -1,7 +1,8 @@
 --!strict
 -- The converted sword cuts of AnimationClips as swings in the MeleePoseData format. The KayKit cuts (get) are what
 -- MeleePoseDriver plays as the variant LIBRARY of the sword combo; the gripped UAL2 cuts (getDirectional) are its variant
--- DIRECTIONAL_LIBRARY of the directional sword, which nothing selects yet. Pure presentation data, no Roblox services; see
+-- DIRECTIONAL_LIBRARY of the directional sword, which the directional prototype
+-- plays without a shield, not sneaking. Pure presentation data, no Roblox services; see
 -- docs/ANIMATION-PIPELINE.md.
 --
 -- RETIMING of the combo: the step keeps the markers and the duration of its MeleePoseData clip, so trails, hit and send

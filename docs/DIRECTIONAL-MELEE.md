@@ -234,6 +234,13 @@ release, nothing else.
 **Animation** (`DirectionalPoseData`, `DirectionalSwing`, `MeleeAnimator:playDirectional`). Each pose key has a clip of its
 own, played 1:1 from the click under the pose type `swordDirectional`; the combo clips `sword_1` to `sword_3` are not used.
 
+**Library cuts.** Upright and without a shield, `right`, `left` and `overhead` play the three cuts of the Universal Animation
+Library instead (variant `directionalLibrary`), for the own character and for other players. `Hit` is still at 0.60 s and `End`
+at 0.87 s; the strike and its sound start at 0.533 s (`overhead` 0.50 s) and `TrailOff` is at 0.633 s. `thrust`, sneaking and a
+worn shield keep the clips described below. Standing, the sword stays 0.3 studs off ground, body, head and left arm in the
+offline model; walking is not proven, and does not carry the waist turn of the clip yet. Times, corrections and measurements:
+[ANIMATION-PIPELINE](ANIMATION-PIPELINE.md#directional-library-cuts). The table is for the clips of `DirectionalPoseData`:
+
 | Time | Part of the clip |
 | --- | --- |
 | 0 - 0.20 s | About 70 % of the way back, linear, torso ahead of the arm |
@@ -341,6 +348,10 @@ swing that was already running when a character is first seen is not shown.
 - The sword guard, the partial block, the choice of the guard pose and the three directions were not seen in Studio either.
 - The four clips, the overhead clip with a shield and the four guard poses were checked in Lune only (offline body model), not seen in
   Studio.
+- The library cuts were not seen in the game in Studio. Cancelling a cut without a guard (action lock) is not tested; a measurement put the sword of a Dwarf 0.51 studs into the ground on a cancelled left cut. Pinned known gap (to be fixed later): a sword guard raised in the middle of
+  a cut right, left or overhead makes the sword visibly jump in the first two frames of the 0.1 s fade (roll up to 68.9 degrees per
+  frame, limit 45; ground down to -0.14 studs, limit 0.6; head -0.02, limit 0) and can push it into the ground. Not seen in Studio.
+  `SwordGuardCases` pins the measured worst values per cut for those frames so they cannot get worse.
 - The guard poses do not turn the torso or the head. On wide bodies the forearm of guard `left` touches the chest.
 - A blocked hit only turns the guard to its side; there is no recoil.
 - The guard pose is chosen once per raise and per blocked hit, so a blow that begins later turns it only when it lands.

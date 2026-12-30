@@ -152,7 +152,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "directional combat: the overhead with a worn shield plays the shield clip, without one the normal clip",
+		name = "directional combat: the overhead with a worn shield plays the shield clip, without one the library cut",
 		run = function(s)
 			local D, driver = s.modules.DirectionalSwing, s.modules.MeleePoseDriver
 			local CFrame = s.roblox.CFrame
@@ -167,13 +167,20 @@ local cases: { Case } = {
 				eq(world.log(), "MeleeIntent", "sent")
 				world.frames(24)
 				local step = D.STEPS.overhead
-				local variant = if shielded then driver.SHIELD else nil
+				local variant = if shielded then driver.SHIELD else driver.DIRECTIONAL_LIBRARY
 				local checked = 0
 				for _, sample in ipairs(driver.evaluate(D.WEAPON_TYPE, step, 24 / 60, variant)) do
 					if sample.part == "RightLowerArm" then
 						local shown =
 							character:FindFirstChild("RightLowerArm"):FindFirstChild("RightElbow").Transform
-						local wanted = CFrame.fromEulerAnglesYXZ(math.rad(sample.rx), 0, 0)
+						local function turned(pose: any): any
+							return CFrame.fromEulerAnglesYXZ(
+								math.rad(pose.rx),
+								math.rad(pose.ry),
+								math.rad(pose.rz)
+							)
+						end
+						local wanted = turned(sample.from):Lerp(turned(sample.to), sample.alpha)
 						local _, turn = (wanted:Inverse() * shown):ToAxisAngle()
 						assert(
 							math.abs(turn) < math.rad(0.2),
@@ -323,11 +330,14 @@ local cases: { Case } = {
 			swing()
 			world.frames(6)
 			assert(world.posed(character), "the wind-up shows at once")
-			world.frames(22) -- 0.467 s
+			local driver = s.modules.MeleePoseDriver
+			local strike = driver.markers("swordDirectional", 1, driver.DIRECTIONAL_LIBRARY).TrailOn
+			assert(strike > 31 / 60 and strike < 33 / 60, "the library cut strikes at 0.533 s")
+			world.frames(25) -- 0.517 s
 			eq(#world.sounds, 0, "silent wind-up")
-			world.frames(2) -- 0.5 s
+			world.frames(2) -- 0.55 s
 			eq(#world.sounds, 1, "strike")
-			world.frames(6)
+			world.frames(3) -- 0.6 s
 			character:SetAttribute(SWING, nil)
 			assert(world.posed(character), "landed: goes on")
 			world.frames(60)

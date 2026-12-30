@@ -690,6 +690,8 @@ local cases: { Case } = {
 			intent(1, "left", 0.2)
 			eq(writer:swing().weaponType, "swordDirectional", "a clip of its own")
 			eq(writer:swing().stepIndex, 2, "the left one")
+			local driver = s.modules.MeleePoseDriver
+			eq(writer:swing().variant, driver.DIRECTIONAL_LIBRARY, "its library cut, as for the own swing")
 			world.frames(1)
 			assert(character.posed(), "moves at once")
 			assert(writer:swing().weight < 0.5, "no jump into the wind-up")
