@@ -1,9 +1,14 @@
-"""Bird motion clips for the farm birds (pure Python, no bpy): idle, walk, peck, flap.
+"""Bird motion clips for the farm birds (pure Python, no bpy): idle, walk, peck, flap, run.
 
 Same data model as wildlife_motion.py: looping functions of time, Motor6D.Transform XYZ degrees in Roblox axes (+X
 swings a hanging leg forward, negative Neck X lowers the head, negative Ankle X folds the foot back, Wing_R opens with
 +Y/+Z and Wing_L mirrored). A body pitch is cancelled in the hips, so the legs stay upright. Ported to
-src/shared/Eldoria/WildlifeClips.luau (parity test: tests/shared/WildlifeClipsExpected.luau). Not verified in Studio.
+src/shared/Eldoria/WildlifeClips.luau (parity test: tests/shared/WildlifeFarmClipsExpected.luau). Not verified in Studio.
+
+"run" is the short scurry of a startled bird (WildlifeBrain state "startle"): alternating steps like the walk, but each foot
+is down for less than half of the stride, so both feet are off the ground for a moment between two steps. Hen and rooster
+lean forward with the neck stretched and the wings held slightly off the body; the goose waddles, stretches its neck out and
+beats its wings once per step. Modelled on general knowledge of the birds; no video was available or analysed.
 """
 import math
 
@@ -14,6 +19,17 @@ JOINTS = ["Neck", "Head", "Tail", "Wing_L", "Wing_R", "Hip_L", "Hip_R", "Ankle_L
 LEG = {"hen": 0.55, "rooster": 0.6875, "goose": 0.92}
 WALK_HIP = 24
 WALK_ANKLE = 40
+# per: seconds of a stride of two steps, travel: studs, duty: share of the stride a foot is down (below 0.5: airborne steps),
+# reach: degrees the swinging leg goes beyond its stance sweep, hop: studs of lift between two steps, lean: body pitch,
+# neck / head: angles, bob: neck bob once per step, waddle: body roll, wing: (opened outward, raised), beat: raise per step
+RUNS = {
+    "hen": dict(per=0.32, travel=1.6, duty=0.42, reach=8, ankle=62, hop=0.05, lean=-10, neck=-16, head=22, bob=5, waddle=3,
+                wing=(8, 14), beat=5),
+    "rooster": dict(per=0.34, travel=1.9, duty=0.42, reach=8, ankle=62, hop=0.06, lean=-8, neck=-14, head=18, bob=5, waddle=3,
+                    wing=(8, 12), beat=4),
+    "goose": dict(per=0.36, travel=2.2, duty=0.44, reach=6, ankle=65, hop=0.06, lean=-4, neck=-34, head=30, bob=3, waddle=7,
+                  wing=(28, 48), beat=26),
+}
 
 
 def _pose(neck=(0, 0), head=(0, 0), tail=(0, 0), wing=(0, 0), hips=(0, 0), ankles=(0, 0)):
@@ -58,13 +74,39 @@ def _flap(u):  # 2 s: rises, beats the wings, folds them
                   hips=(-pitch, -pitch)), _root(pitch=pitch))
 
 
+def _run(sp):
+    """One stride of two steps; the stance leg sweeps at the speed the body travels, so the planted foot does not slide."""
+    d = RUNS[sp]
+    duty = d["duty"]
+    amp = math.degrees(math.asin(d["travel"] * duty / (2 * LEG[sp])))
+
+    def leg(ph):
+        if ph < duty:
+            return amp * (1 - 2 * ph / duty), 0.0
+        s = (ph - duty) / (1 - duty)
+        return (-amp * math.cos(math.pi * s) - d["reach"] * math.sin(2 * math.pi * s),
+                -d["ankle"] * math.sin(math.pi * (1 - (1 - s) ** 1.5)))
+
+    def fn(u):
+        left, right = leg(u % 1.0), leg((u + 0.5) % 1.0)
+        step, air = u % 0.5, 0.5 - duty
+        lift = 4 * d["hop"] * max(step - duty, 0.0) * (0.5 - step) / air ** 2
+        beat, roll = osc(u, 2), d["waddle"] * osc(u, 1)
+        return (_pose(neck=(d["neck"] + d["bob"] * beat, 0), head=(d["head"] - d["bob"] * beat, 0),
+                      tail=(4 * beat, 5 * osc(u, 1)), wing=(d["wing"][0], d["wing"][1] + d["beat"] * beat),
+                      hips=(left[0] - d["lean"], right[0] - d["lean"]), ankles=(min(left[1], 0.0), min(right[1], 0.0))),
+                _root(pitch=d["lean"], roll=roll, lift=lift))
+    return fn
+
+
 def build_clips():
     out = {}
     for sp, leg in LEG.items():
         travel = 4 * leg * math.sin(math.radians(WALK_HIP))
         out[sp] = {}
         for name, state, dur, fn, dist in (("idle", "Idle", 4.0, _idle, 0.0), ("walk", "Wander", 0.8, _walk, travel),
-                                           ("peck", "Idle", 3.0, _peck, 0.0), ("flap", "Idle", 2.0, _flap, 0.0)):
+                                           ("peck", "Idle", 3.0, _peck, 0.0), ("flap", "Idle", 2.0, _flap, 0.0),
+                                           ("run", "Flee", RUNS[sp]["per"], _run(sp), RUNS[sp]["travel"])):
             out[sp][name] = Clip(name, sp, state, dur, name,
                                  lambda t, f=fn, d=dur, k=dist: (*f((t / d) % 1.0), k * t / d), True, dist)
     return out

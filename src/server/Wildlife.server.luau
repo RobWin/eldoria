@@ -3,7 +3,8 @@
 	Eldoria - peaceful animals. Ambient deer, roe deer and rabbits around players (sandbox, realm), one tame animal of
 	every species around the spawn (hub, sandbox) and tame farm animals in the villages (realm). Standalone: no loot, no
 	damage, no SurvivorCore mob. Models: WildlifeLibrary; behaviour: WildlifeBrain; ambient spawn rules: WildlifeRules;
-	places of the tame animals: WildlifeTame. Animals live in workspace.Wildlife (never workspace.Enemies), the server owns their physics and
+	places of the tame animals: WildlifeTame. Tame farm animals run a few strides when a player sprints past (speed measured
+	from the character's velocity; presentation only, nothing is gained by faking it). Animals live in workspace.Wildlife (never workspace.Enemies), the server owns their physics and
 	replicates "Species" and "WildlifeState" for EldoriaWildlifeAnim. Studio behaviour is UNVERIFIED.
 ]]
 
@@ -15,6 +16,8 @@ WildlifeLibrary.start() -- idempotent; the composition root starts it first
 
 local Rules = require(script.Parent.WildlifeRules) :: any
 local PlaceConfig = require(ReplicatedStorage.Eldoria.PlaceConfig)
+local MovementClips = require(ReplicatedStorage.Eldoria.MovementClips) :: any
+local RaceData = require(ReplicatedStorage.Eldoria.RaceData) :: any
 local placeBoot = PlaceConfig.boot(game.PlaceId, game.GameId)
 local modes = Rules.modes(placeBoot.role)
 if not modes then
@@ -76,7 +79,14 @@ local function playerPoints(): { any }
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then
-			table.insert(points, { x = root.Position.X, z = root.Position.Z })
+			local race = RaceData.Get(character:GetAttribute("RaceId") or "")
+			local base = MovementClips.baseSpeed(race and race.WalkSpeedMult)
+			local velocity = root.AssemblyLinearVelocity
+			table.insert(points, {
+				x = root.Position.X,
+				z = root.Position.Z,
+				fast = Rules.sprinting(velocity.X, velocity.Z, base, MovementClips.SPRINT_ENTER),
+			})
 		end
 	end
 	return points
@@ -160,7 +170,7 @@ local function think(animal: any, players: { any })
 		threat = select(2, Rules.nearest(position, players))
 	end
 	local before = animal.brain.state
-	local state, goal, speed = animal.brain:step(position, threat)
+	local state, goal, speed = animal.brain:step(position, threat, players)
 	if state == "flee" and before ~= "flee" and threat then
 		for _, other in animal.herd do
 			other.brain:alarm(threat)
