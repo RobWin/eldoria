@@ -215,7 +215,7 @@ Each loads in Studio as one mesh at the expected size (scale 1). Imports grey un
 | name | assetId | moderation | status |
 |---|---|---|---|
 | env-toy-autumn-oak-a | 71802743126710 | Approved | uploaded, not placed |
-| env-toy-bush-a | 75586948956763 | Approved | placed in the unpublished Vier Reiche draft, not playtested |
+| env-toy-bush-a | 75586948956763 | Approved | uploaded, not placed |
 | env-toy-bush-flowering-a | 110351329945803 | Approved | uploaded, not placed |
 | env-toy-dwarf-berry-bush-a | 129383324317309 | Approved | uploaded, not placed |
 | env-toy-dwarf-heather-a | 86205324417711 | Approved | uploaded, not placed |
