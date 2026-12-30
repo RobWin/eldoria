@@ -26,6 +26,11 @@ ArenaRules.ENEMIES = table.freeze({
 	"ElfRogue",
 	"CaveTroll",
 	"Minotaur",
+	"Zombie",
+	"SkeletonArcher",
+	"OrcShaman",
+	"ShadowCultist",
+	"Necromancer",
 })
 ArenaRules.ACTIONS = table.freeze({ "dummy", "clear" })
 ArenaRules.TRAVEL = table.freeze({ "enter", "back" })

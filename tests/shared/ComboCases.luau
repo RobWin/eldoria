@@ -9,6 +9,7 @@ type Case = { name: string, run: (any) -> () }
 local clientKit = (require("./BowClientCases") :: any).kit
 
 local SWORD, AXE = "TestSword", "TestAxe"
+local COST = 15 -- what the faked canPay/pay hooks take, so that asking and paying are seen
 local ATTRIBUTE = "EldoriaCombo"
 local MOBS = "src/shared/SurvivorCore/systems/Mobs.luau"
 local CREATURES = "src/client/EldoriaCreatureAnim.client.luau"
@@ -95,11 +96,11 @@ local function setup(s: any, withoutCombo: boolean?): any
 					canPay = function(player: any): boolean
 						expect(player == t.player, "the own Energy")
 						table.insert(t.log, "ask")
-						return t.energy >= s.combo.ENERGY
+						return t.energy >= COST
 					end,
 					pay = function(): boolean
 						table.insert(t.log, "pay")
-						t.energy -= s.combo.ENERGY
+						t.energy -= COST
 						return true
 					end,
 				},
@@ -290,7 +291,8 @@ local cases: { Case } = {
 			local t = setup(s)
 			t.press("left", 5) -- whatever is sent along is ignored
 			eq(t.take(), "ask gate pay", "Energy is checked before the gate and spent after it")
-			eq(t.energy, 100 - C.ENERGY, "Energy")
+			eq(C.ENERGY, 0, "free in the prototype; the hook still asks and pays once")
+			eq(t.energy, 100 - COST, "Energy")
 			eq(t.step(), 1, "first step at once")
 			near(t.shown().stamp, t.rec.now + 5000, "server time")
 			local started = t.rec.now
@@ -312,7 +314,7 @@ local cases: { Case } = {
 			end
 			eq(t.step(), 0, "ended")
 			eq(t.shown().sequence, 1, "sequence")
-			eq(t.energy, 100 - C.ENERGY, "Energy once")
+			eq(t.energy, 100 - COST, "Energy once")
 			eq(t.tool.Unequipped.count(), 0, "listeners gone")
 			eq(#t.rec.timers, 0, "timers gone")
 			t.run(3)
@@ -330,9 +332,9 @@ local cases: { Case } = {
 				t.press()
 				eq(t.take(), log, label)
 				eq(t.shown(), nil, label .. ": nothing published")
-				eq(t.energy >= 100 or t.energy == C.ENERGY - 1, true, label .. ": Energy")
+				eq(t.energy >= 100 or t.energy == COST - 1, true, label .. ": Energy")
 			end
-			t.energy = C.ENERGY - 1
+			t.energy = COST - 1
 			refused("Energy", "ask")
 			t.energy = 100
 			t.allow = false

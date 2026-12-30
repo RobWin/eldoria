@@ -18,6 +18,7 @@ local MAX_STEP_HEIGHT = 4 -- between two ground samples
 local GROUND_BELOW = 40 -- studs below a point in which its ground is looked for
 local PATHS_AT_ONCE = 4
 local PATHS_WAITING = 24
+local SNEAK_LOWER = 1 -- studs below the root at which the sight ray ends for a crouched player
 local SEE_THROUGH = 0.9 -- a part at least this transparent and without collision hides nobody
 local AGENT = {
 	AgentRadius = 2,
@@ -116,6 +117,8 @@ function EnemyHost.new(mobs: any, directional: boolean?): any
 					lookX = flat.X,
 					lookZ = flat.Z,
 					blocking = character:GetAttribute("EldoriaBlocking") == true,
+					-- Written by the server; the model is only posed crouched on the client.
+					sneaking = character:GetAttribute("EldoriaSneaking") == true,
 				})
 			end
 		end
@@ -145,7 +148,9 @@ function EnemyHost.new(mobs: any, directional: boolean?): any
 		if not root or not root:IsA("BasePart") then
 			return false
 		end
-		return open(rootOf(model).Position + Vector3.new(0, 1, 0), root.Position)
+		local sneaking = player.Character:GetAttribute("EldoriaSneaking") == true
+		local aim = root.Position - Vector3.new(0, if sneaking then SNEAK_LOWER else 0, 0)
+		return open(rootOf(model).Position + Vector3.new(0, 1, 0), aim)
 	end
 
 	-- Cannot a body like this one be seen from the target when it stands at `point` (a standing height of its root)?

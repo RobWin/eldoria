@@ -17,7 +17,7 @@ ComboRules.DIRECTIONS = { "right", "left", "middle" } -- attack directions of Di
 -- Shares of the damage of one normal swing. Together 1.5, as one heavy blow (EnemyMoves.heavy).
 ComboRules.DAMAGE = { 0.4, 0.4, 0.7 }
 ComboRules.COOLDOWN = 10 -- from the start of a combo to the next one, however it ended
-ComboRules.ENERGY = 15 -- once, at the start
+ComboRules.ENERGY = 0 -- once, at the start; fighting costs no Energy in the prototype
 ComboRules.ATTEMPT_INTERVAL = 0.2 -- between two requests the server looks at
 ComboRules.REACH_GRACE = 2 -- studs the target that was hit first may be farther away at the later blows
 ComboRules.HOLD_MARGIN = 0.15 -- a hit enemy is held until this long after the next blow
@@ -41,6 +41,11 @@ end
 -- Seconds from `elapsed` (since the start of the combo) to the blow `step`; never negative.
 function ComboRules.waitFor(step: number, elapsed: number): number
 	return math.max(0, ComboRules.HITS[step] - elapsed)
+end
+
+-- Seconds from the beginning of a step (the stamp of its attribute) to its blow.
+function ComboRules.windupOf(step: number): number
+	return ComboRules.HITS[step] - (ComboRules.HITS[step - 1] or 0)
 end
 
 -- The damage of one blow, `swing` being the damage of a normal swing with this weapon.

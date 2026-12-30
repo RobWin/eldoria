@@ -177,9 +177,32 @@ local function client(s: any): any
 	local function plain(...: any): any
 		return { ... }
 	end
+	-- The own character: h.own(name, value) sets one of its attributes.
+	local own: any, listeners: any = {}, {}
+	local character: any = {
+		GetAttribute = function(_: any, name: string): any
+			return own[name]
+		end,
+		GetAttributeChangedSignal = function(_: any, name: string): any
+			return {
+				Connect = function(_: any, fn: any)
+					listeners[name] = fn
+				end,
+			}
+		end,
+	}
+	function h.own(name: string, value: any)
+		own[name] = value
+		listeners[name]()
+	end
 	s.piece(s.read(CLIENT), {
 		game = {
-			GetService = function()
+			GetService = function(_: any, service: string): any
+				if service == "Players" then
+					return {
+						LocalPlayer = { Character = character, CharacterAdded = { Connect = function() end } },
+					}
+				end
 				return {
 					WaitForChild = function()
 						return eldoria
@@ -231,7 +254,8 @@ local function client(s: any): any
 	function h.shown(): { any }
 		local out = {}
 		for _, item in ipairs(boards) do
-			if item.Parent and item.Parent.ClassName == "BillboardGui" and item.Parent.Parent == root then
+			local board = item.Parent
+			if board and board.ClassName == "BillboardGui" and board.Parent == root and board.Enabled then
 				table.insert(out, { name = item.Name, x = item.Position[1] })
 			end
 		end
@@ -396,7 +420,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Directional mobs: the arrow shows the side to guard, from Rules.mirror, until the blow is decided",
+		name = "Directional mobs: the arrow shows the side the blow arrives at, from Rules.mirror, until the blow is decided",
 		run = function(s)
 			local h = client(s)
 			local x = { left = 0.2, right = 0.8, middle = 0.5 }
@@ -405,10 +429,7 @@ local cases: { Case } = {
 				h.set(direction, h.now - 0.1, 0.6)
 				local shown = h.shown()
 				expect(#shown == 1, "one arrow, the old one is gone")
-				expect(
-					s.rules.blocks(direction, shown[1].name, false, false),
-					direction .. ": " .. shown[1].name
-				)
+				expect(s.rules.mirror(direction) == shown[1].name, direction .. ": " .. shown[1].name)
 				expect(shown[1].x == x[shown[1].name], "on that side of the screen")
 				expect(h.mirrored == index, "Rules.mirror once per blow")
 				expect(math.abs(h.delays[#h.delays] - 0.5) < 1e-6, "the rest of the wind-up")
@@ -432,6 +453,24 @@ local cases: { Case } = {
 			expect(#h.shown() == 0, "a blow up to the cancel")
 			h.set("left", h.now + 0.2, 0.6)
 			expect(#h.shown() == 1, "the next blow")
+		end,
+	},
+	{
+		name = "Directional mobs: the arrow hides while the own guard is up and comes back for the rest of the wind-up",
+		run = function(s)
+			for name, up in pairs({ EldoriaGuardDir = "front", EldoriaBlocking = true } :: { [string]: any }) do
+				local h = client(s)
+				h.set("left", h.now, 0.6)
+				expect(#h.shown() == 1, "shown")
+				h.own(name, up)
+				expect(#h.shown() == 0, name .. ": hidden")
+				h.set("right", h.now + 0.1, 0.6)
+				expect(#h.shown() == 0, name .. ": a new blow too")
+				h.own(name, if up == true then false else nil)
+				expect(#h.shown() == 1 and h.shown()[1].name == "left", name .. ": back")
+				h.expire()
+				expect(#h.shown() == 0, "decided")
+			end
 		end,
 	},
 	{

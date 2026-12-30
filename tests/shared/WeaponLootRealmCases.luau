@@ -6,7 +6,20 @@ type Case = { name: string, run: (any) -> () }
 type Set = { [string]: boolean }
 
 local OLD = { "Goblin", "Bandit", "Skeleton", "Kobold" }
-local TEMPLATES = { "Goblin", "Bandit", "Skeleton", "Kobold", "OrcRaider", "DwarfOutlaw", "ElfRogue" }
+local TEMPLATES = {
+	"Goblin",
+	"Bandit",
+	"Skeleton",
+	"Kobold",
+	"OrcRaider",
+	"DwarfOutlaw",
+	"ElfRogue",
+	"Zombie",
+	"SkeletonArcher",
+	"OrcShaman",
+	"ShadowCultist",
+	"Necromancer",
+}
 local REALM_PEOPLES = { "human", "elf", "dwarf", "orc" }
 local N = 4000
 
@@ -179,6 +192,11 @@ local cases: { Case } = {
 				OrcRaider = "orc",
 				DwarfOutlaw = "dwarf",
 				ElfRogue = "elf",
+				Zombie = "undead",
+				SkeletonArcher = "undead",
+				OrcShaman = "orc",
+				ShadowCultist = "undead",
+				Necromancer = "undead",
 			}
 			for _, template in ipairs(TEMPLATES) do
 				local people = (own :: any)[template]

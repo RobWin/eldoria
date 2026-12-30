@@ -66,13 +66,18 @@ EnemyStats.Templates = {
 	Kobold = { race = "Neutral", role = "skirmisher" },
 	Minotaur = { race = "Neutral", role = "brawler" },
 	Mushroom = { race = "Neutral", role = "guard" },
+	Necromancer = { race = "Human", role = "guard" },
 	OrcRaider = { race = "Orc", role = "brawler" },
+	OrcShaman = { race = "Orc", role = "guard" },
+	ShadowCultist = { race = "Human", role = "skirmisher" },
 	Skeleton = { race = "Neutral", role = "guard" },
+	SkeletonArcher = { race = "Neutral", role = "skirmisher" },
 	Slime = { race = "Neutral", role = "brawler" },
 	StoneCreature = { race = "Neutral", role = "guard" },
 	WildBoar = { race = "Neutral", role = "brawler" },
 	Wolf = { race = "Neutral", role = "skirmisher" },
 	YoungWyvern = { race = "Neutral", role = "brawler" },
+	Zombie = { race = "Neutral", role = "brawler" },
 }
 
 -- The three bosses RealmEnemies names today; whether they stay is an open owner question.
