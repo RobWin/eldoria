@@ -156,6 +156,53 @@ local function floorOf(s: any, boxes: { any }): any
 	end)
 end
 
+local STARTLED = { "Pig", "Sheep", "Goat", "Cow", "Horse", "Hen", "Rooster", "Goose" }
+local THINK = 0.2 -- Wildlife.server THINK_SECONDS
+local ARRIVE = 2.5 -- WildlifeBrain
+
+local function span(a: any, b: any): number
+	return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
+end
+
+local function segmentDistance(p: any, a: any, b: any): number
+	local best = math.huge
+	for i = 0, 40 do
+		best = math.min(best, span(p, { x = a.x + (b.x - a.x) * i / 40, z = a.z + (b.z - a.z) * i / 40 }))
+	end
+	return best
+end
+
+-- Plays one startle: the animal walks straight to its goal at the brain's speed, one think every THINK seconds.
+-- Returns nil when it does not start, else { seconds, studs, legs = { { from, to, studs } }, at, brain, world }.
+local function runStartled(s: any, species: string, wander: number, from: any, player: any, valid: any?): any
+	local brain, world = newBrain(s, species, valid, wander)
+	world.roll = (math.abs(from.x) * 0.37 + math.abs(player.z) * 0.61) % 1
+	local at = { x = from.x, z = from.z }
+	local first = { x = player.x, z = player.z, fast = true }
+	local state, goal, speed = brain:step(at, nil, { first })
+	if state ~= "startle" then
+		return nil
+	end
+	local out: any = { seconds = 0, studs = 0, legs = {}, brain = brain, world = world, home = brain.home }
+	while state == "startle" do
+		if #out.legs == 0 or out.legs[#out.legs].to ~= goal then
+			table.insert(out.legs, { from = at, to = goal, studs = 0 })
+		end
+		local left = span(at, goal)
+		local step = math.min(left, speed * THINK)
+		at = { x = at.x + (goal.x - at.x) / left * step, z = at.z + (goal.z - at.z) / left * step }
+		out.legs[#out.legs].studs += step
+		out.studs += step
+		world.time += THINK
+		out.seconds += THINK
+		check(out.seconds < 20, species .. ": the run ends")
+		state, goal, speed = brain:step(at, nil, { { x = player.x, z = player.z, fast = false } })
+	end
+	check(brain.state == "idle" and goal == nil, species .. ": calm after the run")
+	out.at = at
+	return out
+end
+
 local cases: { Case } = {
 	{
 		name = "wildlife clips: parity with wildlife_motion.py",
@@ -193,7 +240,7 @@ local cases: { Case } = {
 				end
 				seen += 1
 			end
-			check(seen == 472, "59 clips x 8 samples")
+			check(seen == 512, "64 clips x 8 samples")
 		end,
 	},
 	{
@@ -240,7 +287,7 @@ local cases: { Case } = {
 				end
 				seen += 1
 			end
-			check(seen == 192, "6 x 2 quad and 3 x 4 bird clips x 8 samples")
+			check(seen == 216, "6 x 2 quad and 3 x 5 bird clips x 8 samples")
 		end,
 	},
 	{
@@ -284,6 +331,22 @@ local cases: { Case } = {
 			check(s.clips.ClipFor("Cow", "graze", false) == "graze", "cows graze")
 			check(s.clips.ClipFor("Cow", "rest", false) == "rest", "cows rest")
 			check(s.clips.ClipFor("Cow", "walk", true) == "stroll", "cows stroll")
+			for species in s.brain.TAME do
+				local moving = s.clips.ClipFor(species, "startle", true)
+				check(
+					(moving == "run") == (table.find(STARTLED, species) ~= nil),
+					species .. ": startled clip"
+				)
+				check(
+					s.clips.ClipFor(species, "startle", false) == "idle",
+					species .. ": never runs on the spot"
+				)
+				check(s.clips.Pick(species, "startle", true, {}, sequence()) == moving, species .. ": picked")
+			end
+			check(
+				s.clips.ClipFor("Wolf", "startle", true) == "stroll",
+				"the wolf never enters its run this way"
+			)
 		end,
 	},
 	{
@@ -504,7 +567,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "wildlife brain: a threat or alarm ends graze and rest at once; tame animals stay put",
+		name = "wildlife brain: a threat or alarm ends graze and rest at once; tame animals ignore both",
 		run = function(s)
 			local here = { x = 0, z = 0 }
 			for _, state in { "graze", "rest" } do
@@ -542,7 +605,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "wildlife brain: a tame animal ignores threats and stays around its fixed home",
+		name = "wildlife brain: a tame animal ignores threats, alarms and calm players and stays around its home",
 		run = function(s)
 			for species in s.brain.TAME do
 				local brain, world = newBrain(s, species, nil, 6)
@@ -559,7 +622,8 @@ local cases: { Case } = {
 					if i % 50 == 0 then
 						brain:alarm({ x = 1, z = 0 })
 					end
-					local state, goal, speed = brain:step(at, { x = at.x + 1, z = at.z })
+					local close = { x = at.x + 1, z = at.z, fast = false }
+					local state, goal, speed = brain:step(at, close, { close })
 					seen[state] = true
 					check(speed == s.brain.TAME[species].walk, "walks only")
 					if goal then
@@ -573,8 +637,244 @@ local cases: { Case } = {
 					(seen.rest == true) == (s.manifest[species].rigKind == "Quad"),
 					species .. ": quadrupeds rest, birds do not"
 				)
-				check(not seen.flee and not seen.alert, species .. ": never flees")
+				check(
+					not seen.flee and not seen.alert and not seen.startle,
+					species .. ": a walking player beside it, a threat and an alarm change nothing"
+				)
 				check((seen.flap == true) == (s.manifest[species].rigKind == "Bird"), species .. ": flaps")
+			end
+		end,
+	},
+	{
+		name = "wildlife startle: run numbers fit the clips, the disc and the blockers",
+		run = function(s)
+			local ids = {}
+			for i, species in s.loadLibrary().SPECIES do
+				ids[species] = 10 + i
+			end
+			local library = startLibrary(s, ids)
+			for species, stats in s.brain.TAME do
+				local startle = stats.startle
+				check((startle ~= nil) == (table.find(STARTLED, species) ~= nil), species .. ": who startles")
+				if not startle then
+					continue
+				end
+				local clip = s.clips.CLIPS[species].run
+				check(math.abs(clip.travel - startle.stride) < 1e-9, species .. ": stride = clip travel")
+				-- EldoriaWildlifeAnim MAX_RATE = 2: a faster animal would slide
+				local rate = startle.run * clip.duration / clip.travel
+				check(rate <= 2 and rate > 0.9, `{species}: playback rate {rate}`)
+				check(startle.run > 1.5 * stats.walk, species .. ": clearly faster than its walk")
+				check(
+					startle.stride + ARRIVE <= s.tame.SHOWCASE_WANDER,
+					species .. ": a stride from the centre"
+				)
+				local blocker = library.spawnModel(species):FindFirstChild("Blocker")
+				if blocker then
+					check(startle.clear >= blocker.Size.X / 2 + 1, species .. ": passes beside a player")
+				end
+			end
+			for _, species in s.rules.SPECIES do
+				check(not s.brain.SPECIES[species].startle, "wild animals flee instead")
+			end
+			check(
+				string.find(
+					s.read("src/client/EldoriaWildlifeAnim.client.luau"),
+					"local MAX_RATE = 2 ",
+					1,
+					true
+				),
+				"MAX_RATE"
+			)
+		end,
+	},
+	{
+		name = "wildlife startle: only a sprint counts, for every race",
+		run = function(s)
+			local rules, movement = s.rules, s.movement
+			local races = 0
+			for id, race in s.races.Races do
+				races += 1
+				local base = movement.baseSpeed(race.WalkSpeedMult)
+				local enter = movement.SPRINT_ENTER
+				check(enter == 1.2, "threshold")
+				check(not rules.sprinting(0, 0, base, enter), id .. ": standing")
+				check(not rules.sprinting(base, 0, base, enter), id .. ": jogging")
+				check(not rules.sprinting(0, -1.19 * base, base, enter), id .. ": just below")
+				check(rules.sprinting(0, -1.21 * base, base, enter), id .. ": just above")
+				check(rules.sprinting(1.5 * base * 0.6, 1.5 * base * 0.8, base, enter), id .. ": sprint")
+			end
+			check(races == 4, "all races")
+			local server = s.read("src/server/Wildlife.server.luau")
+			check(string.find(server, "fast = Rules.sprinting(", 1, true), "measured on the server")
+			check(
+				string.find(server, "brain:step(position, threat, players)", 1, true),
+				"handed to the brain"
+			)
+		end,
+	},
+	{
+		name = "wildlife startle: a sprinting player starts it from every calm state, others and distance do not",
+		run = function(s)
+			local here = { x = 0, z = 0 }
+			local radius = s.brain.STARTLE_RADIUS
+			local function player(x: number, fast: boolean): any
+				return { { x = x, z = 0, fast = fast } }
+			end
+			for _, species in STARTLED do
+				for _, roll in { 0.2, 0.4, 0.6 } do -- graze, rest (birds: walk), walk
+					local brain, world = newBrain(s, species, nil, 6)
+					world.time, world.roll = 6, roll
+					local calm = brain:step(here, nil, {})
+					check(calm ~= "idle", species .. ": busy")
+					world.time += 0.2
+					check(brain:step(here, nil, player(5, false)) == calm, species .. ": a jogger is ignored")
+					check(brain:step(here, nil, player(radius + 0.1, true)) == calm, species .. ": too far")
+					local state, goal, speed = brain:step(here, nil, player(radius - 0.1, true))
+					check(
+						state == "startle" and speed == s.brain.TAME[species].startle.run,
+						species .. ": runs"
+					)
+					check(goal.x < 0, species .. ": away from the player")
+					brain:alarm({ x = 1, z = 0 })
+					check(brain.state == "startle", "no alarm for tame animals")
+				end
+			end
+			for _, species in { "Deer", "RoeDeer", "Rabbit", "Wolf" } do
+				local brain, world = newBrain(s, species, nil, 6)
+				for i = 1, 200 do
+					world.time += 0.5
+					world.roll = (i * 0.137) % 1
+					local state = brain:step(here, nil, player(3, true))
+					check(state ~= "startle" and state ~= "flee", species .. ": unchanged")
+				end
+			end
+			local wild = newBrain(s, "Deer")
+			check(wild:step(here, nil, player(3, true)) == "idle", "wild animals only know the threat")
+		end,
+	},
+	{
+		name = "wildlife startle: 2 s and 2 strides inside the disc from every start, one stride per leg, never through the player",
+		run = function(s)
+			local radius = s.brain.STARTLE_RADIUS
+			for _, species in STARTLED do
+				local startle = s.brain.TAME[species].startle
+				for _, wander in { 6, 9 } do
+					local started, refused = 0, 0
+					for ring = 0, 4 do
+						for turn = 0, (if ring == 0 then 0 else 7) do
+							local a = turn * math.pi / 4 + ring
+							local from =
+								{ x = math.cos(a) * wander * ring / 4, z = math.sin(a) * wander * ring / 4 }
+							for side = 0, 11 do
+								for _, d in { 1, 2, 3, 4.5, 6, 9, radius - 0.01 } do
+									local b = side * math.pi / 6
+									local player =
+										{ x = from.x + math.cos(b) * d, z = from.z + math.sin(b) * d }
+									local tag =
+										`{species} r{wander} from {from.x},{from.z} player {player.x},{player.z}`
+									local run = runStartled(s, species, wander, from, player)
+									if not run then
+										refused += 1
+										-- only a player close beside it, between the animal and the disc, may stop it
+										check(d < 6 and ring > 0, tag .. ": refused")
+										continue
+									end
+									started += 1
+									check(run.seconds >= 2 - 1e-6, `{tag}: {run.seconds} s`)
+									check(run.studs >= 2 * startle.stride, `{tag}: {run.studs} studs`)
+									check(run.home.x == 0 and run.home.z == 0, "home stays")
+									for _, leg in run.legs do
+										check(leg.studs >= startle.stride - 1e-6, `{tag}: leg of {leg.studs}`)
+										check(
+											span(leg.to, run.home) <= wander + 1e-6,
+											tag .. ": inside the disc"
+										)
+										local limit = math.min(startle.clear, span(leg.from, player))
+										check(
+											segmentDistance(player, leg.from, leg.to) >= limit - 1e-3,
+											tag .. ": through the player"
+										)
+									end
+								end
+							end
+						end
+					end
+					check(
+						refused < 0.15 * started,
+						`{species} r{wander}: {refused} refused, {started} started`
+					)
+				end
+			end
+		end,
+	},
+	{
+		name = "wildlife startle: cooldown, then calm states and a new run",
+		run = function(s)
+			local cooldown = s.brain.STARTLE_COOLDOWN
+			for _, species in STARTLED do
+				local run = runStartled(s, species, 9, { x = 0, z = 0 }, { x = 5, z = 0 })
+				local brain, world = run.brain, run.world
+				local ended = world.time
+				local seen: { [string]: boolean } = {}
+				local random = sequence()
+				while world.time < ended + cooldown - 0.3 do
+					world.time += THINK
+					world.roll = random()
+					local state = brain:step(run.at, nil, { { x = run.at.x + 4, z = run.at.z, fast = true } })
+					check(state ~= "startle", species .. ": cooldown")
+					seen[state] = true
+				end
+				check(
+					seen.idle and (seen.graze or seen.walk or seen.rest),
+					species .. ": calm states in between"
+				)
+				world.time = ended + cooldown + 0.1
+				local again = brain:step({ x = 0, z = 0 }, nil, { { x = 4, z = 0, fast = true } })
+				check(again == "startle", species .. ": startles again")
+			end
+		end,
+	},
+	{
+		name = "wildlife startle: nowhere to go does not start it, a later dead end or a stuck animal ends it",
+		run = function(s)
+			local here = { x = 0, z = 0 }
+			local fast = { { x = 5, z = 0, fast = true } }
+			local open, asked = false, 0
+			local brain, world = newBrain(s, "Horse", function()
+				asked += 1
+				return open
+			end, 6)
+			check(brain:step(here, nil, fast) == "idle", "no way: stays calm")
+			local before = asked
+			check(before > 0, "asked")
+			world.time = 0.5
+			check(brain:step(here, nil, fast) == "idle" and asked == before, "no new search at once")
+			open, world.time = true, 1.1
+			local state, goal = brain:step(here, nil, fast)
+			check(state == "startle", "tries again")
+			open, world.time = false, 1.7
+			check(brain:step(goal, nil, fast) == "idle", "a dead end ends the run")
+			world.time = 4
+			check(brain:step(goal, nil, fast) ~= "startle", "with the cooldown")
+
+			local held, hworld = newBrain(s, "Cow", nil, 6)
+			check(held:step(here, nil, fast) == "startle", "starts")
+			local seconds = 0
+			while held.state == "startle" do
+				hworld.time += THINK
+				seconds += THINK
+				held:step(here, nil, fast)
+				check(seconds < 3, "a stuck animal stops running")
+			end
+			local slow, sworld = newBrain(s, "Cow", nil, 6)
+			slow:step(here, nil, fast)
+			local at = 0
+			while slow.state == "startle" do
+				sworld.time += THINK
+				at += 0.15 -- moves, but never arrives
+				slow:step({ x = -at % 3, z = 0 }, nil, fast)
+				check(sworld.time < 7, "the run has a longest duration")
 			end
 		end,
 	},

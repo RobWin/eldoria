@@ -31,6 +31,7 @@ local function build()
 	local UiTheme = require(Eldoria:WaitForChild("UiTheme", 10))
 	local UiLayout = require(Eldoria:WaitForChild("UiLayout", 10))
 	local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput", 10))
+	local ManaHud = require(script.Parent:WaitForChild("ManaHud", 10))
 	local palette = UiTheme.palette
 
 	local FILL = {
@@ -91,7 +92,7 @@ local function build()
 	local function place()
 		local viewW = gui.AbsoluteSize.X
 		local touch = EldoriaInput.mode() == "touch"
-		local stack = UiLayout.bottomStack(viewW, gui.AbsoluteSize.Y, touch, true)
+		local stack = UiLayout.bottomStack(viewW, gui.AbsoluteSize.Y, touch, true, nil, ManaHud.visible())
 		for name, entry in rows do
 			local block = stack.blocks[string.lower(name)]
 			local width, height = block.right - block.left, block.top - block.bottom
@@ -106,6 +107,7 @@ local function build()
 	place()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 	EldoriaInput.onChanged(place)
+	ManaHud.onChanged(place)
 end
 
 local ok, err = pcall(build)

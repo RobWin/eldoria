@@ -17,7 +17,7 @@
 	                set. Otherwise the hook runs under pcall; an error, a non-number or a non-finite
 	                result returns raw; a valid result is clamped to [0, raw].
 	                outcome (feedback only, never changes the number): "hit", "blocked", "guardBreak" (blocked, and the
-	                guard broke; both with damage > 0 when the guard stopped only a part) or "dodged".
+	                guard broke; both deal 0) or "dodged".
 	                Whenever raw is returned unasked, and for an unknown answer, it is "hit".
 ]]
 

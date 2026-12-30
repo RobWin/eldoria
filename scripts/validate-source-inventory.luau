@@ -200,6 +200,8 @@ local expected = {
 	"src/client/EldoriaSurvival.client.luau",
 	"src/shared/Eldoria/SurvivalDefs.luau",
 	"src/client/EldoriaSprint.client.luau",
+	"src/client/EldoriaMana.client.luau",
+	"src/client/ManaHud.luau",
 	"src/client/UiKit.luau",
 	"src/client/EldoriaCharacterSheet.luau",
 	"src/shared/Eldoria/UiTheme.luau",

@@ -44,7 +44,15 @@ local cases: { Case } = {
 		name = "supplyloot: each figure people drops at 10 percent",
 		run = function(s)
 			for _, template in
-				{ "OrcRaider", "DwarfOutlaw", "ElfRogue", "OrcShaman", "ShadowCultist", "Necromancer" }
+				{
+					"OrcRaider",
+					"DwarfOutlaw",
+					"ElfRogue",
+					"OrcShaman",
+					"ShadowCultist",
+					"Necromancer",
+					"AxeKnight",
+				}
 			do
 				check(s.loot.DROP_CHANCE[template] == 0.1, "rate of " .. template)
 				check(s.loot.rollEnemyDrop(template, 0.099) == "Bandage", template .. " under 0.1")

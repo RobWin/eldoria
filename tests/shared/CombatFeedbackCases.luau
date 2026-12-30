@@ -546,7 +546,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Combat feedback client: a partly blocked hit shows block, own text and the damage number on both sides",
+		name = "Combat feedback client: a blocked hit shows block and text without a number, a guard break its own text, on both sides",
 		run = function(s)
 			local world = feedback(s)
 			local function result(outcome: string, damage: number)
@@ -563,11 +563,8 @@ local cases: { Case } = {
 					return string.find(shown, " " .. word .. " ", 1, true) ~= nil
 				end
 			end
-			local shows = result("blocked", 4)
-			assert(shows("4") and shows("shieldBlock") and shows("hitEnemy"), "number, block and hit")
-			eq(world.blockText("AttackBlocked"), "Gegner blockt teils", "attacker")
-			shows = result("guardBreak", 6)
-			assert(shows("6") and shows("shieldBreak"), "break with its number")
+			local shows = result("guardBreak", 0)
+			assert(shows("shieldBreak") and not shows("hitEnemy"), "break, no number")
 			eq(world.blockText("AttackBlocked"), "Deckung durchbrochen!", "break text")
 			shows = result("blocked", 0)
 			assert(
@@ -577,16 +574,13 @@ local cases: { Case } = {
 			eq(world.blockText("AttackBlocked"), "Gegner blockt", "full block")
 
 			local from = s.client.roblox.Vector3.new(9, 3, 0)
-			world.send("IncomingHit", { outcome = "blocked", damage = 4, from = from })
-			world.hurt(world.me, 4)
-			world.frame()
-			eq(world.blockText("Blocked"), "Teils geblockt", "victim")
-			assert(string.find(world.shown(), "4", 1, true), "the own number comes from the health drop")
+			world.send("IncomingHit", { outcome = "blocked", damage = 0, from = from })
+			eq(world.blockText("Blocked"), "Geblockt", "victim")
 			world.player.LocaleId = "en-us"
-			world.send("IncomingHit", { outcome = "blocked", damage = 4, from = from })
-			eq(world.blockText("Blocked"), "Partly blocked", "English")
-			result("blocked", 4)
-			eq(world.blockText("AttackBlocked"), "Enemy partly blocked", "English attacker")
+			world.send("IncomingHit", { outcome = "blocked", damage = 0, from = from })
+			eq(world.blockText("Blocked"), "Blocked", "English")
+			result("blocked", 0)
+			eq(world.blockText("AttackBlocked"), "Enemy blocked", "English attacker")
 		end,
 	},
 	{
@@ -784,57 +778,66 @@ local cases: { Case } = {
 			for _, view in ipairs(views) do
 				local w, h = view[1], view[2]
 				for _, mode in ipairs({ "mouse", "touch" }) do
-					for _, survival in ipairs({ false, true }) do
-						-- inset: a safe area 20 px below the screen top and 10 px above its bottom
-						for _, inset in ipairs({ false, true }) do
-							local at = `{w}x{h} {mode} survival={survival} inset={inset}: `
-							world.controls.module.mode = function()
-								return mode
-							end
-							world.GameMode.CURRENT = if survival then "hardcore" else "normal"
-							local top, safeH = 0, h
-							if inset then
-								top, safeH = 20, h - 30
-							end
-							screen.AbsoluteSize, safe.AbsoluteSize = V2.new(w, h), V2.new(w, safeH)
-							screen.AbsolutePosition, safe.AbsolutePosition =
-								V2.new(0, -58), V2.new(0, top - 58)
-							world.send("IncomingHit", { outcome = "blocked", damage = 0 })
-							local size = math.min(60, math.floor((w - 38) / perPixel))
-							eq(own.TextSize, size, at .. "own text size as before")
-							eq(attack.TextSize, size, at .. "attack text size as before")
-							local half = size / 2 + 3
-							local headOwn = 0.62 * h
-							local headAttack = math.max(0.72 * h, headOwn + size + 8)
-							local ownY, attackY = own.Position.Y.Offset, attack.Position.Y.Offset
-							local stack = world.UiLayout.bottomStack(w, safeH, mode == "touch", survival)
-							local bossTop = top + safeH - stack.transients.boss.top
-							-- UDim offsets truncate, so the labels sit on whole pixels
-							local shift = math.floor(headOwn) - ownY
-							assert(shift >= -1e-6, at .. "never down")
-							assert(
-								math.abs(math.floor(headAttack) - attackY - shift) <= 1,
-								at .. "rows move together"
-							)
-							assert(
-								ownY - half >= math.min(math.floor(headOwn) - half, h / 2 + 18) - 1e-6,
-								at .. "not past centre + 18"
-							)
-							local needed = math.max(0, headAttack + half - bossTop)
-							assert(shift <= math.ceil(needed), at .. "only as far as needed")
-							if attackY + half > bossTop + 1e-6 then
-								assert(ownY - half <= h / 2 + 19, at .. "stops only at the limit")
-							end
-							if mode == "mouse" and not inset then
-								if w == 1280 and h == 720 then
-									assert(ownY + half <= bossTop, at .. "own row clears the boss bar")
-									if survival then
-										eq(ownY - half, 378, at .. "own row top")
-										eq(ownY + half, 444, at .. "own row bottom")
+					for _, mana in ipairs({ false, true }) do
+						for _, survival in ipairs({ false, true }) do
+							-- inset: a safe area 20 px below the screen top and 10 px above its bottom
+							for _, inset in ipairs({ false, true }) do
+								local at = `{w}x{h} {mode} survival={survival} mana={mana} inset={inset}: `
+								world.controls.module.mode = function()
+									return mode
+								end
+								world.mana.visible = function()
+									return mana
+								end
+								world.GameMode.CURRENT = if survival then "hardcore" else "normal"
+								local top, safeH = 0, h
+								if inset then
+									top, safeH = 20, h - 30
+								end
+								screen.AbsoluteSize, safe.AbsoluteSize = V2.new(w, h), V2.new(w, safeH)
+								screen.AbsolutePosition, safe.AbsolutePosition =
+									V2.new(0, -58), V2.new(0, top - 58)
+								world.send("IncomingHit", { outcome = "blocked", damage = 0 })
+								local size = math.min(60, math.floor((w - 38) / perPixel))
+								eq(own.TextSize, size, at .. "own text size as before")
+								eq(attack.TextSize, size, at .. "attack text size as before")
+								local half = size / 2 + 3
+								local headOwn = 0.62 * h
+								local headAttack = math.max(0.72 * h, headOwn + size + 8)
+								local ownY, attackY = own.Position.Y.Offset, attack.Position.Y.Offset
+								local stack =
+									world.UiLayout.bottomStack(w, safeH, mode == "touch", survival, nil, mana)
+								local bossTop = top + safeH - stack.transients.boss.top
+								-- UDim offsets truncate, so the labels sit on whole pixels
+								local shift = math.floor(headOwn) - ownY
+								assert(shift >= -1e-6, at .. "never down")
+								assert(
+									math.abs(math.floor(headAttack) - attackY - shift) <= 1,
+									at .. "rows move together"
+								)
+								assert(
+									ownY - half >= math.min(math.floor(headOwn) - half, h / 2 + 18) - 1e-6,
+									at .. "not past centre + 18"
+								)
+								local needed = math.max(0, headAttack + half - bossTop)
+								assert(shift <= math.ceil(needed), at .. "only as far as needed")
+								if attackY + half > bossTop + 1e-6 then
+									assert(ownY - half <= h / 2 + 19, at .. "stops only at the limit")
+								end
+								if mode == "mouse" and not inset then
+									if w == 1280 and h == 720 then
+										assert(ownY + half <= bossTop, at .. "own row clears the boss bar")
+										if survival and not mana then
+											eq(ownY - half, 378, at .. "own row top")
+											eq(ownY + half, 444, at .. "own row bottom")
+										end
+									elseif w == 1600 or w == 1920 then
+										assert(ownY + half <= bossTop, at .. "own row clears the boss bar")
+										assert(
+											attackY + half <= bossTop,
+											at .. "attack row clears the boss bar"
+										)
 									end
-								elseif w == 1600 or w == 1920 then
-									assert(ownY + half <= bossTop, at .. "own row clears the boss bar")
-									assert(attackY + half <= bossTop, at .. "attack row clears the boss bar")
 								end
 							end
 						end
@@ -1233,14 +1236,11 @@ local cases: { Case } = {
 			local world, character = swing(true, 14) -- 0.23 s: past the Hit marker
 			local plain, same = swing(false, 14)
 			eq(arm(character), arm(same), "the same swing until the answer")
-			local through, partly = swing(true, 14, 4)
 			for _ = 1, 4 do
 				world.frame()
 				plain.frame()
-				through.frame()
 			end
 			assert(arm(character) ~= arm(same), "thrown back")
-			eq(arm(partly), arm(same), "a partly blocked swing cuts through")
 			for _ = 1, 20 do
 				world.frame()
 			end

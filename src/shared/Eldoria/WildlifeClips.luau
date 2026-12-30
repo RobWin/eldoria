@@ -1217,6 +1217,132 @@ local function wolfDeath(): Clip
 	)
 end
 
+-- Runs of the startled farm species, one stride per loop (values and footfall orders: RUNS in quad_motion.py). `down` =
+-- touch-down phases LH RH LF RF, `gap` = longest share of the stride without any foot on the ground.
+local QUAD_RUNS: { [string]: any } = {
+	Pig = {
+		per = 0.36,
+		travel = 2.8,
+		duty = 0.38,
+		down = { 0.0, 0.12, 0.38, 0.50 },
+		gap = 0.12,
+		hop = 0.22,
+		reach = 20,
+		fold = { 58, 50 },
+		pitch = 5,
+		head = -10,
+		nod = 0.7,
+		tail = -14,
+		wag = 8,
+	},
+	Sheep = {
+		per = 0.38,
+		travel = 2.8,
+		duty = 0.34,
+		down = { 0.0, 0.04, 0.38, 0.46 },
+		gap = 0.20,
+		hop = 0.38,
+		reach = 22,
+		fold = { 60, 54 },
+		pitch = 7,
+		head = -4,
+		nod = 0.8,
+		tail = -6,
+		wag = 10,
+	},
+	Goat = {
+		per = 0.38,
+		travel = 3.0,
+		duty = 0.30,
+		down = { 0.0, 0.03, 0.42, 0.50 },
+		gap = 0.20,
+		hop = 0.55,
+		reach = 25,
+		fold = { 66, 58 },
+		pitch = 9,
+		head = 6,
+		nod = 0.7,
+		tail = -34,
+		wag = 8,
+	},
+	Cow = {
+		per = 0.50,
+		travel = 3.2,
+		duty = 0.42,
+		down = { 0.0, 0.12, 0.36, 0.50 },
+		gap = 0.08,
+		hop = 0.15,
+		reach = 18,
+		fold = { 54, 48 },
+		pitch = 5,
+		head = -12,
+		nod = 0.4,
+		tail = -40,
+		wag = 12,
+	},
+	Horse = {
+		per = 0.46,
+		travel = 3.4,
+		duty = 0.34,
+		down = { 0.0, 0.10, 0.32, 0.44 },
+		gap = 0.22,
+		hop = 0.50,
+		reach = 24,
+		fold = { 70, 58 },
+		pitch = 5,
+		head = 2,
+		nod = 1.5,
+		tail = -34,
+		wag = 10,
+	},
+}
+local RUN_FEET = {
+	{ "Hip_BL", "Knee_BL", 2 },
+	{ "Hip_BR", "Knee_BR", 2 },
+	{ "Shoulder_FL", "Knee_FL", 1 },
+	{ "Shoulder_FR", "Knee_FR", 1 },
+}
+
+-- Leg of a run at its own phase: the stance sweep is as fast as the ground, the swing follows through, folds and reaches.
+local function runLeg(
+	ph: number,
+	duty: number,
+	amp: number,
+	reach: number,
+	fold: number,
+	give: number
+): (number, number)
+	if ph < duty then
+		return amp * (1 - 2 * ph / duty), -give * math.sin(math.pi * ph / duty)
+	end
+	local s = (ph - duty) / (1 - duty)
+	return -amp * math.cos(math.pi * s) - reach * math.sin(TWO_PI * s),
+		math.min(-fold * math.sin(math.pi * (1 - (1 - s) ^ 1.5)), 0)
+end
+
+local function quadRun(species: string): Clip
+	local d = QUAD_RUNS[species]
+	local amp = math.deg(math.asin(d.travel * d.duty / (2 * STROLL[species].leg)))
+	return clip(d.per, function(t: number): (Pose, Root)
+		local u = (t / d.per) % 1
+		local pitch = d.pitch * math.cos(TWO_PI * (u - 0.18))
+		local pose = blank()
+		local since, untilDown = 1, 1 -- strides since the last lift-off (negative: a foot is down) and to the next contact
+		for i, foot: any in RUN_FEET do
+			local ph = (u - d.down[i]) % 1
+			since, untilDown = math.min(since, ph - d.duty), math.min(untilDown, 1 - ph)
+			local hip, knee = runLeg(ph, d.duty, amp, d.reach, d.fold[foot[3]], 4)
+			pose[foot[1]] = { hip - pitch, 0, 0 }
+			pose[foot[2]] = { knee, 0, 0 }
+		end
+		pose.Neck = { d.head - d.nod * pitch, 0, 0 }
+		pose.Tail1 = { d.tail + d.wag * math.sin(TWO_PI * (u - 0.3)), 0, 0 }
+		pose.Tail2 = { 0.8 * d.wag * math.sin(TWO_PI * (u - 0.48)), 0, 0 }
+		local lift = 4 * d.hop * math.max(since, 0) * untilDown / d.gap ^ 2
+		return pose, { pitch = pitch, yaw = 0, roll = 0, lift = lift }
+	end, d.travel)
+end
+
 local function quadClips(species: string): { [string]: Clip }
 	local out: { [string]: Clip } = {}
 	if species == "Wolf" then
@@ -1398,6 +1524,9 @@ local function quadClips(species: string): { [string]: Clip }
 		out.headshake = quadHeadShake(1.8, 10, 12, 4, 5, 1)
 	end
 	out.stroll = quadStroll(species)
+	if QUAD_RUNS[species] then
+		out.run = quadRun(species)
+	end
 	return out
 end
 
@@ -1428,8 +1557,81 @@ local function birdPitch(pose: Pose, root: Root, pitch: number)
 	pose.Hip_L[1], pose.Hip_R[1] = -pitch, -pitch
 end
 
+-- Scurry of a startled bird, one stride of two steps (values: RUNS in bird_motion.py).
+local BIRD_RUNS: { [string]: any } = {
+	Hen = {
+		per = 0.32,
+		travel = 1.6,
+		duty = 0.42,
+		reach = 8,
+		ankle = 62,
+		hop = 0.05,
+		lean = -10,
+		neck = -16,
+		head = 22,
+		bob = 5,
+		waddle = 3,
+		wing = { 8, 14 },
+		beat = 5,
+	},
+	Rooster = {
+		per = 0.34,
+		travel = 1.9,
+		duty = 0.42,
+		reach = 8,
+		ankle = 62,
+		hop = 0.06,
+		lean = -8,
+		neck = -14,
+		head = 18,
+		bob = 5,
+		waddle = 3,
+		wing = { 8, 12 },
+		beat = 4,
+	},
+	Goose = {
+		per = 0.36,
+		travel = 2.2,
+		duty = 0.44,
+		reach = 6,
+		ankle = 65,
+		hop = 0.06,
+		lean = -4,
+		neck = -34,
+		head = 30,
+		bob = 3,
+		waddle = 7,
+		wing = { 28, 48 },
+		beat = 26,
+	},
+}
+
+local function birdRun(leg: number, species: string): Clip
+	local d = BIRD_RUNS[species]
+	local amp = math.deg(math.asin(d.travel * d.duty / (2 * leg)))
+	return clip(d.per, function(t: number): (Pose, Root)
+		local u = (t / d.per) % 1
+		local pose, root = birdPose()
+		local hipL, ankleL = runLeg(u, d.duty, amp, d.reach, d.ankle, 0)
+		local hipR, ankleR = runLeg((u + 0.5) % 1, d.duty, amp, d.reach, d.ankle, 0)
+		local beat, sway = osc(u, 2), osc(u, 1)
+		local raise = d.wing[2] + d.beat * beat
+		pose.Neck[1], pose.Head[1] = d.neck + d.bob * beat, d.head - d.bob * beat
+		pose.Tail = { 4 * beat, 5 * sway, 0 }
+		pose.Wing_L, pose.Wing_R = { 0, -d.wing[1], -raise }, { 0, d.wing[1], raise }
+		birdPitch(pose, root, d.lean)
+		add(pose, "Hip_L", hipL)
+		add(pose, "Hip_R", hipR)
+		pose.Ankle_L[1], pose.Ankle_R[1] = ankleL, ankleR
+		root.roll = d.waddle * sway
+		local step = u % 0.5
+		root.lift = 4 * d.hop * math.max(step - d.duty, 0) * (0.5 - step) / (0.5 - d.duty) ^ 2
+		return pose, root
+	end, d.travel)
+end
+
 -- `leg`: hip height in studs.
-local function birdSet(leg: number): { [string]: Clip }
+local function birdSet(leg: number, species: string): { [string]: Clip }
 	local function idle(t: number): (Pose, Root)
 		local u = t / 4 % 1
 		local pose, root = birdPose()
@@ -1482,6 +1684,7 @@ local function birdSet(leg: number): { [string]: Clip }
 		walk = clip(0.8, walk, 4 * leg * math.sin(math.rad(24))),
 		peck = clip(3, peck),
 		flap = clip(2, flap),
+		run = birdRun(leg, species),
 	}
 end
 
@@ -1520,9 +1723,9 @@ WildlifeClips.CLIPS = {
 	Goat = quadSet(1.8, "Goat"),
 	Cow = quadSet(2.6, "Cow"),
 	Horse = quadSet(3.9, "Horse"),
-	Hen = birdSet(0.55),
-	Rooster = birdSet(0.6875),
-	Goose = birdSet(0.92),
+	Hen = birdSet(0.55, "Hen"),
+	Rooster = birdSet(0.6875, "Rooster"),
+	Goose = birdSet(0.92, "Goose"),
 }
 -- Stride and lift relative to the clip set where it is not 1 (wildlife_video.py SPECIES_SCALE).
 WildlifeClips.SCALE = { RoeDeer = 0.62 } :: { [string]: number }
@@ -1551,9 +1754,25 @@ local STATES: { [string]: any } = {
 	Goose = BIRD_STATES,
 }
 
+-- Species whose tame animals run when startled (WildlifeBrain state "startle"). Not the wolf: it shares QUAD_STATES and its
+-- own "run" belongs to the hostile enemy.
+local STARTLED: { [string]: boolean } = {
+	Pig = true,
+	Sheep = true,
+	Goat = true,
+	Cow = true,
+	Horse = true,
+	Hen = true,
+	Rooster = true,
+	Goose = true,
+}
+
 -- Clip name for a replicated state. A standing animal never runs on the spot, a moving one never stands.
 function WildlifeClips.ClipFor(species: string, state: any, moving: boolean): string
 	local names: any = STATES[species] or QUAD_STATES
+	if state == "startle" and STARTLED[species] then
+		return if moving then "run" else names.idle
+	end
 	if moving then
 		return if state == "flee" then names.flee else names.walk
 	end

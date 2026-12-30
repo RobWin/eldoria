@@ -21,6 +21,7 @@ local function build()
 	local UiLayout = require(Eldoria:WaitForChild("UiLayout", 10))
 	local GameMode = require(Eldoria:WaitForChild("GameMode", 10))
 	local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput", 10))
+	local ManaHud = require(script.Parent:WaitForChild("ManaHud", 10))
 	local survival = GameMode.rules(GameMode.CURRENT).survival
 	local palette = UiTheme.palette
 	local colors = {
@@ -205,8 +206,9 @@ local function build()
 		end
 		show(bossName, bossTraits, info)
 		local touch = EldoriaInput.mode() == "touch"
+		local mana = ManaHud.visible()
 		local rect =
-			UiLayout.bottomStack(gui.AbsoluteSize.X, gui.AbsoluteSize.Y, touch, survival).transients.boss
+			UiLayout.bottomStack(gui.AbsoluteSize.X, gui.AbsoluteSize.Y, touch, survival, nil, mana).transients.boss
 		boss.Position = UDim2.new(0.5, 0, 1, -rect.bottom)
 		boss.Size = UDim2.fromOffset(rect.right - rect.left, rect.top - rect.bottom)
 		bossHealth.setFraction(

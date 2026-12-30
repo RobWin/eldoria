@@ -5066,6 +5066,8 @@ local wildlifeSubject = {
 	brain = loadPure("src/server/WildlifeBrain.luau", "WildlifeBrain"),
 	rules = loadPure("src/server/WildlifeRules.luau", "WildlifeRules"),
 	tame = loadPure("src/server/WildlifeTame.luau", "WildlifeTame"),
+	movement = loadPure("src/shared/Eldoria/MovementClips.luau", "MovementClips"),
+	races = raceData,
 	navData = navRealmData,
 	loadFloor = function(workspace: any): any
 		return luau.load(fs.readFile("src/server/FloorProbe.luau"), {

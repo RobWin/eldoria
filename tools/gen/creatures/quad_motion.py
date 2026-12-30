@@ -8,9 +8,10 @@ the preview, the export and the checks see them. They are ported to src/shared/E
 from wildlife_clips_expected.py.
 
 Clip names: the SampleQuad idle and walk of the game stay (the walk is still the fallback); the new gait is called
-"stroll" because wildlife_video.py reserves the name "walk" for the SampleQuad motion. No alert, run or trot clip exists
-for these species (they never flee: tame, or the hostile wolf which has its own behaviour), and there is no ear or eye
-joint: the head moves only with the Neck joint (only the wolf has a Jaw joint).
+"stroll" because wildlife_video.py reserves the name "walk" for the SampleQuad motion. "run" is the wolf's gallop and, for
+the five farm species, the short run of a startled tame animal (WildlifeBrain state "startle"). No alert or trot clip
+exists for these species, and there is no ear or eye joint: the head moves only with the Neck joint (only the wolf has a
+Jaw joint).
 
 What each motion is modelled on (general knowledge of the animals, NOT frame analysis of footage; no video was viewed):
   wolf   graze = nose-down scent tracking (head swings low from side to side, a pause and a quick lift), rest = lying
@@ -28,6 +29,17 @@ What each motion is modelled on (general knowledge of the animals, NOT frame ana
   horse  graze = head to the ground with the front legs placed apart, rest = standing doze (horses sleep standing:
          the head droops, one hind leg is rested), stroll = long walk with the head nodding in time, tailswish,
          headshake = head toss.
+
+Runs of the farm species: textbook footfall orders of asymmetrical gaits (the gallop and half-bound classes described by
+Hildebrand), written down from general knowledge. No video was available or analysed and no source was re-read, so timing,
+joint angles and which species gets which order are modelling choices, not measurements. Touch-down order in RUNS:
+  horse  transverse gallop, right lead: LH, RH, LF, RF, then one gathered suspension; tail carried high, nodding neck.
+  cow    transverse gallop, heavy: long ground contacts, hardly any suspension, low rocking head, raised tail.
+  pig    transverse gallop with very short quick strides, low head, a small gathered suspension.
+  sheep  half-bound: both hind feet nearly together, then the forefeet one shortly after the other; head level.
+  goat   half-bound with a springy push: airborne after the hind push and again after the forefeet; head and tail high.
+The strides are far shorter than a real gallop, because a startled animal stays inside its small home circle: one stride has
+to fit into the shortest straight leg of the run (WildlifeBrain).
 """
 import math
 import sys
@@ -57,6 +69,22 @@ POUNCE_DURATION, POUNCE_CONTACT = 0.9, 0.4
 DEATH_DURATION, DEATH_HOLD, DEATH_RELEASE = 2.4, 0.6, 1.8
 MARKS = {"wolf": {"pounce": POUNCE_CONTACT, "death": DEATH_HOLD}}
 RUN_PERIOD, RUN_TRAVEL = 0.5, 8.0  # one gallop stride: seconds and studs
+# runs of the startled farm species, one stride per loop. per: seconds, travel: studs, duty: share of the stride a foot is on
+# the ground, down: touch-down phases LH RH LF RF, gap: longest share without any foot down, hop: studs of lift in it,
+# reach: degrees the swinging leg goes beyond its stance sweep, fold: knee front / hind, pitch: rocking of the body,
+# head: base angle, nod: share of the body pitch the neck takes back, tail / wag: base lift and bounce of the tail
+RUNS = {
+    "pig": dict(per=0.36, travel=2.8, duty=0.38, down=(0.0, 0.12, 0.38, 0.50), gap=0.12, hop=0.22, reach=20, fold=(58, 50),
+                pitch=5, head=-10, nod=0.7, tail=-14, wag=8),
+    "sheep": dict(per=0.38, travel=2.8, duty=0.34, down=(0.0, 0.04, 0.38, 0.46), gap=0.20, hop=0.38, reach=22, fold=(60, 54),
+                  pitch=7, head=-4, nod=0.8, tail=-6, wag=10),
+    "goat": dict(per=0.38, travel=3.0, duty=0.30, down=(0.0, 0.03, 0.42, 0.50), gap=0.20, hop=0.55, reach=25, fold=(66, 58),
+                 pitch=9, head=6, nod=0.7, tail=-34, wag=8),
+    "cow": dict(per=0.50, travel=3.2, duty=0.42, down=(0.0, 0.12, 0.36, 0.50), gap=0.08, hop=0.15, reach=18, fold=(54, 48),
+                pitch=5, head=-12, nod=0.4, tail=-40, wag=12),
+    "horse": dict(per=0.46, travel=3.4, duty=0.34, down=(0.0, 0.10, 0.32, 0.44), gap=0.22, hop=0.50, reach=24, fold=(70, 58),
+                  pitch=5, head=2, nod=1.5, tail=-34, wag=10),
+}
 
 
 def _stroll(sp, head, tail, roll, yaw, nod, state="Wander"):
@@ -120,6 +148,40 @@ def _run():
         lift = 0.45 * max(0.0, math.cos(TWO_PI * (u - 0.93))) ** 2 + 0.2 * max(0.0, math.cos(TWO_PI * (u - 0.43))) ** 2
         pr, rr = wm._round(pose, {"pitch": pitch, "yaw": 0.0, "roll": 0.0, "lift": lift})
         return pr, rr, RUN_TRAVEL * u
+    return fn
+
+
+def _farm_run(sp):
+    """One gallop or half-bound stride (RUNS). The stance leg sweeps +amp..-amp at the speed the body travels, so a planted
+    foot does not slide; the swinging leg follows through behind, folds and reaches ahead. The shoulders and hips take the
+    body pitch back, so it does not move the feet. The lift is ballistic: only while no foot is on the ground."""
+    d, leg = RUNS[sp], SPECIES[sp]["leg"]
+    duty, reach = d["duty"], d["reach"]
+    amp = math.degrees(math.asin(d["travel"] * duty / (2 * leg)))
+    feet = (("Hip_BL", "Knee_BL", 1), ("Hip_BR", "Knee_BR", 1), ("Shoulder_FL", "Knee_FL", 0), ("Shoulder_FR", "Knee_FR", 0))
+
+    def fn(t):
+        u = (t / d["per"]) % 1.0
+        pitch = d["pitch"] * math.cos(TWO_PI * (u - 0.18))
+        pose = {j: (0.0, 0.0, 0.0) for j in wm.JOINTS}
+        since = until = 1.0  # strides since the last lift-off and until the next touch-down; since < 0: a foot is down
+        for down, (hip, knee, end) in zip(d["down"], feet):
+            ph = (u - down) % 1.0
+            since, until = min(since, ph - duty), min(until, 1.0 - ph)
+            if ph < duty:
+                a, k = amp * (1 - 2 * ph / duty), -4.0 * math.sin(math.pi * ph / duty)
+            else:
+                s = (ph - duty) / (1 - duty)
+                a = -amp * math.cos(math.pi * s) - reach * math.sin(TWO_PI * s)
+                k = -d["fold"][end] * math.sin(math.pi * (1 - (1 - s) ** 1.5))
+            pose[hip] = (a - pitch, 0, 0)
+            pose[knee] = (min(k, 0.0), 0, 0)
+        pose["Neck"] = (d["head"] - d["nod"] * pitch, 0, 0)
+        pose["Tail1"] = (d["tail"] + d["wag"] * math.sin(TWO_PI * (u - 0.3)), 0, 0)
+        pose["Tail2"] = (0.8 * d["wag"] * math.sin(TWO_PI * (u - 0.48)), 0, 0)
+        lift = 4 * d["hop"] * max(since, 0.0) * until / d["gap"] ** 2
+        pr, rr = wm._round(pose, {"pitch": pitch, "yaw": 0.0, "roll": 0.0, "lift": lift})
+        return pr, rr, d["travel"] * (u if t < d["per"] else 1.0)
     return fn
 
 
@@ -272,6 +334,9 @@ def build():
         fn, dur, travel = _stroll(sp, **kw)
         put(sp, "stroll", "Wander", dur, f"{sp} walk: lateral sequence, feet planted", fn, False, travel, "side", 0.6)
 
+    def run(sp, desc):
+        put(sp, "run", "Flee", RUNS[sp]["per"], desc, _farm_run(sp), True, RUNS[sp]["travel"], "side", 0.8)
+
     # ----------------------------------------------------------------------------------------------- wolf
     sw = [(1.5, (-52, 14, 0)), (2.3, (-48, -16, 0)), (3.2, (-54, 10, 0)), (3.8, (-46, -8, 0)), (4.4, (-52, 0, 0))]
     put("wolf", "graze", "Idle", 6.0, "sniff the ground, head swinging low", keyed(6.0, [
@@ -301,6 +366,7 @@ def build():
     put("pig", "tailswish", "Idle", 2.0, "the curly tail wags", _swish(2.0, 30, 22, 6, lift=-10))
     put("pig", "headshake", "Idle", 1.5, "brisk head shake", _headshake(1.5, 4, 22, 5, 8, 3))
     stroll("pig", head=-14, tail=-6, roll=2.2, yaw=4, nod=5)
+    run("pig", "startled: quick low gallop")
     # ----------------------------------------------------------------------------------------------- sheep
     sw = [(1.3, (-58, 8, 0)), (1.9, (-52, -6, 0)), (2.6, (-60, 6, 0)), (3.2, (-50, 0, 0)), (3.9, (-60, -4, 0))]
     put("sheep", "graze", "Idle", 6.0, "head down, pulling and chewing tufts, a look up", keyed(6.0, [
@@ -312,6 +378,7 @@ def build():
     put("sheep", "headshake", "Idle", 1.5, "shake the head", _headshake(1.5, 3, 20, 6, 7, 2))
     put("sheep", "lookaround", "Idle", 2.5, "look left and right", _look(2.5, 38, 34))
     stroll("sheep", head=-6, tail=0, roll=1.2, yaw=3, nod=3)
+    run("sheep", "startled: half-bound, hind feet together")
     # ------------------------------------------------------------------------------------------------ goat
     sw = [(1.0, (-56, 10, 0)), (1.5, (-24, 6, 0)), (2.0, (-56, -10, 0)), (2.6, (-50, 0, 0)), (3.2, (-30, 14, 0)),
           (3.8, (-56, 0, 0))]
@@ -324,6 +391,7 @@ def build():
     put("goat", "headshake", "Idle", 1.5, "quick head shake", _headshake(1.5, 4, 24, 6, 9, 2))
     put("goat", "tailswish", "Idle", 1.5, "short tail flicks", _swish(1.5, 26, 18, 5, lift=-14))
     stroll("goat", head=4, tail=-12, roll=1.6, yaw=4, nod=3)
+    run("goat", "startled: springy half-bound")
     # ------------------------------------------------------------------------------------------------- cow
     sw = [(1.8, (-60, 10, 0)), (3.0, (-56, -12, 0)), (4.2, (-62, 8, 0)), (5.2, (-56, -6, 0)), (6.2, (-60, 4, 0))]
     put("cow", "graze", "Idle", 8.0, "long spells with the head down, slow sweeps", keyed(8.0, [
@@ -336,6 +404,7 @@ def build():
     put("cow", "tailswish", "Idle", 2.5, "swat flies with the tail", _swish(2.5, 34, 26, 4, lift=-6))
     put("cow", "headshake", "Idle", 1.8, "shake the head", _headshake(1.8, 3, 18, 5, 6, 1.5))
     stroll("cow", head=-10, tail=-4, roll=1.0, yaw=7, nod=3)
+    run("cow", "startled: heavy gallop, tail up")
     # ----------------------------------------------------------------------------------------------- horse
     sw = [(1.6, (-60, 8, 0)), (2.8, (-56, -8, 0)), (4.0, (-62, 6, 0)), (5.0, (-56, 0, 0))]
     put("horse", "graze", "Idle", 7.0, "head to the ground, front legs apart, ripping grass", keyed(7.0, [
@@ -346,6 +415,7 @@ def build():
     put("horse", "tailswish", "Idle", 2.5, "swish the tail", _swish(2.5, 36, 28, 4, lift=-6))
     put("horse", "headshake", "Idle", 1.8, "head toss", _headshake(1.8, 10, 12, 4, 5, 1))
     stroll("horse", head=-4, tail=-6, roll=1.0, yaw=3, nod=7)
+    run("horse", "startled: transverse gallop, tail high")
     return out
 
 

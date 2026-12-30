@@ -11,9 +11,9 @@ const SPECIES = {
   Deer: 'deer', RoeDeer: 'roedeer', Rabbit: 'rabbit', Wolf: 'wolf', Pig: 'pig', Sheep: 'sheep', Goat: 'goat', Cow: 'cow',
   Horse: 'horse', Hen: 'hen', Rooster: 'rooster', Goose: 'goose',
 };
-const CLIPS = { Quad: ['idle', 'walk'], Bird: ['idle', 'walk', 'peck', 'flap'] };
-// quadrupeds with their own graze, rest and walk (tools/gen/creatures/quad_motion.py)
-const OWN = { Wolf: ['graze', 'rest', 'stroll', 'run', 'pounce', 'death'], Pig: ['graze', 'rest', 'stroll'], Sheep: ['graze', 'rest', 'stroll'], Goat: ['graze', 'rest', 'stroll'], Cow: ['graze', 'rest', 'stroll'], Horse: ['graze', 'rest', 'stroll'], Deer: ['graze', 'lie', 'drink', 'lookback', 'shake'], Rabbit: ['nibble', 'loaf', 'sit', 'groom'] };
+const CLIPS = { Quad: ['idle', 'walk'], Bird: ['idle', 'walk', 'peck', 'flap', 'run'] };
+// quadrupeds with their own graze, rest, walk and run (tools/gen/creatures/quad_motion.py)
+const OWN = { Wolf: ['graze', 'rest', 'stroll', 'run', 'pounce', 'death'], Pig: ['graze', 'rest', 'stroll', 'run'], Sheep: ['graze', 'rest', 'stroll', 'run'], Goat: ['graze', 'rest', 'stroll', 'run'], Cow: ['graze', 'rest', 'stroll', 'run'], Horse: ['graze', 'rest', 'stroll', 'run'], Deer: ['graze', 'lie', 'drink', 'lookback', 'shake'], Rabbit: ['nibble', 'loaf', 'sit', 'groom'] };
 const MAX_BYTES = 20e6; // Roblox upload limit
 const read = (p) => readFileSync(p, 'utf8').replaceAll('\r\n', '\n');
 const blender = [process.env.BLENDER, process.env.BLENDER_EXE, 'blender']

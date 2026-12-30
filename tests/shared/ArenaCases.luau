@@ -24,7 +24,7 @@ local cases: { Case } = {
 	{
 		name = "arena accepts every archetype, dummy and clear, and nothing else",
 		run = function(m)
-			assert(#m.ENEMIES == 17, "seventeen archetypes")
+			assert(#m.ENEMIES == 18, "eighteen archetypes")
 			for _, id in m.ENEMIES do
 				assert(m.isEnemyAction(id), id)
 			end

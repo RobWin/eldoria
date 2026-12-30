@@ -126,7 +126,6 @@ local cases: { Case } = {
 			assert(view("hit") == "hit" and view("hit", 3) == "hit", "hit")
 			assert(view("hit", 0) == nil, "ForceField")
 			assert(view("blocked", 0) == "blocked" and view("guardBreak", 0) == "guardBreak", "blocks deal 0")
-			assert(view("blocked", 4) == "partialBlock", "a part came through")
 			assert(
 				view("blocked") == "blocked" and view("guardBreak", 4) == "guardBreak",
 				"break stays a break"
@@ -173,10 +172,10 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "hitfeedback victimView: a block with damage is a partial block, a guard break stays one",
+		name = "hitfeedback victimView: a block is a block whatever the damage field says, a guard break stays one",
 		run = function(m)
 			assert(m.victimView({ outcome = "blocked", damage = 0 }) == "blocked", "full")
-			assert(m.victimView({ outcome = "blocked", damage = 4 }) == "partialBlock", "partial")
+			assert(m.victimView({ outcome = "blocked", damage = 4 }) == "blocked", "damage ignored")
 			assert(m.victimView({ outcome = "blocked" }) == "blocked", "no damage field")
 			assert(m.victimView({ outcome = "blocked", damage = "4" }) == "blocked", "junk damage")
 			assert(m.victimView({ outcome = "guardBreak", damage = 4 }) == "guardBreak", "break")

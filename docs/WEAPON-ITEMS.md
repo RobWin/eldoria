@@ -43,7 +43,7 @@ All numbers are **placeholders** until playtests and live only in `src/server/We
 | Goblin, Kobold | 0 to 0.35 realm people; rest goblin | goblin |
 | Skeleton, Zombie, SkeletonArcher, ShadowCultist, Necromancer | 0 to 0.35 realm people; rest undead | undead |
 | Bandit | 0 to 0.35 realm people; 0.35 to 0.75 human; rest bandit | 0 to 0.4 human; rest bandit |
-| OrcRaider and OrcShaman, DwarfOutlaw, ElfRogue | 0 to 0.35 realm people; rest orc, dwarf, elf | orc, dwarf, elf |
+| OrcRaider and OrcShaman, DwarfOutlaw, ElfRogue, AxeKnight | 0 to 0.35 realm people; rest orc, dwarf, elf, bandit | orc, dwarf, elf, bandit |
 
 Each band includes its lower and excludes its upper edge. Bandits in the human realm are therefore 75 % human and 25 % bandit; in the elf, dwarf and orc realms 35 % local, 40 % human and 25 % bandit. An unusable `uPeople` or a people without rows falls back to the enemy's own people. The class weights sum to 18 only for peoples with all five classes (human, dwarf, orc); elf, goblin and undead have no axe (16), bandit has neither sword nor axe (10).
 
@@ -190,6 +190,7 @@ Humanoid enemies and the two giants (ForestGuardian, StoneCreature) built by `Cr
 | SkeletonArcher, ShadowCultist, Necromancer | DaggerUndead (melee only; no enemy bow or staff exists) | 1 |
 | OrcShaman | DaggerOrcBone (melee only) | 1 |
 | Zombie | none | - |
+| AxeKnight | none: its axe is part of its model | - |
 | ForestGuardian | HammerElfOakmace | 1 |
 | StoneCreature | HammerDwarfGreathammer | 2 (it has no shield) |
 | Bandit Captain (boss) | HammerBanditMace | 1 |

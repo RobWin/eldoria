@@ -39,6 +39,7 @@ local function start(folder, Eldoria, SpellCastRules)
 	local SpellPoseData = require(Eldoria:WaitForChild("SpellPoseData"))
 	local SwingObserver = require(Eldoria:WaitForChild("SwingObserver"))
 	local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
+	local ManaHud = require(script.Parent:WaitForChild("ManaHud"))
 	local UiLayout = require(Eldoria:WaitForChild("UiLayout"))
 	local CharacterJointWriter = require(script.Parent:WaitForChild("CharacterJointWriter"))
 	local MeleeAnimator = require(script.Parent:WaitForChild("MeleeAnimator"))
@@ -290,11 +291,13 @@ local function start(folder, Eldoria, SpellCastRules)
 	local function placeName()
 		local viewW = gui.AbsoluteSize.X
 		local touch = EldoriaInput.mode() == "touch"
-		local rect = UiLayout.bottomStack(viewW, gui.AbsoluteSize.Y, touch, survival).transients.spell
+		local rect =
+			UiLayout.bottomStack(viewW, gui.AbsoluteSize.Y, touch, survival, nil, ManaHud.visible()).transients.spell
 		label.Position = UDim2.new(0.5, rect.left - viewW / 2, 1, -rect.top)
 		label.Size = UDim2.fromOffset(rect.right - rect.left, rect.top - rect.bottom)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeName) -- 0 on the first frame
+	ManaHud.onChanged(placeName)
 
 	local function showName()
 		placeName()

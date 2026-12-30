@@ -24,6 +24,7 @@ UiTheme.palette = {
 	hunger = { 210, 140, 60 },
 	thirst = { 70, 150, 220 },
 	energy = { 230, 200, 70 },
+	mana = { 92, 142, 236 }, -- same blue as the mana slot kind (SlotKinds)
 	-- Frame ornaments (panel outer stroke, inner line, corner diamonds).
 	bronze = { 150, 108, 58 },
 	bronzeDark = { 84, 58, 30 },

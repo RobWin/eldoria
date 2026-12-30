@@ -36,7 +36,7 @@ local REQUIRED = {
 	"inArc",
 	"absorb",
 }
-local REQUIRED_DIRECTIONAL = { "newState", "raise", "lower", "protects", "mirror", "guardThrough" }
+local REQUIRED_DIRECTIONAL = { "newState", "raise", "lower", "protects", "mirror", "guardStops" }
 
 local currentRules: any = nil
 local currentCfg: any = nil
