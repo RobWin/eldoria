@@ -105,7 +105,12 @@ function LookPanel.init(options)
 	-- Unchosen, or chosen for the other body, means the first option, except a hair colour the game rolled at random.
 	local function isCurrent(raceId, slot, option, chosen)
 		if slot == "figure" then
-			return player.Character:GetAttribute("EldoriaFigure") == option.id
+			return LookData.showsFigure(
+				raceId,
+				option,
+				player.Character:GetAttribute("EldoriaFigure"),
+				chosen
+			)
 		end
 		if chosen[slot] == nil and option.procedural then
 			return false
