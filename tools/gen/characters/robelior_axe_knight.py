@@ -109,18 +109,19 @@ def disc(c, r, col, side, h=.03):
 # ---------------------------------------------------------------- helm
 class Helm:
     """Steel shell close round the shared head form: soft crown, slight jaw taper and a keel down the middle of the face. Heights h over the neck joint, form units."""
-    LOW, TOP, EDGE, OFF = -.12, None, .50, .085
+    LOW, TOP, EDGE, OFF = -.12, None, .58, .085
+    RISE, DOME = .24, .66      # the dome stands this much higher over the head than the shell does at the sides; height of its curve
 
     def __init__(self, hd):
-        self.hd, self.TOP = hd, hd.crown - hd.z0 + self.OFF
+        self.hd, self.TOP = hd, hd.crown - hd.z0 + self.OFF + self.RISE
         self.w, self.d, self.r = hd.w + self.OFF, hd.d + self.OFF, hd.r + .02
 
     def inset(self, h):
-        t = np.clip((np.asarray(h, float) - (self.TOP - self.EDGE)) / self.EDGE, 0, 1)
+        t = np.clip((np.asarray(h, float) - (self.TOP - self.DOME)) / self.DOME, 0, 1)
         return self.EDGE * (1 - np.sqrt(1 - t * t)) + .075 * np.clip((.42 - h) / .54, 0, 1) ** 1.6
 
     def keel(self, x, h):
-        return .065 * np.clip(1 - np.abs(x) / .42, 0, 1) * np.clip((self.TOP - .28 - h) / .35, 0, 1)
+        return .065 * np.clip(1 - np.abs(x) / .42, 0, 1) * np.clip((self.TOP - self.RISE - .28 - h) / .35, 0, 1)
 
     def ring(self, h, off=0.0, arc=6, flat=7):
         i = float(self.inset(h)) - off
@@ -143,7 +144,7 @@ class Helm:
     def shell(self, col, h0, h1, off=0.0, n=8, bevel=.02):
         """Closed band between two heights; up to the crown it closes in a soft dome."""
         if h1 >= self.TOP:
-            hs = np.r_[np.linspace(h0, self.TOP - self.EDGE, n), self.TOP - self.EDGE * (1 - np.sin(np.linspace(0, 1, 7)[1:] * math.pi / 2 * .985))]
+            hs = np.r_[np.linspace(h0, self.TOP - self.DOME, n), self.TOP - self.DOME * (1 - np.sin(np.linspace(0, 1, 7)[1:] * math.pi / 2 * .985))]
             rows = [self.ring(h0, off - .05)] + [self.ring(h, off) for h in hs]
         else:
             rows = [self.ring(h0, off - .05), self.ring(h0, off - bevel), self.ring(h0 + bevel, off), self.ring(h1 - bevel, off), self.ring(h1, off - bevel), self.ring(h1, off - .05)]
@@ -162,7 +163,7 @@ def helmet(kit, f):
     shell = [H.shell(C["steel"], H.LOW, H.TOP), H.shell(C["steel_dk"], H.LOW - .03, H.LOW + .10, .028), H.shell(C["brass"], H.LOW + .10, H.LOW + .145, .020, bevel=.012)]
     # low crest over the crown, from the brow to the nape
     line = []
-    for h in np.linspace(.98, H.TOP, 9)[:-1]:
+    for h in np.linspace(1.04, H.TOP, 10)[:-1]:
         line.append((0, H.y(0, h), z + h))
     back = [(0, -(p[1] + float(H.keel(0, p[2] - z))), p[2]) for p in line[::-1]]
     path = A([*line, (0, 0, z + H.TOP), *back])

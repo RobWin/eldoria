@@ -17,10 +17,10 @@
   "baseBody": "robelior-human-m-v1",
   "face": "human_m_neutral",
   "heightStuds": 5.765,
-  "figureHeightStuds": 5.776,
+  "figureHeightStuds": 5.988,
   "restExtentStuds": [
     4.348,
-    5.776,
+    5.988,
     4.651
   ],
   "partScales": {
@@ -345,8 +345,8 @@
       "triangles": 3336,
       "sizeStuds": [
         1.422,
-        1.3643,
-        1.3635
+        1.5764,
+        1.3734
       ]
     },
     {
