@@ -88,9 +88,9 @@ const COLLISION_IDS = {
 };
 // collision assets overwritten together with all visual meshes on 2026-12-30
 const UPDATED_COLLISION = ['ENV-770', 'ENV-788', 'ENV-789', 'ENV-801', 'ENV-802', 'ENV-811', 'ENV-812'];
-// source changed after that upload: the asset on Roblox is older than the local GLB
-const NEWER_VISUAL = [770, 772, 787, 788, 789, 797, 798, 799, 800, 801, 802, 803, 805, 806, 807, 810, 811, 812].map(n => `ENV-${n}`);
-const NEWER_COLLISION = ['ENV-811', 'ENV-812'];
+// overwritten a second time on 2026-12-30 (revision 3) for the later source change
+const SECOND_VISUAL = [770, 772, 787, 788, 789, 797, 798, 799, 800, 801, 802, 803, 805, 806, 807, 810, 811, 812].map(n => `ENV-${n}`);
+const SECOND_COLLISION = ['ENV-811', 'ENV-812'];
 const NO_COLLISION = ['ENV-793', 'ENV-796', 'ENV-797', 'ENV-798', 'ENV-808', 'ENV-809', 'ENV-810'];
 
 test('sidecars are valid, name the people and record exactly the uploaded assets', () => {
@@ -114,12 +114,7 @@ test('sidecars are valid, name the people and record exactly the uploaded assets
       : collision ? /Visual asset \(collision asset unchanged since 2026-12-29\) updated in place 2026-12-30/ : /Visual asset updated in place 2026-12-30/, id);
     assert.match(s.notes, /Load check 2026-12-30: InsertService:LoadAsset/, id);
     assert.doesNotMatch(s.notes, /recheck pending/, id);
-    if (!NEWER_VISUAL.includes(id)) assert.doesNotMatch(s.notes, /older than|of that version/, id);
-    else {
-      assert.match(s.notes, /loads and measures as in the spec of that version\./, id);
-      assert.ok(s.notes.includes(`The uploaded ${NEWER_COLLISION.includes(id) ? 'visual and collision' : 'visual'} asset is older than the local source: later changes are not uploaded`), id);
-      assert.equal(s.notes.includes('The uploaded collision asset matches the local source.'), !!collision && !NEWER_COLLISION.includes(id), id);
-    }
+    assert.doesNotMatch(s.notes, /older than|of that version/, id);
     const own = rows.filter(r => r[1] === id && r.length === 9);
     assert.equal(own.length, 1, `${id}: rows in the id table`);
     assert.deepEqual(own[0].slice(3, 8), [ASSET_IDS[id], 'Approved', collision ?? 'none', collision ? 'Approved' : '-', 'yes (2026-12-30, current version)'], id);
@@ -127,14 +122,16 @@ test('sidecars are valid, name the people and record exactly the uploaded assets
   }
 });
 
-test('spec, id table and replacement list name the same assets as older than the source', () => {
-  const [, visual, collision] = spec.approval.match(/older than the local source .* for visual: ([^;]*); collision: ([^.]*)\./);
-  assert.deepEqual(visual.split(', '), NEWER_VISUAL);
-  assert.deepEqual(collision.split(', '), NEWER_COLLISION);
-  const section = text('assets/catalog/roblox-rock-successor-asset-ids.md').split('## Local source newer than the upload')[1].split('\n## ')[0];
-  const rows = section.split(/\r?\n/).filter(l => l.startsWith('| ENV-')).map(l => l.split('|').slice(1, 4).map(c => c.trim()));
-  assert.deepEqual(rows, NEWER_VISUAL.map(id => [id, 'older', NO_COLLISION.includes(id) ? 'none' : NEWER_COLLISION.includes(id) ? 'older' : 'same']));
-  for (const doc of [section, text('docs/maps/ROCK-REPLACEMENTS.md')]) assert.match(doc, /`MeshPart\.Color` `#FF7878`/);
+test('spec, id table and replacement list name no asset as older than the source', () => {
+  assert.doesNotMatch(spec.approval, /older than the local source/);
+  const table = text('assets/catalog/roblox-rock-successor-asset-ids.md');
+  const section = table.split('## Local source newer than the upload')[1].split('\n## ')[0];
+  assert.deepEqual(section.split(/\r?\n/).filter(l => l.startsWith('| ENV-')), []);
+  assert.match(section, /None as of 2026-12-30/);
+  const doc = text('docs/maps/ROCK-REPLACEMENTS.md');
+  assert.doesNotMatch(doc, /Noch nicht hochgeladen/);
+  // the part colour stopgap of the older crack meshes must not come back
+  for (const d of [table, doc]) assert.doesNotMatch(d, /#FF7878/);
 });
 
 const VOLCANO = [770, 772, 787, 788, 789, 797, 798, 799, 800, 801, 802, 803, 804, 805, 806, 807, 810].map(n => `ENV-${n}`);
@@ -168,9 +165,9 @@ test('the upload record has a file hash and a revision for every current asset',
   assert.deepEqual(revisions.map(r => `${r[0]}-${r[1]}`), files);
   for (const [id, part, revision, operation, version] of revisions) {
     const updated = part === 'visual' || UPDATED_COLLISION.includes(id);
-    assert.equal(revision, updated ? '2' : '1', `${id} ${part}`);
+    const second = (part === 'visual' ? SECOND_VISUAL : SECOND_COLLISION).includes(id);
+    assert.equal(revision, second ? '3' : updated ? '2' : '1', `${id} ${part}`);
     if (!updated) assert.equal(operation, 'not updated', id);
-    else if (id === 'ENV-801' && part === 'visual') assert.equal(operation, 'not returned');
     else assert.match(operation, /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, `${id} ${part}`);
     assert.match(version, /^\d+$/, `${id} ${part}`);
   }

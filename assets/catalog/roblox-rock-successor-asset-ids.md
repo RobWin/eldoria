@@ -1,8 +1,10 @@
 # RobelioR rock successor Roblox asset ids
 
-Uploaded 2026-12-29 from `assets/export/robelior-rock-successors/` (visual and collision GLBs), assetType Model, creator user id 12232298137. Updated in place on 2026-12-30 with the look fixes of that day: all 44 visual assets and the 7 collision assets that changed (Open Cloud `PATCH /assets/v1/assets/{assetId}`, same asset ids, revision 1 -> 2, no new assets); the other 30 collision assets are unchanged (revision 1). Status: hochgeladen, nicht platziert. Not placed in any place, not walk-tested. The collision asset is a separate Model per module (several mesh nodes); ENV-793, 796, 797, 798, 808, 809 and 810 have no collision. In ENV-804 the nodes `lava-hazard-1` and `lava-hazard-2` are damage volumes and need CanCollide off. Moderation states as returned by Open Cloud after the update.
+Uploaded 2026-12-29 from `assets/export/robelior-rock-successors/` (visual and collision GLBs), assetType Model, creator user id 12232298137. Updated in place on 2026-12-30 with the look fixes of that day: all 44 visual assets and the 7 collision assets that changed (Open Cloud `PATCH /assets/v1/assets/{assetId}`, same asset ids, revision 1 -> 2, no new assets); the other 30 collision assets are unchanged (revision 1). Updated in place a second time the same day for the later source change: 18 visual assets (ENV-770, 772, 787, 788, 789, 797, 798, 799, 800, 801, 802, 803, 805, 806, 807, 810, 811, 812) and the collision assets of ENV-811 and 812 (same asset ids, revision 2 -> 3, no new assets). Status: hochgeladen, nicht platziert. Not placed in any place, not walk-tested. The collision asset is a separate Model per module (several mesh nodes); ENV-793, 796, 797, 798, 808, 809 and 810 have no collision. In ENV-804 the nodes `lava-hazard-1` and `lava-hazard-2` are damage volumes and need CanCollide off. Moderation states as returned by Open Cloud after the update.
 
-Load check of the current versions (2026-12-30): a newly started Studio with a new unpublished Baseplate (nothing saved), `InsertService:LoadAsset` of all 44 visual and all 37 collision assets, compared with the same measurement taken before the update and with the spec. All load. Every visual and every updated collision asset has other MeshIds and another `GetLatestAssetVersionAsync` value than before; the 30 untouched collision assets have the same ones. Visual bounding sizes are within 0.005 studs of the spec, collision parts (centre and size per proxy, Blender (x, y, z) arrives as Roblox (-x, z, y)) within 0.009 studs. Screenshots of the placed visual meshes were reviewed by the uploading agent. Not walk-tested, not placed in a game place.
+Load check of the revision-2 versions (2026-12-30): a newly started Studio with a new unpublished Baseplate (nothing saved), `InsertService:LoadAsset` of all 44 visual and all 37 collision assets, compared with the same measurement taken before the update and with the spec. All load. Every visual and every updated collision asset has other MeshIds and another `GetLatestAssetVersionAsync` value than before; the 30 untouched collision assets have the same ones. Visual bounding sizes are within 0.005 studs of the spec, collision parts (centre and size per proxy, Blender (x, y, z) arrives as Roblox (-x, z, y)) within 0.009 studs. Screenshots of the placed visual meshes were reviewed by the uploading agent. Not walk-tested, not placed in a game place.
+
+Load check of the 20 revision-3 assets (2026-12-30): another newly started Studio with a new unpublished Baseplate (nothing saved), `InsertService:LoadAsset`. All 20 load, moderation Approved, and every one has another `GetLatestAssetVersionAsync` value than before. The 18 visual assets have only new MeshIds; bounding sizes are within 0.006 studs of the spec. The collision assets of ENV-811 and 812 have 16 parts each, 7 with new MeshIds and 9 with the same as before (unchanged hulls); centre and size per proxy are within 0.009 studs. Screenshots were reviewed by the uploading agent: with `Color` white and material `Neon` the cracks of ENV-789, 797, 798, 801 and 802 are ember orange, not yellow (default Baseplate lighting).
 
 Collision changed by the update of 2026-12-30:
 
@@ -13,7 +15,7 @@ Collision changed by the update of 2026-12-30:
 | ENV-789 | one edge rock, 0.01 studs |
 | ENV-801 | same hull names; the seven seat hulls follow the side rocks of the shaft, the cracked columns have wider gaps |
 | ENV-802 | same hull names, up to 0.6 studs different (rocks cut level at the foot) |
-| ENV-811, ENV-812 | new: hulls per bed of rock (foot, belly, crest), spurs behind and props in front |
+| ENV-811, ENV-812 | new: hulls per bed of rock (foot, belly, crest), spurs behind and props in front; second update (revision 3): the hulls foot-1, foot-2, belly-1, belly-3, crest-1, crest-2 and crest-3 follow the rounded ends and the top layer, the other 9 are unchanged |
 
 The collision geometry of all other modules is unchanged.
 
@@ -66,42 +68,19 @@ The collision geometry of all other modules is unchanged.
 
 ## Local source newer than the upload
 
-Changed in the source on 2026-12-30 after the update above and not uploaded: 18 visual and 2 collision assets on Roblox are older than the local source. "older" = the GLB from the generator no longer has the SHA256 recorded below; "same" = it still has it. Every module that is not listed matches in both files. The load check and the revisions in this file belong to the uploaded versions.
-
-| Model | Visual asset | Collision asset | Change in the source |
-|---|---|---|---|
-| ENV-770 | older | same | basalt tone, mesh unchanged |
-| ENV-772 | older | same | basalt tone, mesh unchanged |
-| ENV-787 | older | same | basalt tone, mesh unchanged |
-| ENV-788 | older | same | basalt tone, sulfur colours, mesh unchanged |
-| ENV-789 | older | same | basalt tone, crack colours, mesh unchanged |
-| ENV-797 | older | none | basalt tone, crack colours, mesh unchanged |
-| ENV-798 | older | none | basalt tone, crack colours, mesh unchanged |
-| ENV-799 | older | same | basalt tone, mesh unchanged |
-| ENV-800 | older | same | basalt tone of the low rocks around it; obsidian as uploaded, mesh unchanged |
-| ENV-801 | older | same | basalt tone, crack colours, mesh unchanged |
-| ENV-802 | older | same | basalt tone, crack colours, mesh unchanged |
-| ENV-803 | older | same | basalt tone, mesh unchanged |
-| ENV-805 | older | same | basalt tone of the foot, mesh unchanged |
-| ENV-806 | older | same | basalt tone of the foot, mesh unchanged |
-| ENV-807 | older | same | basalt tone of the foot, mesh unchanged |
-| ENV-810 | older | none | basalt tone of the foot, mesh unchanged |
-| ENV-811 | older | older | mesh: closed ends, calmer crest; hulls `foot-1`, `foot-2`, `belly-1`, `belly-3` (nose points) and `crest-1` to `crest-3` |
-| ENV-812 | older | older | mesh: closed ends, calmer crest; hulls `foot-1`, `foot-2`, `belly-1`, `belly-3` (nose points) and `crest-1` to `crest-3` |
-
-Until the next upload the cracks of ENV-789, 797, 798, 801 and 802 look yellow on material Neon with a white part colour. Stopgap for the uploaded versions only: `MeshPart.Color` `#FF7878` on their `_Neon` part, everything else stays white (measured in Studio with default lighting). Not for ENV-804, whose lava has to match the kit channels. The new files need white again.
+None as of 2026-12-30: after the second update every uploaded file has the SHA256 of the current export. The part colour stopgap for the cracks of the revision-2 meshes is obsolete: all parts stay white.
 
 ## Uploaded files
 
-SHA256 of the GLB behind the current revision of each asset (the 30 untouched collision files have the hash of their upload on 2026-12-29). The generator gave byte-identical files when run again on 2026-12-30; since the later source change that holds for all files but the 20 marked "older" above, whose hashes stay here as the record of the upload.
+SHA256 of the GLB behind the current revision of each asset (the 30 untouched collision files have the hash of their upload on 2026-12-29). The generator gave byte-identical files when run again on 2026-12-30.
 
 | File | SHA256 |
 |---|---|
-| ENV-770-successor_basalt_columns.glb | 11ed2d14f9a469730eb3513aec9fe4234858e331170452878810d3b603f2c987 |
+| ENV-770-successor_basalt_columns.glb | 551533095cf5ad726dbfe0acce7190d1bd97f4a49a2848f0213108ad1bec71a3 |
 | ENV-770-successor_basalt_columns-collision.glb | 347b3c1879c90e7598edd52eaf3bd7ee0b8b0820cbc92f3e304a3d6aac55a2ce |
 | ENV-771-successor_standing_stone_grey.glb | 8c9d7978e5a1e352141eb89679c4673bbb180d68dbfcb46dd7708be45dceb940 |
 | ENV-771-successor_standing_stone_grey-collision.glb | 7a60ce33388c3ab94387196f42d5b560581780709d59a1edbb5aac514a232b00 |
-| ENV-772-successor_standing_stone_basalt.glb | 53043c171cd5e735813aca8a17b39ef79ee3748bd9511ab67d87b16440882b78 |
+| ENV-772-successor_standing_stone_basalt.glb | b8ddf49918e1e8966a323d2000bf954b2bc027e5417fb1678ce5bce56ddcb4ef |
 | ENV-772-successor_standing_stone_basalt-collision.glb | 2930dc91982dff502cc95f7a71efea6c29d55dc38661795d67199251e0d66329 |
 | ENV-773-successor_cliff16_wall.glb | 11e2b8f0c7c7efb0baca15682a342ecd0a20d97cd9382687c0e7549d9c6c8533 |
 | ENV-773-successor_cliff16_wall-collision.glb | c46aa62382101dede94d9faeb8bf627ac021d4f878856d05d8bee8e86d1dae8f |
@@ -131,11 +110,11 @@ SHA256 of the GLB behind the current revision of each asset (the 30 untouched co
 | ENV-785-successor_cliff16_wall_b_snow-collision.glb | 81093e086ad2186b29fc6229ce280bd99459b69e7b0ce550bb1089e2e8f17ca8 |
 | ENV-786-successor_cliff16_wall_short_snow.glb | c2366f4dbc25c81e629d468438ec80ad62dca1379dd64040573e932b2a72d328 |
 | ENV-786-successor_cliff16_wall_short_snow-collision.glb | c42edd74af1517d0e8816563f7e409c185d2c1b243e8acf5a6d8843a864d2ac8 |
-| ENV-787-successor_rock_small.glb | 9becd2e0305625b7540b424a8d9ed5cba935d8a06e5a117c8b258e788cea4306 |
+| ENV-787-successor_rock_small.glb | ae0c6ae70f36d8e2ead0fb35388332cfb7fb8abd7c48893777c546e6f5dc8a7c |
 | ENV-787-successor_rock_small-collision.glb | f073bfdf1ee734e6b5ab1ed81e2287b63394e13288649af240d61db27e75dc14 |
-| ENV-788-successor_sulfur_vent.glb | 094c4d4e9358fe25b43e532d684508da7a0ad031adddff55d3fd69762af1420a |
+| ENV-788-successor_sulfur_vent.glb | 80fbfbfd9141d47ed1debf542aeac44de5d6c4c53a12e448e52c8dada88e37cc |
 | ENV-788-successor_sulfur_vent-collision.glb | f3c98fbb78f414ac70ba3d7b2b59f3cecc93bd78a04e97a299389d08b43dbece |
-| ENV-789-successor_lava_crust_hump.glb | 96dcab81f6215299eaf697489f638ead1e96271df654544406de48567620868d |
+| ENV-789-successor_lava_crust_hump.glb | a69337cd465f38564112180f104ea78b4b021adfdefa35b9e3a5ee70a82fbc0b |
 | ENV-789-successor_lava_crust_hump-collision.glb | ae6b5eebebc2e4731923ccc40dd94cd85d6a8be2b29dbbbcb96d41f933575a6d |
 | ENV-790-successor_rock_snow_small.glb | 4d729cceb49d0e99ba04440563a158f58feaff9db38fb3e4bc7cd4c86ffed5e1 |
 | ENV-790-successor_rock_snow_small-collision.glb | 98ffa800d00092c1acdb4a5c55655d0001aa18d0eb377999434523d66c3bbd94 |
@@ -149,47 +128,47 @@ SHA256 of the GLB behind the current revision of each asset (the 30 untouched co
 | ENV-795-successor_stepping_stones.glb | 833dd4b3d534fe4c63fa23970953f5d1fa4bd528e1649c086f1a6dc1803a90f4 |
 | ENV-795-successor_stepping_stones-collision.glb | 93060fcefc7dc170f5b6ab6daf7ac1b38978da2e3734b94a3f27a61b0cee33ce |
 | ENV-796-successor_pebbles.glb | 92cc6aa2eb94703d803ab1aa83d5a30574b48016dfbc7c8592cd157e14b449da |
-| ENV-797-successor_ember_crust_small.glb | bd0946984a9ca43d1f4214b999dc5323e162bbd0a3cf77f416588fe5a5331aed |
-| ENV-798-successor_ember_crust_large.glb | 92371fd1cdb78c909c37372781a93fe39d26c2a602e4d04da054da950766282d |
-| ENV-799-successor_basalt_peaks.glb | 7bfbdf0d316848b596a55eebcc518332f4c73351b3d5a40d07cc93bb5201d719 |
+| ENV-797-successor_ember_crust_small.glb | 0f06a0a395bfbfcba3c5312f42949b8a9ed0a03a6ff351405ccf0934d2d0a534 |
+| ENV-798-successor_ember_crust_large.glb | 212087c125ae766fd2714cea0a15a4c527fc38fd5f8cb9dfe108f586dfd30c0a |
+| ENV-799-successor_basalt_peaks.glb | 4ff3c9c5604ba4dac47077de92d0b99723bdab4aee494f28384ff12022d59dce |
 | ENV-799-successor_basalt_peaks-collision.glb | 4ea867ce552818ec2cef35fee9758ea61cc0125f988cb412ce927dc5c8453fe3 |
-| ENV-800-successor_obsidian_peaks.glb | a661459ca35723d14f796e0980d5ed5cc5a29859ecb3fa0b091455cbdb522815 |
+| ENV-800-successor_obsidian_peaks.glb | 76c750df1d856672cdce9ecfb08208bbd2c0b1c0105f1e631bd2ee38366c7f35 |
 | ENV-800-successor_obsidian_peaks-collision.glb | 9a18fa4cbe907fc99c90c1ab6c13f6cca1b9023d5a833e8f821569b9d5ef6116 |
-| ENV-801-successor_needle_base.glb | a9aef9b67664da2aa40e64441ca88896acbc6f273eb8d69c58441511a1dec3e9 |
+| ENV-801-successor_needle_base.glb | c80eea6de2829c19635b36657335240717bfd8a0520c33973116fa073bee2fc3 |
 | ENV-801-successor_needle_base-collision.glb | de817c5a9c51b62ac6aea6303781cf1bdb56fb630bf93a98a602ac192dcc542d |
-| ENV-802-successor_needle_shaft.glb | fbbaf5916d379fb20144e108584733ec3d1ede46717d7399722755128a891cf3 |
+| ENV-802-successor_needle_shaft.glb | 2f25b8d577796689a52cdb69579061e2bbe02358307ce0f935cb9f211cdce404 |
 | ENV-802-successor_needle_shaft-collision.glb | 5841bd4883fe580e1befb192f6db72f7fd97e9fb58f156042e5907dd11f00b19 |
-| ENV-803-successor_needle_top.glb | a6da1e0da6a7b24abaedf75ceb7a23a670ab2b8523d726193517be96b7811c53 |
+| ENV-803-successor_needle_top.glb | 1a18c9a17fa90a332c2a6581c824f0136492d1ca806b95c099f1196922d30ccc |
 | ENV-803-successor_needle_top-collision.glb | 1343b5ce4d93fd42d80ffa6b71ccd7344c130a346647505a3b5dcbf41065be74 |
 | ENV-804-successor_lava_tee.glb | aec893e6ed641322b582d5104d76079e33e4c930fec57c131ea7663242deece1 |
 | ENV-804-successor_lava_tee-collision.glb | c4997a41688e11b417b58b13c23463a38985f92c40db7eab92ad8f219f1841b8 |
-| ENV-805-successor_crystal_red_a.glb | 0a73e5f2a3a129e5a04ca9b3a781d0ab9504ffec0def3903413688c7d4bb2f8f |
+| ENV-805-successor_crystal_red_a.glb | a5db2567115ac1da46bef8132713437301c93f8576069f449bfa6b8960f172bc |
 | ENV-805-successor_crystal_red_a-collision.glb | 1709a45e11dc39398b8dfc472eac6a5127b442bb19ffe6173e6ab899ecf20f86 |
-| ENV-806-successor_crystal_red_b.glb | d601e12e0c6ecc8980a20ad7265143b7668e5a1ee8845c5f15ef73930d129f93 |
+| ENV-806-successor_crystal_red_b.glb | 6f65ec3b7160340682e2eea6e2329413f8445d4f9b495df8546841052bd02759 |
 | ENV-806-successor_crystal_red_b-collision.glb | 011c0a498f62040eacd8e0cb466474c97766e44535be09fde396fd79c28c764e |
-| ENV-807-successor_crystal_red_c.glb | cda50071eb7f960753eafcbf6295d0e12a57648ac22f39df431fe3b379c94ee9 |
+| ENV-807-successor_crystal_red_c.glb | 5922fab0c6ee0b984c36bcc7de4cffd8a93461768795e2acf5a9e67f24b31b48 |
 | ENV-807-successor_crystal_red_c-collision.glb | 09e706ef90de79399f7a1cb0cb665047079adc13baf859489953d54392694759 |
 | ENV-808-successor_crystal_ice_a.glb | 436792b3bbfadf7f050535e71dc6d87afe16e66dc0234f96a00383d2fc3a4465 |
 | ENV-809-successor_crystal_ice_b.glb | e839cdac76b703b602283bd87010ed579ce25280e94b01eafc6a09d19a94ee43 |
-| ENV-810-successor_crystal_ember.glb | a819b5f46d2c469a2bf0a861be35acf0bdb9cfc6ae4a35f474cdd2573e103318 |
-| ENV-811-successor_brow_a.glb | 623a2c99479d5eab05e2d390b0eb0d69fb264c4d9ae0348402849f6c4e7b702c |
-| ENV-811-successor_brow_a-collision.glb | f1652bffe82538b42d2676fdc67ec3814194f3a5d48d3029683212ae60c00244 |
-| ENV-812-successor_brow_b.glb | 376a97292960d4e835ae908c67cb188ffb9a38026134fb3c0b0612ad35adbd17 |
-| ENV-812-successor_brow_b-collision.glb | f6f7e41e14d32b657f861f813a195fc0a813fe03c98647e0b2cd5d377baa7740 |
+| ENV-810-successor_crystal_ember.glb | 833561b4c0ca74836f8a8f6af3aebb351d31362a0c03e36d9754cbd4014d05fa |
+| ENV-811-successor_brow_a.glb | affa626f5a09720a96f29fc251629bf6b3206444228566d061ac91f2a9c8dd28 |
+| ENV-811-successor_brow_a-collision.glb | ac09f151507c7a678e190a5bd6343bab58924a1c15595c979df7efc1db47c107 |
+| ENV-812-successor_brow_b.glb | 659cbc51486d7608347d5bce100b6e35cc19e5971befc13d4cd242a05c08ed56 |
+| ENV-812-successor_brow_b-collision.glb | 34e6c4650fa2489e3a5f44a6c17b2e756ae8734ce40b46ab1df33a4ab1240888 |
 | ENV-813-successor_postern.glb | c898cfb93be7af172fbbffb9d0759cac84ec665333b581c11c637a682af3bffa |
 | ENV-813-successor_postern-collision.glb | 0cc1a4978751589f43a6860d76375d7e2f7e1245bc248c9bcd0b1a236a395c9b |
 
 ## Revisions
 
-Revision and operation id of the current version, and the value of `InsertService:GetLatestAssetVersionAsync` at the load check. For the ENV-801 visual asset the update request ended with a transport error; the asset's revision list showed revision 2, so it was not sent again and there is no operation id.
+Revision and operation id of the current version, and the value of `InsertService:GetLatestAssetVersionAsync` at the load check.
 
 | Model | Asset | Revision | Update operation id | Latest asset version |
 |---|---|---|---|---|
-| ENV-770 | visual | 2 | 901b531c-8836-43cb-8676-4acef90f1512 | 25683997701109 |
+| ENV-770 | visual | 3 | 476e580b-1ca7-4745-be6b-bdcd71b133d2 | 60952835030189 |
 | ENV-770 | collision | 2 | d7c981c2-66d2-47c3-bc2f-a38b718204cc | 58337622428030 |
 | ENV-771 | visual | 2 | dfd9437b-bac2-4ccb-83eb-f7988cbaf3be | 13909239928612 |
 | ENV-771 | collision | 1 | not updated | 49961191205677 |
-| ENV-772 | visual | 2 | 4db81f4a-0320-4ac2-ab37-bead330d3000 | 45081743513010 |
+| ENV-772 | visual | 3 | 8df91d3b-7e2e-4bc0-9f9d-189b4fe20a62 | 33578675899190 |
 | ENV-772 | collision | 1 | not updated | 16119244400262 |
 | ENV-773 | visual | 2 | 8398b37a-6525-4014-b65f-3b93e256adcc | 43306907747011 |
 | ENV-773 | collision | 1 | not updated | 42819126436570 |
@@ -219,11 +198,11 @@ Revision and operation id of the current version, and the value of `InsertServic
 | ENV-785 | collision | 1 | not updated | 5480630033586 |
 | ENV-786 | visual | 2 | ab54a4c4-b52f-4a05-91d3-85195fdc96a4 | 59961007682683 |
 | ENV-786 | collision | 1 | not updated | 64703618236147 |
-| ENV-787 | visual | 2 | 62d36ed7-c60c-4c07-8a9b-6493b150ba82 | 51928667055297 |
+| ENV-787 | visual | 3 | 40243306-f6cc-40ff-a6b4-d5811fcdd9f1 | 15091774747170 |
 | ENV-787 | collision | 1 | not updated | 26535572073130 |
-| ENV-788 | visual | 2 | b1b14b87-d357-481f-b392-997b0be84a71 | 51643868664452 |
+| ENV-788 | visual | 3 | 9171103c-f10b-4b6e-a182-727f390cacd0 | 4114964663397 |
 | ENV-788 | collision | 2 | 61acbd4f-a85f-4e12-9d35-6772e9447a6f | 9505485655301 |
-| ENV-789 | visual | 2 | 40731405-98c8-4bcd-8e65-d4e6a16867e8 | 52669236428761 |
+| ENV-789 | visual | 3 | a457a46f-bacb-4098-8166-0470f93025c3 | 22774309710733 |
 | ENV-789 | collision | 2 | a6e61f8b-c263-4f5a-8907-fc97fcac3ce9 | 21530000917022 |
 | ENV-790 | visual | 2 | 03b87613-17a4-4c84-b13f-92cd2f40023d | 35541263542967 |
 | ENV-790 | collision | 1 | not updated | 2186159525445 |
@@ -237,33 +216,33 @@ Revision and operation id of the current version, and the value of `InsertServic
 | ENV-795 | visual | 2 | f8424a5c-f3b7-476a-bd81-4c6d56d51bb3 | 60892177322271 |
 | ENV-795 | collision | 1 | not updated | 40037949221010 |
 | ENV-796 | visual | 2 | e6de2dd2-2e20-4eb5-9c03-931b7e6d94a9 | 66094341937310 |
-| ENV-797 | visual | 2 | 67eda6c5-e946-4034-85c7-f96ac9809b5d | 33560011666748 |
-| ENV-798 | visual | 2 | ac13a5a2-ad3c-4d6e-b23c-41b782b3bca9 | 9608565940623 |
-| ENV-799 | visual | 2 | ea200262-7fde-4223-9532-da898a17c59a | 49733924197782 |
+| ENV-797 | visual | 3 | f0a3036c-fc91-4889-9d20-c6d2da44edf1 | 12319265903518 |
+| ENV-798 | visual | 3 | 748f3ed2-75e9-4c74-b1bb-5c453ab39c1a | 47120624771936 |
+| ENV-799 | visual | 3 | 6ada313b-dbcf-4442-9474-1d9885269999 | 42825472654000 |
 | ENV-799 | collision | 1 | not updated | 59992053122172 |
-| ENV-800 | visual | 2 | d2bb06c0-3613-49ca-b8c2-bfad5a9a0edd | 22410693504667 |
+| ENV-800 | visual | 3 | 0dbeffa9-9bc4-44fd-bc0b-d79479b42241 | 15050402837963 |
 | ENV-800 | collision | 1 | not updated | 68237849772987 |
-| ENV-801 | visual | 2 | not returned | 69095676181436 |
+| ENV-801 | visual | 3 | e497cf58-0aa7-4497-b841-52f26d065016 | 66839568302916 |
 | ENV-801 | collision | 2 | 700458f7-69bb-43e3-8859-6e88cc02a8a0 | 59741667912862 |
-| ENV-802 | visual | 2 | 39435979-3c91-4e3a-bfce-44ae9f98256c | 12998269757227 |
+| ENV-802 | visual | 3 | 144f62fe-3f9b-47c6-a16d-c39b3b8a921d | 35911078692659 |
 | ENV-802 | collision | 2 | 0092f4e9-4dae-4b23-b252-939ecd149f17 | 59588211172335 |
-| ENV-803 | visual | 2 | 430782e8-eb3c-484f-bdee-f7d77a0c157e | 25434137860180 |
+| ENV-803 | visual | 3 | 0efce2cf-a1d3-49bb-86f9-49851946d827 | 2605596964516 |
 | ENV-803 | collision | 1 | not updated | 22987784186770 |
 | ENV-804 | visual | 2 | cc748ff2-c454-4d2f-a71f-c91c334e87e0 | 57714202322121 |
 | ENV-804 | collision | 1 | not updated | 12957490479946 |
-| ENV-805 | visual | 2 | d331d1af-14bb-4389-adc9-981c3107f72b | 21884535491260 |
+| ENV-805 | visual | 3 | 984341ed-c93e-4ee4-b8bb-2d7d45234105 | 28262700945765 |
 | ENV-805 | collision | 1 | not updated | 22012809367457 |
-| ENV-806 | visual | 2 | 86c07ecc-fcb3-440a-9700-ba5e48626f1e | 52963022204432 |
+| ENV-806 | visual | 3 | 502274f3-1442-4763-90f2-032a43a9bdb0 | 34475952167670 |
 | ENV-806 | collision | 1 | not updated | 68705984009346 |
-| ENV-807 | visual | 2 | dadae01f-fe20-41ed-8065-16349e401842 | 70285945935032 |
+| ENV-807 | visual | 3 | a8b8fceb-8b7d-4f56-b0ca-a87681c3f50a | 47711140253642 |
 | ENV-807 | collision | 1 | not updated | 15813233420746 |
 | ENV-808 | visual | 2 | 03e5fb2f-2011-4a36-95ab-4192fe36832c | 48994705454462 |
 | ENV-809 | visual | 2 | 582fab97-8908-46ea-91d6-f406e871cc38 | 23260682770137 |
-| ENV-810 | visual | 2 | 59584d28-d53a-47b1-bc9d-f9cfb4908940 | 36955858208541 |
-| ENV-811 | visual | 2 | fce7fbad-90a3-4d54-a956-94c55000a234 | 38612055726854 |
-| ENV-811 | collision | 2 | a1c2ea7e-56c3-4aa8-9976-4f23af864578 | 59364014157430 |
-| ENV-812 | visual | 2 | 556ba6a3-b15d-41e0-ba27-2f224b1b657a | 41295711572499 |
-| ENV-812 | collision | 2 | 0f67f11e-12d5-4725-af55-ccec03149a48 | 39473032190477 |
+| ENV-810 | visual | 3 | 5a0975ae-3667-40d6-bab7-227a19b73811 | 56915521033986 |
+| ENV-811 | visual | 3 | 78ff4b4c-6587-4e9b-8dea-6cae63b59601 | 58229574423112 |
+| ENV-811 | collision | 3 | e03d748f-3c5f-4897-a065-3214d2c2d29f | 1874214676363 |
+| ENV-812 | visual | 3 | 824bd503-ce64-47ba-8809-aecfe9c0a01d | 26145619171839 |
+| ENV-812 | collision | 3 | ef4c5367-392f-4a00-95bc-a3d734922f12 | 24027751127857 |
 | ENV-813 | visual | 2 | 7b6afb44-3301-4e95-acbf-b6b9f21fa584 | 12801419805429 |
 | ENV-813 | collision | 1 | not updated | 6112836699826 |
 

@@ -144,7 +144,7 @@ Die env-veg-Sidecars haben leere `realms`; das Volk ergibt sich aus Name und Spe
 
 ### Gebaute Teile (2026-12-29, Aussehen ueberarbeitet 2026-12-30)
 
-Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..813 sind vergeben, weitere ab ENV-814. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: hochgeladen, nicht platziert. Sichtbare Netze und Kollisions-GLB sind nach Roblox hochgeladen (Ids: `assets/catalog/roblox-rock-successor-asset-ids.md`; ENV-793, 796-798 und 808-810 haben keine Kollision). Am 2026-12-30 wurden alle 44 sichtbaren Netze und die 7 geaenderten Kollisionen (ENV-770, 788, 789, 801, 802, 811, 812) unter denselben Ids auf den Quellstand dieses Tages ueberschrieben. Ladeprobe dieser Fassungen in Studio (2026-12-30, neues unveroeffentlichtes Baseplate, `InsertService:LoadAsset`): alle 44 sichtbaren Netze und alle 37 Kollisionen laden, Masse wie in der Spec; nicht platziert, nicht begangen. Danach wurde die Quelle noch einmal geaendert (siehe unten "Noch nicht hochgeladen"): Bei ENV-770, 772, 787, 788, 789, 797-803, 805-807 und 810-812 ist das sichtbare Netz auf Roblox aelter als die Quelle, bei ENV-811 und 812 auch die Kollision; alle anderen Dateien stimmen ueberein (SHA256). Die alten Module sind weiter im Einsatz.
+Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..813 sind vergeben, weitere ab ENV-814. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: hochgeladen, nicht platziert. Sichtbare Netze und Kollisions-GLB sind nach Roblox hochgeladen (Ids: `assets/catalog/roblox-rock-successor-asset-ids.md`; ENV-793, 796-798 und 808-810 haben keine Kollision). Am 2026-12-30 wurden alle 44 sichtbaren Netze und die 7 geaenderten Kollisionen (ENV-770, 788, 789, 801, 802, 811, 812) unter denselben Ids auf den Quellstand dieses Tages ueberschrieben. Ladeprobe dieser Fassungen in Studio (2026-12-30, neues unveroeffentlichtes Baseplate, `InsertService:LoadAsset`): alle 44 sichtbaren Netze und alle 37 Kollisionen laden, Masse wie in der Spec; nicht platziert, nicht begangen. Danach wurde die Quelle noch einmal geaendert (siehe unten "Zweite Aenderung"); diese 18 sichtbaren Netze und die Kollisionen von ENV-811 und 812 wurden am selben Tag ein zweites Mal unter denselben Ids ueberschrieben (Revision 3) und in Studio geprueft (alle 20 laden, Masse wie in der Spec). Alle Dateien auf Roblox stimmen mit der Quelle ueberein (SHA256). Die alten Module sind weiter im Einsatz.
 
 | Form | gebaute ID | Teil | offen |
 | --- | --- | --- | --- |
@@ -201,7 +201,7 @@ Felsnadel: alle Teile auf derselben Achse (0, 0) mit gleicher Drehung setzen, Fu
 
 Die Saeulen des Schafts laufen ueber die Fuge auf 80 in die Spitze weiter: ENV-802 und ENV-803 benutzen dort dieselben sechs Umrisse (`seat_columns()` im Generator). Deshalb beide nur zusammen aendern und nie gegeneinander drehen.
 
-Aenderungen vom 2026-12-30 (seit demselben Tag auch in den hochgeladenen Fassungen):
+Erste Aenderung vom 2026-12-30 (seit demselben Tag auch in den hochgeladenen Fassungen):
 
 - Alle Teile: Die Eckenfarben werden als sRGB geschrieben. Die ersten hochgeladenen Fassungen (2026-12-29) enthielten lineare Werte, die Roblox viel zu dunkel zeigt; das war die Hauptursache fuer den fast schwarzen Basalt.
 - Basalt und Obsidian: eine Farbe je Facette, deutlichere Unterschiede, helle Fasen. Lava-Risse breiter und heller (ENV-789, 797, 798, 801, 802).
@@ -212,20 +212,23 @@ Aenderungen vom 2026-12-30 (seit demselben Tag auch in den hochgeladenen Fassung
 - ENV-804: drei klare Farbtoene je Lavaschicht, Wellen im Relief, drei Krustenfloesse statt fuenf Platten, Ufersteine.
 - ENV-811 / ENV-812: neu als durchgehende Felsbank mit gegliederter Rueckseite. ENV-813: Schnee statt Gras.
 
-Noch nicht hochgeladen (Quelle vom 2026-12-30, nach dem Ueberschreiben geaendert):
+Zweite Aenderung vom 2026-12-30 (am selben Tag erneut ueberschrieben, Revision 3):
 
 - Glutrisse von ENV-789, 797, 798, 801 und 802: dunkles Glutorange (`#D93C0E` bis `#F2651A`) statt Gelborange; heller als `#F57416` wirkt auf Neon gelb. Die Lava von ENV-804 bleibt, weil sie an die Kit-Kanaele ENV-610/673 mit gelbweissem Kern anschliesst; auch ihre Ufer behalten den Kit-Ton.
 - Schwefelkruste von ENV-788: Ocker und gebranntes Orange statt Gelb.
 - Basalt aller uebrigen Ork-Teile: dunkler und fast ohne Blau. Er ist damit dunkler als die Kit-Gebirgskette ENV-688..691 mit ihrem blaugrauen Ton; der Obsidian von ENV-800 ist unveraendert.
 - ENV-811 / ENV-812: Die Enden sind gerundet und geschlossen und in beiden Varianten Punkt fuer Punkt gleich (der Generator prueft das); die Schneelippe laeuft ruhiger durch. Pfeiler, Fuss und Bauch der Lagen haben ihre Form behalten, die Huellen der Endbloecke und der obersten Lage sind neu.
-- Notbehelf fuer die hochgeladenen Fassungen, bis neu hochgeladen ist: `MeshPart.Color` `#FF7878` auf den `_Neon`-Teilen der Risse von ENV-789, 797, 798, 801 und 802, sonst nirgends (in Studio gemessen, Standardbeleuchtung). Die neuen Dateien brauchen wieder Weiss.
+- Die `_Neon`-Teile der Risse brauchen wie alle Teile `MeshPart.Color` Weiss. Der fruehere Notbehelf mit getoenter Teilfarbe ist hinfaellig und wird nicht mehr angewendet.
 
 Bekannte Schwaechen (Stand 2026-12-30, Blender-Bilder und Studio-Bilder ohne Platzierung im Spiel):
 
 - Die alte Schmiedekrone `env-toyorc-spire-crown` ist lila, mit hellem Holz; das beisst sich mit dem neuen dunklen Basalt. Unter ihr bleibt ausserdem der ebene Sitz von ENV-802 als Kante sichtbar (Sitz 10,4 breit, Hals 7,2). Sie braucht eine Umfaerbung oder einen Nachfolger im neuen Stil; bis dahin passt nur die Spitze ENV-803 sauber.
 - Der Sitz von ENV-801 besteht aus sieben Saeulen, den Verlaengerungen der sieben Seitenfelsen des Schafts; an der Fuge auf 32 bleibt aus der Naehe eine haarfeine waagrechte Linie. Aendert sich ENV-802, muss ENV-801 mit gebaut werden, sein Umriss kommt von dort.
-- Die Risse zwischen den Lagen von ENV-811/812 wiederholen sich alle 96 Studs; ein freies Ende ist als gerundete, etwas schmalere Nase zu sehen. In der hochgeladenen Fassung ist es noch eine flache Schnittflaeche.
-- Mit Material Neon und weisser Teilfarbe wirken die schmalen Glutrisse (ENV-789, 797, 798, 801, 802) der hochgeladenen Fassung in Studio gelb statt glutorange. Die neuen Farben sind an Farbtafeln in Studio gemessen, aber noch nicht am hochgeladenen Teil gesehen. Die Schwefelkruste von ENV-788 ist kein Neon-Teil: Sie gehoert zum Felsnetz, ihr Gelb kam allein aus den Eckenfarben.
+- Die Risse zwischen den Lagen von ENV-811/812 wiederholen sich alle 96 Studs; ein freies Ende ist als gerundete, etwas schmalere Nase zu sehen.
+- Die Glutrisse (ENV-789, 797, 798, 801, 802) wirken am hochgeladenen Teil in Studio mit Neon und Weiss glutorange bis rotorange, nicht gelb (neues Baseplate, Standardbeleuchtung). Unter der Beleuchtung und dem Bloom der Spielwelt nicht geprueft.
+- Die Schwefelkruste von ENV-788 wirkt in Studio trotz der neuen Toene noch ueberwiegend senfgelb, nur einzelne Platten orange. Sie ist kein Neon-Teil, das Gelb kommt aus den Eckenfarben.
+- Unter der Standardbeleuchtung eines Baseplate wirkt auch der dunklere Basalt in Studio blaugrau mit hellen Fasen.
+- Zwischen den Deckbloecken von ENV-811/812 bleiben kleine Stufen; bei flachem Blick erscheinen sie als dunklere Streifen im Schnee.
 - Die Lava von ENV-804 ist im Modell unbewegt; Bewegung kommt nur ueber die Effektmarken.
 - Die Schwefelkruste von ENV-788 hat keine eigene Kollision; die Huelle umfasst nur den Felsring. Sie ist geschlossen, das Loch ist also optisch offen, aber nicht betretbar.
 
@@ -265,7 +268,7 @@ Stand 2026-12-30, kurz fuer den Eigentuemer. Welche neue ID welches alte Modul e
 | Montagen aus Kit-Teilen (Kulissen, Flanken, Schulter, Talus) | offen, kein Testaufbau gemacht |
 | Freigabe der neuen Teile durch den Eigentuemer | offen |
 | Farbe des Nachfolger-Basalts (Entscheidung des Eigentuemers) | entschieden am 30.12.2026: der dunklere Basalt bleibt, siehe "Gebaute Teile" |
-| Hochladen nach Roblox | sichtbare Netze und Kollisions-GLB der neuen Teile hochgeladen (2026-12-29) und am 2026-12-30 mit der ueberarbeiteten Fassung unter denselben Ids ueberschrieben; Ladeprobe in Studio am 2026-12-30 fuer alle 44 Netze und 37 Kollisionen bestanden; 18 Netze und 2 Kollisionen sind seither in der Quelle neuer und noch nicht wieder hochgeladen; nicht platziert, nicht begangen |
+| Hochladen nach Roblox | sichtbare Netze und Kollisions-GLB der neuen Teile hochgeladen (2026-12-29) und am 2026-12-30 zweimal mit ueberarbeiteten Fassungen unter denselben Ids ueberschrieben (zuletzt 18 Netze und 2 Kollisionen, Revision 3); Ladeprobe in Studio am 2026-12-30 fuer alle 44 Netze und 37 Kollisionen bestanden; die 20 neuen Fassungen sind in Studio geladen und gemessen, Quelle und Roblox stimmen ueberein; nicht platziert, nicht begangen |
 | Tausch in den Places und in den Studio-Listen | offen, die alten Module sind weiter im Einsatz |
 | Schmuck an den alten Modulen (Mauerwerk, Runen, Laternen, Tuerrahmen, Schmiedeherd, Ketten) | faellt weg, noch kein Nachfolger als eigenes Prop |
 
