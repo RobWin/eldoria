@@ -34,6 +34,8 @@ end
 -- In these states a jump is no jump off the ground: out of the water, off a ladder, out of a seat.
 local FREE = { [State.Swimming] = true, [State.Climbing] = true, [State.Seated] = true }
 
+local STANDING = { [State.Running] = true, [State.RunningNoPhysics] = true, [State.Landed] = true }
+
 local player = Players.LocalPlayer
 local groundParams = RaycastParams.new()
 groundParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -130,7 +132,7 @@ local function inFallingWater(position)
 	return Rules.fallingWater({ own = own, around = around }, position.Y)
 end
 
-local connection = RunService.PreSimulation:Connect(function()
+local connection = RunService.PreSimulation:Connect(function(dt)
 	local state = bodyOf(player.Character)
 	if state == nil then
 		return
@@ -146,7 +148,9 @@ local connection = RunService.PreSimulation:Connect(function()
 		Rules.stand(state.footing, feet)
 		allow(state, "jump", State.Jumping, true)
 	else
-		allow(state, "jump", State.Jumping, Rules.mayJump(state.footing, feet, centre, ring))
+		local sample =
+			{ dt = dt, standing = STANDING[doing] == true, feet = feet, centre = centre, ring = ring }
+		allow(state, "jump", State.Jumping, Rules.mayJump(state.footing, sample))
 	end
 	if doing ~= State.Swimming then
 		return

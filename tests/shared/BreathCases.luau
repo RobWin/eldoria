@@ -283,6 +283,23 @@ add("server: a tired swimmer over the bed pays nothing and may recover", functio
 	expect(body.attributes.EldoriaWaterFooting == nil, "on land")
 end)
 
+add("server: a tired swimmer who loses the ground for a moment is not charged", function(s)
+	local w = server(s, FOUR)
+	local body, player = w.join(10)
+	w.energy[player] = 0
+	w.run(0.2)
+	w.energy[player] = 5
+	for _ = 1, 5 do
+		body.at(3 + s.rules.TIRED_FOOTING_HEIGHT - 0.5)
+		w.run(0.2)
+		expect(body.attributes.EldoriaWaterFooting == true, "bobs up")
+		body.at(10)
+		w.run(0.2)
+		expect(body.attributes.EldoriaWaterFooting == nil, "too high")
+	end
+	expect(w.energy[player] == 5 and body.attributes.EldoriaSinking == true, "keeps what came back")
+end)
+
 add("server: without the Energy system nobody sinks", function(s)
 	local w = server(s, FOUR)
 	local body, player = w.join(21)

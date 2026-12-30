@@ -59,7 +59,8 @@ local function check(player, dt)
 	local swimming = false
 	if inWater and humanoid.SeatPart == nil then
 		castParams.FilterDescendantsInstances = { character }
-		local down = Vector3.new(0, -(root.Size.Y / 2 + humanoid.HipHeight + Rules.FOOTING_HEIGHT), 0)
+		local reach = if state.sinking then Rules.TIRED_FOOTING_HEIGHT else Rules.FOOTING_HEIGHT
+		local down = Vector3.new(0, -(root.Size.Y / 2 + humanoid.HipHeight + reach), 0)
 		swimming = workspace:Raycast(position, down, castParams) == nil
 	end
 

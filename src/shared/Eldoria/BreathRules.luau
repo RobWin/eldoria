@@ -29,6 +29,7 @@ BreathRules.SINK_SPEED = 4 -- studs per second
 -- Studs between feet and ground. A swimmer floats a little above the bed, so the server counts more as footing than the
 -- distance at which the client stops sinking.
 BreathRules.FOOTING_HEIGHT = 3
+BreathRules.TIRED_FOOTING_HEIGHT = 5 -- the same while sinking: a tired swimmer bobs up and down over the bed
 BreathRules.REST_HEIGHT = 2
 
 local MAX_STEP = 0.5 -- a server hitch must not cost more than this
@@ -61,7 +62,11 @@ function BreathRules.step(state: State, sample: Sample): { cost: number, damage:
 		state.air = math.min(1, state.air + dt / BreathRules.REFILL_SECONDS)
 		state.choking = 0
 	end
-	return { cost = if sample.swimming then BreathRules.SWIM_COST * dt else 0, damage = damage }
+	-- No cost without strength: a charge would only hold back the recovery each time the ground is lost for a moment.
+	return {
+		cost = if sample.swimming and not state.sinking then BreathRules.SWIM_COST * dt else 0,
+		damage = damage,
+	}
 end
 
 -- inWater: also with ground under the feet, where the Energy comes back. energy nil = no Energy system, never sinks.
