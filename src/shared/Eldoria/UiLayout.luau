@@ -82,14 +82,13 @@ function UiLayout.tooltipPosition(
 end
 
 ---------------------------------------------------------------------------------------------------
--- HUD layout (pixels from the bottom edge). One source for the hotbar, the Hunger/Thirst bars and the
--- stamina bar so the three HUD scripts cannot drift into each other.
+-- HUD layout (pixels). One pure bottom stack (bottomStack) places everything at the bottom centre, for mouse and
+-- gamepad (hud) and for touch (touchHud), so the HUD scripts cannot drift into each other. docs/HUD-DESIGN.md.
 ---------------------------------------------------------------------------------------------------
 
 -- The Inventory/Crafting toggle buttons are OWNED by EldoriaClient (two 120x36 buttons at x = 14 and
 -- x = 142, 14 px above the bottom, default screen insets). These numbers only mirror them so the HUD
 -- can keep clear; if EldoriaClient moves the buttons, update them here and the overlap test follows.
-UiLayout.HUD_LEFT = 14
 UiLayout.BUTTON_ROW_BOTTOM = 14
 UiLayout.BUTTON_ROW_HEIGHT = 36
 UiLayout.BUTTON_ROW_LEFT = 14
@@ -104,16 +103,23 @@ UiLayout.NAME_LABEL_WIDTH = 300
 UiLayout.NAME_LABEL_HEIGHT = 20
 UiLayout.NAME_LABEL_GAP = 6 -- between the hotbar top and the label bottom
 
-UiLayout.NEEDS_BOTTOM = 58
-UiLayout.NEEDS_BAR_WIDTH = 180
-UiLayout.NEEDS_BAR_HEIGHT = 16
-UiLayout.NEEDS_GAP = 4
-UiLayout.STAMINA_GAP = 4 -- between the Hunger/Thirst block and the stamina bar
-UiLayout.STAMINA_BAR_HEIGHT = 12
-UiLayout.ICON_COL = 24 -- icon column left of every vitals bar (heart, foot, ...)
-UiLayout.HEALTH_BAR_HEIGHT = 16
-UiLayout.AIR_BAR_HEIGHT = 12 -- above the health bar, only while the air is not full
-UiLayout.HEALTH_GAP = 6 -- between the stamina bar and the health bar above it
+UiLayout.VITALS_WIDTH = 260
+UiLayout.TOUCH_VITALS_WIDTH = 200
+UiLayout.TOUCH_VITALS_BESIDE = 150 -- least panel width at which heal and weapon button stand right of it
+UiLayout.ICON_COL = 24 -- icon column left of every vitals bar
+UiLayout.TOUCH_ICON_COL = 15
+UiLayout.SHORT_HEIGHT = 450 -- below: compact stack, healing bar and spell label share one row
+UiLayout.TOUCH_SHORT_HEIGHT = 390 -- the same for touch
+UiLayout.HEALING_WIDTH = 240
+UiLayout.HEALING_HEIGHT = 18
+UiLayout.AIR_WIDTH = 120 -- the air bar shares the row (and height) of the healing bar
+UiLayout.SPELL_WIDTH = 320
+UiLayout.SPELL_HEIGHT = 24
+UiLayout.BOSS_MAX_WIDTH = 600
+UiLayout.BOSS_SIDE_MARGIN = 16
+UiLayout.BOSS_HEIGHT = 50 -- name, traits and bar of EnemyNameplateRules (a test checks the sum)
+UiLayout.HINT_WIDTH = 90 -- heal key hint right of the vitals (mouse and gamepad)
+UiLayout.TOUCH_MIN_BUTTON = 44
 
 export type Block = { left: number, right: number, bottom: number, top: number }
 
@@ -126,85 +132,203 @@ function UiLayout.hotbarSlotSize(viewW: number, count: number, touch: boolean): 
 	return math.max(UiLayout.HOTBAR_MIN, math.min(base, fit))
 end
 
--- Bottom offsets and sizes for every HUD block at the given viewport width. `blocks` holds each
--- block's rectangle in pixels from the left/bottom edge (hotbar and name label are centred).
+local function edges(left: number, width: number, bottom: number, height: number): Block
+	return { left = left, right = left + width, bottom = bottom, top = bottom + height }
+end
+
+-- Default Roblox jump button and the action buttons around it (touch), as distances from the right and bottom edges.
+local function touchMetrics(w: number, h: number)
+	local small = math.min(w, h) <= 500
+	local jumpSize = if small then 70 else 120
+	local jumpRight = if small then 25 else 50
+	local jumpBottom = if small then 20 else 90
+	local attack = if small then 76 else 112
+	local button = if small then 48 else 64
+	local gap = if small then 6 else 10
+	local inner = jumpRight + jumpSize + gap -- right edge of the attack column
+	return {
+		small = small,
+		jumpSize = jumpSize,
+		jumpRight = jumpRight,
+		jumpBottom = jumpBottom,
+		attack = attack,
+		button = button,
+		gap = gap,
+		inner = inner,
+		buttonsLeft = w - (inner + math.max(attack, 2 * button + gap)),
+	}
+end
+
+export type BottomStack = {
+	blocks: { [string]: Block }, -- always shown: vitals, health, stamina, hunger, thirst; hint or heal and weapon
+	transients: { [string]: Block }, -- shown now and then: healing, air, spell, boss
+	iconCol: number,
+}
+
+-- Everything at the bottom centre, in pixels from the left and bottom edge of the view. From the bottom: (mouse and
+-- gamepad: hotbar and item name), vitals panel, (touch without room beside it: heal and weapon button), healing and air
+-- bar, spell label, boss bar. Short views share one row for healing, air and spell and set health beside stamina and
+-- hunger beside thirst. Anchored on the base slot size: the vitals scripts do not know the slot count.
+function UiLayout.bottomStack(
+	viewW: any,
+	viewH: any,
+	touch: boolean,
+	survival: boolean,
+	hotbarBase: number?
+): BottomStack
+	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
+	local h = if finite(viewH) then math.max(0, viewH :: number) else 0
+	local centre = w / 2
+	local short = h < (if touch then UiLayout.TOUCH_SHORT_HEIGHT else UiLayout.SHORT_HEIGHT)
+	local gap = if short then 2 else 4
+	local least = UiLayout.TOUCH_MIN_BUTTON
+	local blocks: { [string]: Block } = {}
+
+	-- Widest thing that stays centred and left of the action buttons (touch) or inside the view.
+	local maxW = math.max(0, w - 2 * UiLayout.BOSS_SIDE_MARGIN)
+	local vitalsW = math.min(UiLayout.VITALS_WIDTH, maxW)
+	local beside = false
+	local limit = 0 -- right edge for touch buttons
+	if touch then
+		limit = touchMetrics(w, h).buttonsLeft - 4
+		maxW = math.max(0, math.floor(2 * (limit - centre)))
+		local withButtons = math.floor(2 * (limit - 2 * (least + 4) - centre))
+		beside = withButtons >= UiLayout.TOUCH_VITALS_BESIDE
+		vitalsW = math.min(UiLayout.TOUCH_VITALS_WIDTH, if beside then withButtons else maxW)
+	end
+
+	-- Vitals panel: rows from the bottom.
+	local iconCol = if touch then UiLayout.TOUCH_ICON_COL else UiLayout.ICON_COL
+	local healthH = if touch then (if short then 12 else 13) else (if short then 14 else 16)
+	local staminaH = if touch then 10 else 12
+	local needsH = if touch then 10 else 14
+	local pad = if short then 3 else 4
+	local rows: { { { name: string, height: number } } } = {}
+	local health = { name = "health", height = healthH }
+	local stamina = { name = "stamina", height = staminaH }
+	local hunger = { name = "hunger", height = needsH }
+	local thirst = { name = "thirst", height = needsH }
+	if survival and short then
+		rows = { { hunger, thirst }, { health, stamina } }
+	elseif survival then
+		rows = { { thirst }, { hunger }, { stamina }, { health } }
+	else
+		rows = { { stamina }, { health } }
+	end
+	local floor = if touch
+		then 0
+		else UiLayout.HOTBAR_BOTTOM
+			+ (hotbarBase or UiLayout.HOTBAR_BASE)
+			+ UiLayout.NAME_LABEL_GAP
+			+ UiLayout.NAME_LABEL_HEIGHT
+			+ gap
+	local left = centre - vitalsW / 2
+	local inner = math.max(0, vitalsW - 10)
+	local y = floor + pad
+	for index, row in ipairs(rows) do
+		if index > 1 then
+			y += gap
+		end
+		local cell = math.max(0, (inner - gap * (#row - 1)) / #row)
+		local height = 0
+		for column, bar in ipairs(row) do
+			blocks[bar.name] = edges(left + 5 + (column - 1) * (cell + gap), cell, y, bar.height)
+			height = math.max(height, bar.height)
+		end
+		y += height
+	end
+	blocks.vitals = edges(left, vitalsW, floor, y + pad - floor)
+
+	local top = blocks.vitals.top
+	if not touch then
+		local row = blocks.health
+		blocks.hint = edges(blocks.vitals.right + 8, UiLayout.HINT_WIDTH, row.bottom, row.top - row.bottom)
+	elseif beside then
+		blocks.heal = edges(blocks.vitals.right + 4, least, 2, least)
+		blocks.weapon = edges(blocks.heal.right + 4, least, 2, least)
+		top = math.max(top, blocks.heal.top)
+	else
+		local rowW = 2 * least + 4
+		local x = math.max(0, math.min(centre - rowW / 2, limit - rowW))
+		blocks.heal = edges(x, least, top + gap, least)
+		blocks.weapon = edges(x + least + 4, least, top + gap, least)
+		top = blocks.heal.top
+	end
+
+	local transients: { [string]: Block } = {}
+	local function centred(width: number, bottom: number, height: number): Block
+		return edges(centre - width / 2, width, bottom, height)
+	end
+	-- One row with the healing bar on the view centre: tall views air (shown only while diving) to its right; short
+	-- views three equal cells, air left, healing in the middle, spell right.
+	local rowBottom = top + gap
+	local function inRow(x: number, width: number): Block
+		return edges(x, width, rowBottom, UiLayout.HEALING_HEIGHT)
+	end
+	if short then
+		local cell = math.max(0, math.min(UiLayout.HEALING_WIDTH, (maxW - 8) / 3))
+		local x = centre - (3 * cell + 8) / 2
+		transients.air = inRow(x, cell)
+		transients.healing = inRow(x + cell + 4, cell)
+		transients.spell = inRow(x + 2 * (cell + 4), cell)
+	else
+		local air = math.max(0, math.min(UiLayout.AIR_WIDTH, (maxW - 4) / 3))
+		-- The air bar's room is reserved on both sides so that the healing bar stays centred.
+		local healing = math.max(0, math.min(UiLayout.HEALING_WIDTH, maxW - 2 * (air + 4)))
+		transients.healing = centred(healing, rowBottom, UiLayout.HEALING_HEIGHT)
+		transients.air = inRow(transients.healing.right + 4, air)
+		transients.spell =
+			centred(math.min(UiLayout.SPELL_WIDTH, maxW), transients.healing.top + gap, UiLayout.SPELL_HEIGHT)
+	end
+	transients.boss =
+		centred(math.min(UiLayout.BOSS_MAX_WIDTH, maxW), transients.spell.top + gap, UiLayout.BOSS_HEIGHT)
+	return { blocks = blocks, transients = transients, iconCol = iconCol }
+end
+
+-- Mouse and gamepad HUD at the given viewport. `blocks` holds everything always shown (hotbar and name label
+-- included), `transients` what comes and goes; only `blocks` keeps the character sheet away.
 function UiLayout.hud(
 	viewW: number,
 	count: number,
 	touch: boolean,
-	survival: boolean
+	survival: boolean,
+	viewH: number?
 ): {
 	slotSize: number,
 	hotbarBottom: number,
 	hotbarWidth: number,
 	nameBottom: number,
-	needsBottom: number,
-	needsHeight: number,
-	staminaBottom: number,
-	healthBottom: number,
-	airBottom: number,
 	blocks: { [string]: Block },
+	transients: { [string]: Block },
 }
 	local n = math.max(1, math.floor(if finite(count) then count else 1))
 	local w = if finite(viewW) then math.max(0, viewW) else 0
 	local slot = UiLayout.hotbarSlotSize(w, n, touch)
 	local hotbarW = n * slot + (n - 1) * UiLayout.HOTBAR_GAP
-	local nameBottom = UiLayout.HOTBAR_BOTTOM + slot + UiLayout.NAME_LABEL_GAP
-	-- Hunger/Thirst block: absent (height 0, stamina sits at NEEDS_BOTTOM) unless survival is on.
-	local needsHeight = if survival then 2 * UiLayout.NEEDS_BAR_HEIGHT + UiLayout.NEEDS_GAP else 0
-	local staminaBottom = UiLayout.NEEDS_BOTTOM + (if survival then needsHeight + UiLayout.STAMINA_GAP else 0)
-	local healthBottom = staminaBottom + UiLayout.STAMINA_BAR_HEIGHT + UiLayout.HEALTH_GAP
-	local vitalsRight = UiLayout.HUD_LEFT + UiLayout.ICON_COL + UiLayout.NEEDS_BAR_WIDTH
-	local centre = w / 2
-	local blocks: { [string]: Block } = {
-		buttons = {
-			left = UiLayout.BUTTON_ROW_LEFT,
-			right = UiLayout.BUTTON_ROW_RIGHT,
-			bottom = UiLayout.BUTTON_ROW_BOTTOM,
-			top = UiLayout.BUTTON_ROW_BOTTOM + UiLayout.BUTTON_ROW_HEIGHT,
-		},
-		needs = {
-			left = UiLayout.HUD_LEFT,
-			right = vitalsRight,
-			bottom = UiLayout.NEEDS_BOTTOM,
-			top = UiLayout.NEEDS_BOTTOM + needsHeight,
-		},
-		stamina = {
-			left = UiLayout.HUD_LEFT,
-			right = vitalsRight,
-			bottom = staminaBottom,
-			top = staminaBottom + UiLayout.STAMINA_BAR_HEIGHT,
-		},
-		health = {
-			left = UiLayout.HUD_LEFT,
-			right = vitalsRight,
-			bottom = healthBottom,
-			top = healthBottom + UiLayout.HEALTH_BAR_HEIGHT,
-		},
-		hotbar = {
-			left = centre - hotbarW / 2,
-			right = centre + hotbarW / 2,
-			bottom = UiLayout.HOTBAR_BOTTOM,
-			top = UiLayout.HOTBAR_BOTTOM + slot,
-		},
-		nameLabel = {
-			left = centre - UiLayout.NAME_LABEL_WIDTH / 2,
-			right = centre + UiLayout.NAME_LABEL_WIDTH / 2,
-			bottom = nameBottom,
-			top = nameBottom + UiLayout.NAME_LABEL_HEIGHT,
-		},
-	}
+	local base = if touch then UiLayout.HOTBAR_BASE_TOUCH else UiLayout.HOTBAR_BASE
+	local nameBottom = UiLayout.HOTBAR_BOTTOM + base + UiLayout.NAME_LABEL_GAP
+	local stack = UiLayout.bottomStack(w, viewH or 720, false, survival, base)
+	local blocks = stack.blocks
+	blocks.buttons = edges(
+		UiLayout.BUTTON_ROW_LEFT,
+		UiLayout.BUTTON_ROW_RIGHT - UiLayout.BUTTON_ROW_LEFT,
+		UiLayout.BUTTON_ROW_BOTTOM,
+		UiLayout.BUTTON_ROW_HEIGHT
+	)
+	blocks.hotbar = edges(w / 2 - hotbarW / 2, hotbarW, UiLayout.HOTBAR_BOTTOM, slot)
+	blocks.nameLabel = edges(
+		w / 2 - UiLayout.NAME_LABEL_WIDTH / 2,
+		UiLayout.NAME_LABEL_WIDTH,
+		nameBottom,
+		UiLayout.NAME_LABEL_HEIGHT
+	)
 	return {
 		slotSize = slot,
 		hotbarBottom = UiLayout.HOTBAR_BOTTOM,
 		hotbarWidth = hotbarW,
 		nameBottom = nameBottom,
-		needsBottom = UiLayout.NEEDS_BOTTOM,
-		needsHeight = needsHeight,
-		staminaBottom = staminaBottom,
-		healthBottom = healthBottom,
-		airBottom = healthBottom + UiLayout.HEALTH_BAR_HEIGHT + UiLayout.HEALTH_GAP,
 		blocks = blocks,
+		transients = stack.transients,
 	}
 end
 
@@ -296,10 +420,13 @@ export type Rect = { x: number, y: number, w: number, h: number }
 
 -- Centred character-sheet rectangle (top-left pixels) that keeps clear of every HUD block: its bottom
 -- stays above the highest block of UiLayout.hud (+ gap). Clamped on small views, never negative.
-function UiLayout.sheetRect(viewW: any, viewH: any, survival: boolean): Rect
+-- screenH: height of the whole screen, which the HUD picks its stack mode from (the sheet's GUI starts below the top
+-- bar, so its viewH is smaller). Without it: viewH.
+function UiLayout.sheetRect(viewW: any, viewH: any, survival: boolean, screenH: any?): Rect
 	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
 	local h = if finite(viewH) then math.max(0, viewH :: number) else 0
-	local blocks = UiLayout.hud(w, 6, false, survival).blocks
+	local full = if finite(screenH) then math.max(h, screenH :: number) else h
+	local blocks = UiLayout.hud(w, 6, false, survival, full).blocks
 	local highest = 0
 	for _, block in pairs(blocks) do
 		highest = math.max(highest, block.top)
@@ -1605,62 +1732,34 @@ end
 -- Touch HUD (docs/HUD-DESIGN.md section 7): rectangles in pixels from the top left corner of a DeviceSafeInsets GUI of
 -- this size, landscape. `thumbstick` and `jump` are the zones of the default Roblox controls, taken from the
 -- PlayerModule (dynamic thumbstick: left 40 %, lower two thirds; jump button: 70 px up to 500 px height, else 120) and
--- not measured on a device. The action buttons stand around the jump button. Between the thumbstick and them is one low
--- row at the bottom edge: heal button, vitals panel, weapon button. Below TOUCH_NARROW both buttons stand right of the
--- panel, and the panel (display only, touches pass through it) reaches into the thumbstick zone.
+-- not measured on a device. The action buttons stand around the jump button. The bottom centre is bottomStack: the
+-- centred vitals panel (display only, touches pass through it, so it may lie on the thumbstick zone), heal and weapon
+-- button right of it or above it, and the transient healing and air bar, spell label and boss bar.
 ---------------------------------------------------------------------------------------------------
-UiLayout.TOUCH_MIN_BUTTON = 44
-UiLayout.TOUCH_NARROW = 620
-UiLayout.TOUCH_VITALS_WIDTH = 200
-UiLayout.TOUCH_VITALS_NARROW = 150
-UiLayout.TOUCH_VITALS_HEIGHT = 34
-UiLayout.TOUCH_ICON_COL = 15 -- marker column left of the two thin bars
 UiLayout.TOUCH_TOP = 70 -- below the Roblox top bar and the compass
+UiLayout.TOP_BAR = 58 -- Roblox top bar: default-inset GUIs (mission banner, notifications) start below it
 
 export type TouchHud = { [string]: Rect }
 
-function UiLayout.touchHud(viewW: any, viewH: any): TouchHud
+function UiLayout.touchHud(viewW: any, viewH: any, survival: boolean?): TouchHud
 	local w = if finite(viewW) then math.max(0, viewW :: number) else 0
 	local h = if finite(viewH) then math.max(0, viewH :: number) else 0
-	local small = math.min(w, h) <= 500
-	local jumpSize = if small then 70 else 120
-	local jumpRight = if small then 25 else 50
-	local jumpBottom = if small then 20 else 90
-	local attack = if small then 76 else 112
-	local button = if small then 48 else 64
-	local gap = if small then 6 else 10
+	local m = touchMetrics(w, h)
+	local jumpSize, jumpRight, jumpBottom = m.jumpSize, m.jumpRight, m.jumpBottom
+	local attack, button, gap, inner = m.attack, m.button, m.gap, m.inner
 	local least = UiLayout.TOUCH_MIN_BUTTON
 
 	-- From the right and bottom edges, as the default jump button is placed.
 	local function corner(right: number, bottom: number, size: number): Rect
 		return { x = w - right - size, y = h - bottom - size, w = size, h = size }
 	end
-	local inner = jumpRight + jumpSize + gap -- right edge of the attack column
-	local low = if small then 8 else jumpBottom
+	local low = if m.small then 8 else jumpBottom
 	local attackBottom = low + button + gap
 	local blockRight = inner - gap - button
 	local blockBottom = jumpBottom + jumpSize + gap
 	local upper = attackBottom + attack + gap
-	local buttonsLeft = w - (inner + math.max(attack, 2 * button + gap))
 
 	local thumbW = 0.4 * w
-	local left, right = thumbW + 4, buttonsLeft - 4
-	local spacing = 4
-	local buttonY = h - 2 - least
-	local narrow = w < UiLayout.TOUCH_NARROW
-	local panelW = if narrow
-		then UiLayout.TOUCH_VITALS_NARROW
-		else math.min(UiLayout.TOUCH_VITALS_WIDTH, math.floor(right - left) - 2 * (least + spacing))
-	local rowW = panelW + 2 * (least + spacing)
-	local x = if narrow then right - rowW else math.clamp((w - rowW) / 2, left, right - rowW)
-	x = math.max(0, math.floor(x))
-	local healX = if narrow then x + panelW + spacing else x
-	local panelX = if narrow then x else x + least + spacing
-	local vitals =
-		{ x = panelX, y = h - UiLayout.TOUCH_VITALS_HEIGHT, w = panelW, h = UiLayout.TOUCH_VITALS_HEIGHT }
-	local function above(y: number, height: number): Rect
-		return { x = x, y = y, w = rowW, h = height }
-	end
 	local menuW = math.clamp((w - 520) / 2 - 10, least, 60) -- right of the compass, which is 520 wide
 	local special = corner(blockRight, blockBottom + button + gap, button)
 	local sneak = corner(inner, upper, button)
@@ -1670,7 +1769,7 @@ function UiLayout.touchHud(viewW: any, viewH: any): TouchHud
 	if runChip.y + runChip.h > math.min(special.y, sneak.y) then
 		runChip = { x = math.max(0, w - 8 - 2 * 84 - 2 * 6 - 190), y = 72, w = 190, h = 34 }
 	end
-	return {
+	local rects: TouchHud = {
 		thumbstick = { x = 0, y = h / 3, w = thumbW, h = h * 2 / 3 },
 		jump = corner(jumpRight, jumpBottom, jumpSize),
 		attack = corner(inner, attackBottom, attack),
@@ -1680,14 +1779,6 @@ function UiLayout.touchHud(viewW: any, viewH: any): TouchHud
 		special = special,
 		sneak = sneak,
 		nextSpell = corner(inner + button + gap, upper, button),
-		heal = { x = healX, y = buttonY, w = least, h = least },
-		weapon = { x = x + rowW - least, y = buttonY, w = least, h = least },
-		vitals = vitals,
-		health = { x = panelX + 5, y = vitals.y + 4, w = panelW - 10, h = 13 },
-		stamina = { x = panelX + 5, y = vitals.y + 20, w = panelW - 10, h = 10 },
-		healingUse = above(buttonY - 4 - 18, 18),
-		spellName = above(buttonY - 4 - 18 - 4 - 24, 24),
-		air = above(buttonY - 4 - 18 - 4 - 24 - 4 - 12, 12),
 		objective = { x = 8, y = UiLayout.TOUCH_TOP, w = math.max(120, math.min(170, thumbW - 16)), h = 36 },
 		menu = { x = w - 8 - menuW, y = 8, w = menuW, h = least },
 		-- Studio test shop buttons (DevShopView): a row under the compass, right of the Menu button's column.
@@ -1695,6 +1786,18 @@ function UiLayout.touchHud(viewW: any, viewH: any): TouchHud
 		devTools = { x = w - 8 - 84, y = 72, w = 84, h = 38 },
 		runChip = runChip,
 	}
+	local function rect(b: Block): Rect
+		return { x = b.left, y = h - b.top, w = b.right - b.left, h = b.top - b.bottom }
+	end
+	local stack = UiLayout.bottomStack(w, h, true, survival == true)
+	for name, b in pairs(stack.blocks) do
+		rects[name] = rect(b)
+	end
+	rects.healingUse = rect(stack.transients.healing)
+	rects.air = rect(stack.transients.air)
+	rects.spellName = rect(stack.transients.spell)
+	rects.bossBar = rect(stack.transients.boss)
+	return rects
 end
 
 -- Two short lines for the weapon button: the last two words of an item name ("Dwarven Heavy Crossbow" -> Heavy, Crossbow).

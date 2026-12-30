@@ -789,6 +789,7 @@ local clientWorldSubject = {
 		ComboRules = comboRules,
 		DirectionalMeleeRules = directionalMeleeRules,
 		DirectionalSwing = directionalSwing,
+		GameMode = loadPure("src/shared/Eldoria/GameMode.luau", "GameMode"),
 		HitFeedback = hitFeedback,
 		InputMap = inputMap,
 		InputRules = inputRules,
@@ -1256,6 +1257,7 @@ end
 local touchWorldSubject = table.clone(clientWorldSubject)
 touchWorldSubject.modules = table.clone(clientWorldSubject.modules)
 for _, name in ipairs({
+	"BreathRules",
 	"GameMode",
 	"HealingUse",
 	"HudIconAtlas",
@@ -1263,6 +1265,7 @@ for _, name in ipairs({
 	"ItemIconImages",
 	"ItemIcons",
 	"LoadReadiness",
+	"Loc",
 	"QuestDefs",
 	"SlotKinds",
 	"UiLayout",

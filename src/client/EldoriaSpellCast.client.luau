@@ -265,16 +265,17 @@ local function start(folder, Eldoria, SpellCastRules)
 	gui.Name = "EldoriaSpellName"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 4
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- same as the other HUD GUIs
 	gui.Enabled = false
 	local label = Instance.new("TextLabel")
-	label.AnchorPoint = Vector2.new(0.5, 1)
-	label.Position = UDim2.fromScale(0.5, 0.8)
-	label.Size = UDim2.fromOffset(320, 32)
 	label.BackgroundTransparency = 1
 	label.TextColor3 = Color3.fromRGB(255, 255, 255)
 	label.TextStrokeTransparency = 0.4
-	label.TextSize = 22
 	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true -- the shared row of a short screen is narrow
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 22
+	limit.Parent = label
 	label.Parent = gui
 	gui.Parent = player:WaitForChild("PlayerGui")
 
@@ -282,16 +283,18 @@ local function start(folder, Eldoria, SpellCastRules)
 	local shownCount = 0
 	local readyAt = 0
 
-	-- Touch: above the vitals at the bottom centre (UiLayout.touchHud) instead of on them.
+	local GameMode = require(Eldoria:WaitForChild("GameMode"))
+	local survival = GameMode.rules(GameMode.CURRENT).survival
+
+	-- Above the vitals at the bottom centre (UiLayout.bottomStack).
 	local function placeName()
-		if EldoriaInput.mode() == "touch" then
-			local view = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
-			local rect = view.spellName
-			label.Position = UDim2.new(0, rect.x + rect.w / 2, 1, rect.y + rect.h - gui.AbsoluteSize.Y)
-		else
-			label.Position = UDim2.fromScale(0.5, 0.8)
-		end
+		local viewW = gui.AbsoluteSize.X
+		local touch = EldoriaInput.mode() == "touch"
+		local rect = UiLayout.bottomStack(viewW, gui.AbsoluteSize.Y, touch, survival).transients.spell
+		label.Position = UDim2.new(0.5, rect.left - viewW / 2, 1, -rect.top)
+		label.Size = UDim2.fromOffset(rect.right - rect.left, rect.top - rect.bottom)
 	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeName) -- 0 on the first frame
 
 	local function showName()
 		placeName()

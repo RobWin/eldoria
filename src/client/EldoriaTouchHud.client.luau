@@ -34,6 +34,8 @@ local SpearThrow = require(Eldoria:WaitForChild("SpearThrow"))
 local SpellCastRules = require(Eldoria:WaitForChild("SpellCastRules"))
 local UiLayout = require(Eldoria:WaitForChild("UiLayout"))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
+local GameMode = require(Eldoria:WaitForChild("GameMode"))
+local SURVIVAL = GameMode.rules(GameMode.CURRENT).survival
 local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 local HudIcons = require(script.Parent:WaitForChild("HudIcons"))
 local QuickHeal = require(script.Parent:WaitForChild("QuickHeal"))
@@ -456,7 +458,7 @@ EldoriaInput.registerPanel({ frame = list, close = closeMenu })
 -- ========================= Visibility and layout =========================
 
 local function layout()
-	local view = UiLayout.touchHud(hud.AbsoluteSize.X, hud.AbsoluteSize.Y)
+	local view = UiLayout.touchHud(hud.AbsoluteSize.X, hud.AbsoluteSize.Y, SURVIVAL)
 	for name, button in pairs(buttons) do
 		setRect(button, view[name])
 	end

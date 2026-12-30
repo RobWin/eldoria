@@ -1,6 +1,6 @@
 --[[
 	Eldoria - air bar (client presentation only, read-only). Shows the character attribute the server publishes
-	(BreathRules.AIR_ATTRIBUTE) above the health bar, with touch above the vitals panel. Hidden while the air is full.
+	(BreathRules.AIR_ATTRIBUTE) beside the healing bar above the vitals panel. Hidden while the air is full.
 	The sinking itself is in EldoriaClimbGuard. Runtime behaviour and layout are UNVERIFIED in Studio.
 ]]
 
@@ -34,21 +34,20 @@ local bar = UiKit.bar({
 	name = "Air",
 	label = Loc.format("hud.air", nil, player.LocaleId) or "Air",
 	color = palette.thirst,
-	textSize = 10,
+	textSize = 12,
+	kit = true,
 })
+local survival = GameMode.rules(GameMode.CURRENT).survival
 
+-- Beside the healing bar (UiLayout.bottomStack), the same on every device.
 local function place()
-	if EldoriaInput.mode() == "touch" then
-		local rect = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y).air
-		bar.frame.AnchorPoint = Vector2.zero
-		bar.frame.Position = UDim2.fromOffset(rect.x, rect.y)
-		bar.frame.Size = UDim2.fromOffset(rect.w, rect.h)
-	else
-		local hud = UiLayout.hud(1280, 1, false, GameMode.rules(GameMode.CURRENT).survival)
-		bar.frame.AnchorPoint = Vector2.new(0, 1)
-		bar.frame.Position = UDim2.new(0, UiLayout.HUD_LEFT + UiLayout.ICON_COL, 1, -hud.airBottom)
-		bar.frame.Size = UDim2.fromOffset(UiLayout.NEEDS_BAR_WIDTH, UiLayout.AIR_BAR_HEIGHT)
-	end
+	local viewW = gui.AbsoluteSize.X
+	local touch = EldoriaInput.mode() == "touch"
+	local air = UiLayout.bottomStack(viewW, gui.AbsoluteSize.Y, touch, survival).transients.air
+	local width = air.right - air.left
+	bar.frame.Position = UDim2.new(0.5, air.left - viewW / 2, 1, -air.top)
+	bar.frame.Size = UDim2.fromOffset(width, air.top - air.bottom)
+	bar.setValueOnly(if width < 120 then 10 else nil) -- a narrow cell has no room for the word
 end
 
 local function render()

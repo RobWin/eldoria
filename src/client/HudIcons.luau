@@ -1,8 +1,8 @@
 --[[
 	Eldoria HUD icons (client presentation, ModuleScript). Small vector-style icons drawn from Frames, no font glyphs
-	(glyph coverage of Roblox fonts is unconfirmed), and HudIcons.skin, which lays the uploaded icon atlas of the phone
-	HUD over such a drawn look. No asset ids here: the caller passes the atlas (HudIconAtlas).
-	heart, foot and bolt (parent, size, rgb) return the square container (anchored top-left,
+	(glyph coverage of Roblox fonts is unconfirmed), and HudIcons.skin, which lays the uploaded icon atlas
+	over such a drawn look. No asset ids here: the caller passes the atlas (HudIconAtlas).
+	heart and bolt (parent, size, rgb) return the square container (anchored top-left,
 	caller positions it). Item-style icons (food, flask) come from UiKit.drawIcon.
 ]]
 
@@ -52,17 +52,6 @@ function HudIcons.heart(parent: Instance, size: number, rgb: { number }): Frame
 	part(c, 0.3, 0.34, 0.46, 0.46, color, true)
 	part(c, 0.7, 0.34, 0.46, 0.46, color, true)
 	part(c, 0.5, 0.56, 0.5, 0.5, color, false, 45)
-	return c
-end
-
-function HudIcons.foot(parent: Instance, size: number, rgb: { number }): Frame
-	local c = container(parent, size)
-	c.Name = "FootIcon"
-	local color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
-	part(c, 0.5, 0.64, 0.42, 0.62, color, true) -- sole
-	part(c, 0.28, 0.2, 0.17, 0.17, color, true) -- toes
-	part(c, 0.5, 0.12, 0.17, 0.17, color, true)
-	part(c, 0.72, 0.2, 0.17, 0.17, color, true)
 	return c
 end
 

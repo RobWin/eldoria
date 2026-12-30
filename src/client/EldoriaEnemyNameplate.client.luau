@@ -18,6 +18,10 @@ local function build()
 	local UiKit = require(script.Parent:WaitForChild("UiKit", 10))
 	local UiTheme = require(Eldoria:WaitForChild("UiTheme", 10))
 	local Rules = require(Eldoria:WaitForChild("EnemyNameplateRules", 10))
+	local UiLayout = require(Eldoria:WaitForChild("UiLayout", 10))
+	local GameMode = require(Eldoria:WaitForChild("GameMode", 10))
+	local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput", 10))
+	local survival = GameMode.rules(GameMode.CURRENT).survival
 	local palette = UiTheme.palette
 	local colors = {
 		veteran = palette.text,
@@ -74,7 +78,6 @@ local function build()
 	local boss = Instance.new("Frame")
 	boss.Name = "BossBar"
 	boss.AnchorPoint = Vector2.new(0.5, 1)
-	boss.Position = UDim2.new(0.5, 0, 1, -Rules.BOSS_BAR_BOTTOM)
 	boss.BackgroundTransparency = 1
 	boss.Visible = false
 	boss.Parent = gui
@@ -201,7 +204,10 @@ local function build()
 			return
 		end
 		show(bossName, bossTraits, info)
-		local rect = Rules.bossBarRect(gui.AbsoluteSize.X)
+		local touch = EldoriaInput.mode() == "touch"
+		local rect =
+			UiLayout.bottomStack(gui.AbsoluteSize.X, gui.AbsoluteSize.Y, touch, survival).transients.boss
+		boss.Position = UDim2.new(0.5, 0, 1, -rect.bottom)
 		boss.Size = UDim2.fromOffset(rect.right - rect.left, rect.top - rect.bottom)
 		bossHealth.setFraction(
 			bestHumanoid.Health / bestHumanoid.MaxHealth,
