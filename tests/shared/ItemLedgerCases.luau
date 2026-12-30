@@ -778,6 +778,30 @@ add("an attribute rule applies only to its own item; without one attributes stay
 	end
 end)
 
+add("attributes named like the own fields of a grid entry are refused in every location", function(s)
+	local rules = realRules(s)
+	local places: { [string]: any } = { carried = at(1, 1), worn = worn("head"), chest = {} }
+	for key, value in pairs({ instanceId = "x", itemId = "Wood", quantity = 2, secured = true } :: any) do
+		local attributes: any = condition(5)
+		attributes[key] = value
+		expect(s.IL.attributesValid(attributes), "the shape alone is fine")
+		local set = { { op = "set-attributes", instanceId = "n", attributes = attributes } }
+		for _, place in pairs(places) do
+			local fields = table.clone(place)
+			local plain = accept(s, s.IL.new(), { grant("n", "LeatherCap", 1, fields) }, rules)
+			reject(s, plain, set, rules, "entry-refused", "reserved-attribute")
+			fields.attributes = attributes
+			local batch = { grant("n", "LeatherCap", 1, fields) }
+			reject(s, s.IL.new(), batch, rules, "entry-refused", "reserved-attribute")
+			local stored = accept(s, s.IL.new(), batch, openRules())
+			expect(s.IL.check(stored, rules).reason == "reserved-attribute", "check")
+		end
+		local arrival = { grant("n", "LeatherCap", 1, { attributes = attributes }) }
+		local stashRules = s.IL.makeStashRules(rules, s.getItem)
+		reject(s, s.IL.new(), arrival, stashRules, "entry-refused", "reserved-attribute")
+	end
+end)
+
 add("batch limits and ids that are used twice", function(s)
 	local rules = openRules()
 	local record = s.IL.new()

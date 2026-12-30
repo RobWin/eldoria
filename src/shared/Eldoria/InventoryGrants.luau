@@ -24,7 +24,7 @@
 	              with non-empty extras. Only true allows; any other answer, a raise or no hook refuses. It must
 	              not yield and must not change anything. The instance hook of the gate (ctx.instances,
 	              depart) takes the record, not the basket. So pass mayLeave only together with that hook, or
-	              the record is lost. Nothing passes it yet.
+	              the record is lost. The Port does so, only with its `weapons` option (off).
 
 	API (player is opaque; every function is bounded and never yields):
 	  add(player, itemId, n) -> (true) | (false, "full" | "invalid" | "unavailable")

@@ -720,6 +720,9 @@ function ItemLedger.apply(record: any, batch: any, rules: any, maxOps: number?):
 	return result
 end
 
+-- The own fields of a grid entry. LedgerGridOps lays the attributes beside them, so no attribute may have such a name.
+local GRID_KEYS = { "instanceId", "itemId", "quantity", "secured" }
+
 --[[ The rules on the existing modules. deps:
 	  gridInventory   GridInventory
 	  equipmentCore   an EquipmentCore api (EquipmentCore.create(...) or the module)
@@ -782,6 +785,11 @@ function ItemLedger.makeRules(deps: any): any
 		local attributes = entry.attributes
 		if attributes == nil then
 			return true
+		end
+		for _, key in GRID_KEYS do
+			if attributes[key] ~= nil then
+				return false, "reserved-attribute"
+			end
 		end
 		if def.maxStack ~= 1 then
 			return false, "stackable-item"

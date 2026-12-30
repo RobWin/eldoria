@@ -30,7 +30,8 @@
 	                 piece with non-empty extras. Only true allows; any other answer, a raise or no hook does not. It
 	                 must not yield and must not change anything. The basket of takeWorn and deathDrop never carries
 	                 the extras: the instance hook of the gate (ctx.instances, depart) takes the record. So pass
-	                 mayLeave only together with that hook, or the record is lost. Nothing passes it yet.
+	                 mayLeave only together with that hook, or the record is lost. The Port does so, only with its
+	                 `weapons` option (off).
 
 	API (player is opaque; every function is synchronous and bounded):
 	  equip(p, instanceId, slot?) -> true | false, code
