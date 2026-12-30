@@ -30,7 +30,7 @@ from lowpoly_body import RIG  # noqa: E402
 
 RACE, MANIFEST = "robelior_human_m_leather", "KitManifestRobeliorHumanMLeather"
 EXPORT_TAG = "v1-20261230"           # suffix of the upload copy (new geometry = new tag)
-CAPE_CLOTH_ASSET_ID = 0              # skinned cape (export_robelior_cloak.py --figure human_m_leather); 0 = not uploaded, the rigid pair is worn
+CAPE_CLOTH_ASSET_ID = 90022314686970              # skinned cape (export_robelior_cloak.py --figure human_m_leather); 0 = not uploaded, the rigid pair is worn
 MAX_SET = 30000                      # triangles of the whole outfit
 DESC = {"outfit": "brown leather cuirass with crossed chest straps, skirt and thigh flaps over a dark undershirt", "legs": "dark trousers",
         "belt": "wide leather belt with an oval gold buckle", "bracers": "leather bracers with tan bands",

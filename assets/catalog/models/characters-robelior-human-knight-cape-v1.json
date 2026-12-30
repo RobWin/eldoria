@@ -15,7 +15,14 @@
     "cape",
     "skinned"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "114153927399013",
+      "state": "current",
+      "name": "robelior_cloak_human_m_knight-v1-20261230"
+    }
+  ],
   "usage": {
     "characters": [
       "Robelior human man kit (male Human players and Bandit enemies while they wear the kit), as the cloth entry of src/server/KitManifestRobeliorHumanMKnight.luau; asset 114153927399013; the two rigid cape meshes are the fallback"

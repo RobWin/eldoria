@@ -108,7 +108,7 @@ export type Kit = {
 -- uploaded: the kit is skipped at once, no load, and Human_m (then the legacy body) is worn.
 FigureLibrary.ROBELIOR_BASE_ASSET_ID = 125711025222852
 FigureLibrary.ROBELIOR_KNIGHT_ASSET_ID = 101360452151432
-FigureLibrary.ROBELIOR_LEATHER_ASSET_ID = 0 -- the leather armour, not uploaded yet; its cape: KitManifestRobeliorHumanMLeather
+FigureLibrary.ROBELIOR_LEATHER_ASSET_ID = 138253540225453 -- the leather armour; its cape: KitManifestRobeliorHumanMLeather
 local ROBELIOR = "Human_m_robelior"
 local KNIGHT, LEATHER = "knight_lion", "leather" -- outfit options of that kit
 -- The modular Robelior races: KITS id -> manifest. Each names its uploaded assets itself (assetId, mouthAssetId); 0 =

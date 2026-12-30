@@ -669,15 +669,15 @@ Play session of the Hub on 2026-12-30 with the code loaded at runtime (nothing s
 |---|---|---|
 | robelior_cloak_human_m_knight-v1-20261230 | 114153927399013 | c4a5786ca5360102b68e57ca0e0bd81e748f115cc02f6056028b247d5ad5b543 |
 
-## Leather armour of the Robelior human man (2026-12-30, not uploaded)
+## Leather armour of the Robelior human man (2026-12-30)
 
-Own work, `tools/gen/characters/export_robelior_leather.py` and `export_robelior_cloak.py --figure human_m_leather`. No ids yet: `ROBELIOR_LEATHER_ASSET_ID` in
-`src/server/FigureLibrary.luau` and `CAPE_CLOTH_ASSET_ID` in `export_robelior_leather.py` are 0, so nothing is loaded. Not seen in Studio.
+Own work, `tools/gen/characters/export_robelior_leather.py` and `export_robelior_cloak.py --figure human_m_leather`. Creator
+12232298137, moderation Approved. Not the default outfit yet. Seen in a Play session of the Hub on 2026-12-30 with the code loaded at runtime (nothing saved, one client), worn by the player through an explicit choice: standing, running, turning, jumping, dodge roll; synced boot, strong waist twist and many wearers not tested.
 
 | Asset | Id | GLB SHA-256 |
 |---|---|---|
-| kit_robelior_human_m_leather-v1-20261230 | not uploaded | bc7acc9b34a9e69558b91653cad99f7397d4c7e85812eb0b7a5b32c67504ad16 |
-| robelior_cloak_human_m_leather-v1-20261230 | not uploaded | 00a480aa7009c12716c412315b906aec6518e9ad530de5a39f2aa68ed2635ffe |
+| kit_robelior_human_m_leather-v1-20261230 | 138253540225453 | bc7acc9b34a9e69558b91653cad99f7397d4c7e85812eb0b7a5b32c67504ad16 |
+| robelior_cloak_human_m_leather-v1-20261230 | 90022314686970 | 00a480aa7009c12716c412315b906aec6518e9ad530de5a39f2aa68ed2635ffe |
 
 ## Enemy models v3 (2026-12-29)
 

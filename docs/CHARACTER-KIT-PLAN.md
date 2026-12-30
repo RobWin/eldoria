@@ -135,7 +135,7 @@ bodyVariants, slots, skinTones, presets) and `KitManifestRobeliorHumanMKnight.lu
 - **Flexible cape (2026-12-30, uploaded as 114153927399013):** `export_robelior_cloak.py --figure human_m_knight` joins both cape pieces into one skinned mesh (9,152
   triangles, ten bones, collar on the root bone; `robelior_cloak_human_m_knight-v1-20261230.glb`). The knight manifest names it as `cloth` with
   asset 114153927399013; the rigid pieces are the fallback. Seen in a Play session of the Hub with the code loaded at runtime.
-- **Leather armour (2026-12-30, not uploaded, not seen in Studio):** `export_robelior_leather.py` (geometry `robelior_leather.py`, from the clothing session's
+- **Leather armour (2026-12-30, uploaded, seen in a Hub Play session with code loaded at runtime):** `export_robelior_leather.py` (geometry `robelior_leather.py`, from the clothing session's
   set, without shoulder pieces) writes `kit_robelior_human_m_leather.glb` (22 meshes, 20,376 triangles) and `KitManifestRobeliorHumanMLeather.luau`;
   `--qa` checks it, `--save-blend` writes `assets/source/robelior-human-m-leather.blend`. Its plain brown cape is skinned like the knight's
   (`export_robelior_cloak.py --figure human_m_leather`, 3,904 triangles). The torso is still two rigid pieces that meet at the waist.
