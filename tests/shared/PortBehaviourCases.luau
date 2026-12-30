@@ -11,6 +11,7 @@
 -- composition, hit-slow Hooks, startCombat/Harvesting/Progression/Quests/Survival.
 -- Slice 3b of ADR 0027: behaviour parity with the code before the item ledger, lifecycle, faults, limits.
 -- Slice 4a: SettlementLedger, the real SettlementSession and Settlement on this Port.
+-- Slice 4b-2 step 6: PortWeapons, the `weapons` option with the real WeaponInstances and WeaponLedger.
 -- subject = { fakes = RobloxFakes, load(path, env?) -> module, read, Color3 }
 type Case = { name: string, run: (any) -> () }
 
@@ -78,7 +79,7 @@ local function setState(player: any, state: any)
 end
 
 -- Fresh world + Port per case: module-level Port state (started, ledgers, gate) never leaks between cases.
--- opts: studio = true runs the Port as in Studio (parity check). h.flush() runs deferred work, h.tick() due timers.
+-- opts: studio = true runs the Port as in Studio (parity check); start(h) -> options of Port.start (see `started`). h.flush() runs deferred work, h.tick() due timers.
 local function harness(s: any, opts: any?): any
 	local F = s.fakes
 	local o: any = opts or {}
@@ -130,7 +131,7 @@ local function harness(s: any, opts: any?): any
 			require = F.makeRequire(map, "Eldoria " .. name),
 		})
 	end
-	h.mods = map
+	h.mods, h.load, h.fakes = map, load, F
 	-- ONE registry table shared by the Port (register) and the vendor Inventory/Crafting (get).
 	local function registry(): any
 		local defs: { [string]: any } = {}
@@ -296,7 +297,8 @@ local IDS = { idPrefix = "g" }
 local function started(s: any, contents: { [string]: number }?, gameMode: string?, opts: any?): any
 	local h = harness(s, opts)
 	local modeName = gameMode or "normal"
-	expect(h.port.start(IDS) == true, "Port.start failed: " .. table.concat(h.warnings, " | "))
+	local options = if opts ~= nil and opts.start ~= nil then opts.start(h) else IDS
+	expect(h.port.start(options) == true, "Port.start failed: " .. table.concat(h.warnings, " | "))
 	expect(h.port.startCrafting() == true, "Port.startCrafting failed: " .. table.concat(h.warnings, " | "))
 	expect(h.port.startEquipment({
 		isAlive = function()
@@ -2449,6 +2451,426 @@ addChest("guard: the session holds no chest content; the bridge never creates ch
 		"a chest change is required"
 	)
 	expect(string.find(branch, "addItem(player, itemId, count, chest)", 1, true) ~= nil, "and used")
+end)
+
+-- ADR 0027 slice 4b-2 step 6: options.weapons of Port.start, with the REAL WeaponInstances and WeaponLedger ----------
+local W_SWORD, W_DAGGER, W_SHIELD, W_KIT = "SwordHumanArming", "DaggerBanditBoot", "WoodenShield", "RepairKit"
+
+local function addWeapon(name: string, run: (any) -> ())
+	table.insert(cases, { name = "PortWeapons: " .. name, run = run })
+end
+
+-- Start options with the weapon ledger h.ledger, built BEFORE Port.start with closures over the Port, as the server
+-- will do it. h.settleBoom = true: the next settle raises.
+local function weaponOptions(h: any): any
+	local F, map = h.fakes, h.mods
+	local itemRules = map["ServerScriptService/ItemRules"]
+	local instances = h.load("src/server/WeaponInstances.luau")
+	local shieldDefs = h.load("src/shared/Eldoria/ShieldDefs.luau", {
+		script = F.node({ "Eldoria", "ShieldDefs" }),
+		require = F.makeRequire(map, "Eldoria ShieldDefs"),
+	})
+	local rows = table.clone(map["Eldoria/WeaponDefs"].rows)
+	for _, row in ipairs(shieldDefs.rows) do
+		table.insert(rows, row)
+	end
+	local api = assert(instances.new({ itemRules = itemRules, rows = rows }))
+	h.told = {}
+	h.ledger = h.load("src/server/WeaponLedger.luau").new({
+		api = api,
+		itemRules = itemRules,
+		rows = rows,
+		getDef = map["Eldoria/ItemData"].Get,
+		lowDurability = instances.LOW_DURABILITY,
+		slotOrder = map["Eldoria/EquipmentCore"].SLOT_ORDER,
+		salt = 987654,
+		limits = { records = 64, loose = 64, shields = 32, imports = 128 },
+		record = function(player: any): any
+			return h.port.itemRecord(player)
+		end,
+		userId = function(player: any): number
+			return player.UserId
+		end,
+		plan = function(player: any, request: any): ...any
+			return h.port.planAttributes(player, request)
+		end,
+		commit = function(player: any, planned: any): ...any
+			return h.port.commitAttributes(player, planned)
+		end,
+		warn = function(text: string)
+			table.insert(h.told, text)
+		end,
+	})
+	return {
+		idPrefix = "g",
+		weapons = {
+			attributeRules = api.attributeRules(),
+			worse = api.worse,
+			open = function(player: any, origin: string): any
+				local draft = h.ledger.open(player, origin)
+				if h.settleBoom then
+					h.settleBoom = nil
+					draft = table.clone(draft)
+					draft.settle = function()
+						error("settle boom")
+					end
+				end
+				return draft
+			end,
+		},
+	}
+end
+
+local function withWeapons(s: any, contents: { [string]: number }, gameMode: string?): any
+	local h = started(s, contents, gameMode, { start = weaponOptions })
+	setState(h.player, "Ready")
+	return h
+end
+
+-- The entries of an item in the order of the record.
+local function unitsOf(h: any, itemId: string): { any }
+	local list = {}
+	for _, entry in ipairs(h.port.itemRecord(h.player).entries) do
+		if entry.itemId == itemId then
+			table.insert(list, entry)
+		end
+	end
+	return list
+end
+
+local function unit(h: any, id: string): any
+	for _, entry in ipairs(h.port.itemRecord(h.player).entries) do
+		if entry.instanceId == id then
+			return entry
+		end
+	end
+	return nil
+end
+
+-- Changes single attributes of a unit through the Port; answers all its attributes as text.
+local function markUnit(h: any, id: string, values: any): string
+	local attributes = table.clone(unit(h, id).attributes)
+	for key, value in pairs(values) do
+		attributes[key] = value
+	end
+	local planned, code =
+		h.port.planAttributes(h.player, { set = { { instanceId = id, attributes = attributes } } })
+	expect(planned ~= nil, "mark plan: " .. tostring(code))
+	local ok, why = h.port.commitAttributes(h.player, planned)
+	expect(ok == true, "mark commit: " .. tostring(why))
+	return serialize(attributes)
+end
+
+-- Every weapon record there is (entries, loose, custody) as sorted text; each must be in exactly one place.
+local function allRecords(h: any): string
+	local out = {}
+	for _, entry in ipairs(h.port.itemRecord(h.player).entries) do
+		if entry.attributes ~= nil then
+			table.insert(out, entry.itemId .. serialize(entry.attributes))
+		end
+	end
+	local outside = h.ledger.outsideFor(h.player)
+	for _, list in ipairs({ outside.loose, outside.custody }) do
+		for _, record in ipairs(list) do
+			table.insert(out, record.itemId .. serialize(record.attributes))
+		end
+	end
+	table.sort(out)
+	return table.concat(out, "\n")
+end
+
+local function noExtrasWarning(h: any, label: string)
+	for _, needle in ipairs({ "without its extras", "stripped", "[ledger" }) do
+		local found = lines(h.warnings, needle)
+		expect(#found == 0, label .. ": " .. tostring(found[1]))
+	end
+end
+
+-- Gives an entry attributes past the Port, as nothing in the game can do while the option is off.
+local function plant(h: any, id: string, attributes: any)
+	local token, code, reason =
+		h.store.plan(h.player, { { op = "set-attributes", instanceId = id, attributes = attributes } })
+	expect(token ~= nil, "plant: " .. tostring(code) .. " " .. tostring(reason))
+	expect(h.store.commit(h.player, token) == true, "planted")
+end
+
+addWeapon("option off: units with attributes stay refused, the new functions refuse", function(s: any)
+	local h = started(s, { [W_SWORD] = 1, [W_DAGGER] = 1 })
+	setState(h.player, "Ready")
+	local sword, dagger = unitsOf(h, W_SWORD)[1], unitsOf(h, W_DAGGER)[1]
+	expect(sword.attributes == nil and dagger.attributes == nil, "nothing is rolled")
+	local attributes = { rarity = "Common", durability = 10, maxDurability = 100, rev = 0 }
+	plant(h, sword.instanceId, attributes)
+	plant(h, dagger.instanceId, attributes)
+	wear(h, W_DAGGER, "weapon1")
+	local record = h.port.itemRecord(h.player)
+	expect(record == h.store.record(h.player) and table.isfrozen(record), "itemRecord is the frozen record")
+	for name, results in pairs({
+		dropStack = table.pack(h.port.dropStack(h.player, sword.instanceId)),
+		dropWorn = table.pack(h.port.dropWorn(h.player, dagger.instanceId)),
+	}) do
+		expect(
+			results[1] == false and results[2] == "not_allowed",
+			tostring(name) .. ": " .. tostring(results[2])
+		)
+	end
+	local planned, code = h.port.planAttributes(h.player, {
+		set = { { instanceId = sword.instanceId, attributes = attributes } },
+	})
+	expect(planned == nil and code == "unavailable", "plan: " .. tostring(code))
+	local ok
+	ok, code = h.port.commitAttributes(h.player, { player = h.player, base = record, changes = {} })
+	expect(ok == false and code == "unavailable", "commit: " .. tostring(code))
+	expect(h.store.record(h.player) == record, "nothing changed")
+	h.port.detachWorn(h.player)
+	expect(#lines(h.warnings, "travels without its extras") == 1, "the loss is still warned")
+	expect(h.port.itemRecord(h.newPlayer("Nobody")) == nil, "no record")
+	local fresh = harness(s)
+	expect(fresh.port.itemRecord(fresh.player) == nil, "itemRecord before start")
+	expect(select(2, fresh.port.planAttributes(fresh.player, {})) == "unavailable", "plan before start")
+	expect(select(2, fresh.port.commitAttributes(fresh.player, {})) == "unavailable", "commit before start")
+end)
+
+addWeapon("an incomplete or wrongly typed option starts nothing; a good one still can", function(s: any)
+	local h = harness(s)
+	local good = weaponOptions(h)
+	local bad: { any } = { false, true, "weapons", 5, {} }
+	for _, key in ipairs({ "attributeRules", "worse", "open" }) do
+		for _, value in ipairs({ "nil", "text", 5, true } :: { any }) do
+			local weapons = table.clone(good.weapons)
+			weapons[key] = if value == "nil" then nil else value
+			table.insert(bad, weapons)
+		end
+	end
+	for index, weapons in ipairs(bad) do
+		local label = "bad option " .. index
+		expect(h.port.start({ idPrefix = "g", weapons = weapons }) == false, label)
+		expect(#lines(h.warnings, "options.weapons") == index, label .. ": warned with the reason")
+		expect(h.port.add(h.player, "Wood", 1) == false and h.store == nil, label .. ": nothing was built")
+	end
+	expect(h.port.start(good) == true, "the good option: " .. tostring(h.warnings[#h.warnings]))
+	local other = harness(s)
+	local options = weaponOptions(other)
+	options.weapons.attributeRules = { [W_SWORD] = true }
+	expect(other.port.start(options) == false, "a rule that is no function")
+end)
+
+addWeapon("option on: rolls arrive, a drop and pickup keeps them, the worst goes first", function(s: any)
+	local h = withWeapons(s, {})
+	expect(h.port.add(h.player, W_SWORD, 2) == true, "add")
+	local swords = unitsOf(h, W_SWORD)
+	expect(#swords == 2, "two units")
+	for _, sword in ipairs(swords) do
+		expect(sword.attributes ~= nil and sword.attributes.durability > 0, "rolled")
+	end
+	expect(h.port.add(h.player, "Wood", 1) and unitsOf(h, "Wood")[1].attributes == nil, "Wood has none")
+
+	local id = swords[1].instanceId
+	local text = markUnit(h, id, { durability = 7 })
+	local records = allRecords(h)
+	local ok, code, basket = h.port.dropStack(h.player, id)
+	expect(ok == true and basket.itemId == W_SWORD and basket.count == 1, "drop: " .. tostring(code))
+	expect(unit(h, id) == nil and allRecords(h) == records, "the record waits outside")
+	expect(h.port.restoreDropped(h.player, basket) == true, "pickup")
+	local back = unitsOf(h, W_SWORD)[2]
+	expect(back.instanceId ~= id and serialize(back.attributes) == text, "carried: the same roll and wear")
+	expect(allRecords(h) == records, "one holder")
+
+	ok, code = h.port.equip(h.player, back.instanceId, "weapon1")
+	expect(ok == true, "equip: " .. tostring(code))
+	ok, code, basket = h.port.dropWorn(h.player, back.instanceId)
+	expect(ok == true and #h.port.wornPieces(h.player) == 0, "dropWorn: " .. tostring(code))
+	expect(h.port.add(h.player, W_SWORD, basket.count) == true, "pickup of the worn one")
+	back = unitsOf(h, W_SWORD)[2]
+	expect(serialize(back.attributes) == text and allRecords(h) == records, "worn: the same roll and wear")
+
+	-- Without the comparator the highest id goes first; here the lower one is broken and goes.
+	local first, second = unitsOf(h, W_SWORD)[1], unitsOf(h, W_SWORD)[2]
+	expect(first.instanceId < second.instanceId, "ids ascend")
+	markUnit(h, first.instanceId, { durability = 0 })
+	expect(h.port.remove(h.player, W_SWORD, 1) == true, "remove")
+	expect(unit(h, first.instanceId) == nil and unit(h, second.instanceId) ~= nil, "the broken one went")
+
+	local record = h.port.itemRecord(h.player)
+	local wrong = table.clone(second.attributes)
+	wrong.surprise = 1
+	local planned
+	planned, code = h.port.planAttributes(h.player, {
+		set = { { instanceId = second.instanceId, attributes = wrong } },
+	})
+	expect(planned == nil and code == "unavailable", "a weapon rule refuses: " .. tostring(code))
+	expect(h.port.itemRecord(h.player) == record, "and nothing changed")
+	checkProjection(h, h.player, "at the end")
+end)
+
+-- A worn sword at durability 30 and two kits.
+local function damaged(s: any): (any, string)
+	local h = withWeapons(s, { [W_SWORD] = 1, [W_KIT] = 2 })
+	local id = unitsOf(h, W_SWORD)[1].instanceId
+	wear(h, W_SWORD, "weapon1")
+	markUnit(h, id, { durability = 30 })
+	return h, id
+end
+
+local function hit(h: any, id: string)
+	expect(h.ledger.swing(h.player, W_SWORD, id) ~= nil, "a swing with a record")
+	h.ledger.wearHit({ attacker = h.player, weapon = W_SWORD, source = "melee", damage = 9 })
+end
+
+addWeapon("wear and repair wait for the load and survive every fault", function(s: any)
+	for _, state in ipairs(NOT_READY) do
+		local h, id = damaged(s)
+		setState(h.player, state)
+		local record, before = h.port.itemRecord(h.player), fingerprint(h)
+		hit(h, id)
+		local view, code = h.ledger.repair(h.player, W_KIT)
+		expect(view == nil and code == "failed", state .. ": repair " .. tostring(code))
+		expect(h.port.itemRecord(h.player) == record and fingerprint(h) == before, state .. ": unchanged")
+		setState(h.player, "Ready")
+		hit(h, id)
+		expect(unit(h, id).attributes.durability < 30, "Ready: worn")
+		local worn = unit(h, id).attributes.durability
+		expect(h.ledger.repair(h.player, W_KIT) ~= nil, "Ready: repaired")
+		expect(unit(h, id).attributes.durability > worn and qty(h, W_KIT) == 1, "one kit")
+	end
+	for _, fault in ipairs(FAULTS) do
+		for _, action in ipairs({ "wear", "repair" }) do
+			local label = action .. ", " .. fault
+			local h, id = damaged(s)
+			local write = string.match(fault, "^write (%d)$")
+			if write ~= nil and action == "wear" then
+				continue -- wear writes no slot
+			end
+			local function act(): any
+				if action == "wear" then
+					hit(h, id)
+					return unit(h, id).attributes.durability < 30
+				end
+				return (h.ledger.repair(h.player, W_KIT)) ~= nil
+			end
+			local record, before = h.port.itemRecord(h.player), fingerprint(h, true)
+			h.broke = write == nil
+			if write ~= nil then
+				h.breakWrite = tonumber(write)
+			else
+				h.fault = fault
+			end
+			local done = act()
+			h.fault, h.breakWrite = nil, nil
+			checkProjection(h, h.player, label)
+			if h.broke then
+				expect(done == false, label .. ": refused")
+				expect(h.port.itemRecord(h.player) == record, label .. ": the record is another one")
+				expect(fingerprint(h, true) == before and qty(h, W_KIT) == 2, label .. ": slots and kits")
+				expect(#h.told == 1, label .. ": told " .. #h.told)
+				done = act()
+			else
+				expect(fault == "write 2", label .. ": the first slot write must break")
+			end
+			expect(done == true, label .. ": works again")
+			local left = if action == "repair" then 1 else 2
+			expect(qty(h, W_KIT) == left, label .. ": kits " .. qty(h, W_KIT))
+			checkProjection(h, h.player, label .. ", again")
+		end
+	end
+end)
+
+addWeapon("a raising vendor commit: false before the ledger commit, true after it, one kit", function(s: any)
+	for _, late in ipairs({ false, true }) do
+		local h, id = damaged(s)
+		local real = h.inventory.commitPlanned
+		h.inventory.commitPlanned = function(...: any): any
+			if late then
+				real(...)
+			end
+			error("vendor boom")
+		end
+		local record, before = h.port.itemRecord(h.player), fingerprint(h)
+		local view, code = h.ledger.repair(h.player, W_KIT)
+		h.inventory.commitPlanned = real
+		expect(#lines(h.warnings, "vendor boom") == 1, "warned once")
+		if late then
+			expect(view ~= nil and #h.told == 0, "committed: " .. tostring(code))
+		else
+			expect(view == nil and code == "failed", "not committed: " .. tostring(code))
+			expect(h.port.itemRecord(h.player) == record and fingerprint(h) == before, "nothing changed")
+			expect(h.ledger.repair(h.player, W_KIT) ~= nil, "works again")
+		end
+		expect(qty(h, W_KIT) == 1 and unit(h, id).attributes.durability > 30, "exactly one kit")
+		checkProjection(h, h.player, "after the raise")
+	end
+end)
+
+addWeapon("death, journeys and a reload lose no record and warn of none", function(s: any)
+	local function dressed(): any
+		local h = withWeapons(s, { [W_SWORD] = 2, [W_DAGGER] = 1, [W_SHIELD] = 1 }, "hardcore")
+		wear(h, W_SWORD, "weapon1")
+		wear(h, W_SHIELD, "offhand")
+		for index, entry in ipairs(h.port.itemRecord(h.player).entries) do
+			markUnit(h, entry.instanceId, { durability = 3 + index })
+		end
+		return h
+	end
+	local actions: { [string]: (any) -> () } = {
+		death = function(h: any)
+			local basket = h.port.drainForDeath(h.player, {})
+			expect(basket[W_SWORD] == 2 and basket[W_DAGGER] == 1 and basket[W_SHIELD] == 1, "all dropped")
+			expect(#h.ledger.outsideFor(h.player).loose == 4, "all four are outside")
+		end,
+		detachWorn = function(h: any)
+			h.port.detachWorn(h.player)
+			expect(#h.ledger.outsideFor(h.player).loose == 2, "both worn pieces are outside")
+		end,
+		stashWorn = function(h: any)
+			h.port.stashWorn(h.player)
+			local chest = h.port.stashEntries(h.player)
+			expect(#chest == 2, "both in the chest")
+			for _, entry in ipairs(chest) do
+				expect(entry.attributes ~= nil, "with attributes")
+			end
+		end,
+		replace = function(h: any)
+			h.port.replace(h.player, {})
+			expect(#h.port.takeLoadOverflow(h.player) == 2, "the worn pieces spill")
+			expect(#h.ledger.outsideFor(h.player).loose == 4, "all four are outside")
+		end,
+	}
+	for name, action in pairs(actions) do
+		local h = dressed()
+		local records = allRecords(h)
+		expect(select(2, string.gsub(records, "\n", "")) == 3, name .. ": four records")
+		action(h)
+		expect(allRecords(h) == records, name .. ": " .. records .. " -> " .. allRecords(h))
+		expect(h.port.wornCount(h.player) == 0, name .. ": nothing worn")
+		noExtrasWarning(h, name)
+		checkProjection(h, h.player, name)
+	end
+end)
+
+addWeapon("a raising settle: the add stands, slots and ledger agree, one warning", function(s: any)
+	local h = withWeapons(s, {})
+	h.settleBoom = true
+	expect(h.port.add(h.player, W_SWORD, 1) == true, "added")
+	expect(h.settleBoom == nil and #unitsOf(h, W_SWORD) == 1 and qty(h, W_SWORD) == 1, "one unit")
+	checkProjection(h, h.player, "after the raise")
+	expect(#h.warnings == 1 and #lines(h.warnings, "did not settle") == 1, "one warning: " .. #h.warnings)
+end)
+
+addWeapon("in Studio the parity check also covers commitAttributes", function(s: any)
+	local h = started(s, { [W_SWORD] = 1, [W_KIT] = 1 }, nil, { studio = true, start = weaponOptions })
+	setState(h.player, "Ready")
+	local id = unitsOf(h, W_SWORD)[1].instanceId
+	markUnit(h, id, { durability = 30 })
+	expect(#lines(h.warnings, "[ledger-parity]") == 0, "nothing to report")
+	for key, value in pairs(h.player:GetAttributes()) do
+		if value == W_KIT and string.match(key, "^InvSlot_") then
+			h.player:SetAttribute((string.gsub(key, "^InvSlot_", "InvQty_")), 9)
+		end
+	end
+	expect(qty(h, W_KIT) == 9, "forged")
+	markUnit(h, id, { durability = 29 })
+	expect(#lines(h.warnings, "after=commitAttributes") == 1, "reported")
+	expect(qty(h, W_KIT) == 1, "repaired")
 end)
 
 return cases

@@ -1308,6 +1308,17 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "planAttributes: a stack of more than one unit is refused, warned, and nothing changes",
+		run = function(s)
+			local gate, p, warnings = attributeSetup(s)
+			local before, rev = gate.store.record(p), gate.revision(p)
+			local planned, code = gate.planAttributes(p, { set = setTo("herbs", 5) })
+			expect(planned == nil and code == "unavailable", "refused: " .. tostring(code))
+			expect(#warnings == 1 and string.find(warnings[1], "attributes refused", 1, true), "one warning")
+			expect(gate.store.record(p) == before and gate.revision(p) == rev, "nothing changed")
+		end,
+	},
+	{
 		name = "planAttributes: a stale plan is refused although the client revision is the same",
 		run = function(s)
 			local gate, p = attributeSetup(s)

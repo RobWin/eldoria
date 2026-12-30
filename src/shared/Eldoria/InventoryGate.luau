@@ -41,7 +41,7 @@
 --     request = { set = { { instanceId, attributes } }, remove = { itemId, n }? }. `remove` takes carried units (a
 --     repair kit) in the same batch. An empty `set` or an id named twice is "bad-op"; an id that is unknown, or
 --     that `remove` would use up, is "unknown-instance". What the attributes may hold is judged by the ledger rules.
---     Unwired (ADR 0027 slice 4b-2).
+--     The Port offers it only with its `weapons` option, which is off (ADR 0027 slice 4b-2 step 6).
 --   * layout(player, op) -> (ok, code): plans and commits at once, counts never change. op = { kind = "move" |
 --     "rotate" | "merge" | "split", id, x, y, rot, n } with PROTOCOL coordinates: x, y are 0-based (the grid is
 --     1-based), rot is 0 or 1. An accepted op always moves the revision, also a move to the same cell.
@@ -69,8 +69,8 @@
 --   * checkInvariant(player, getQty, extraIds?) -> (ok, differences, gridCode): the carried units against another
 --     count, for the parity check and tests.
 --
--- Unit attributes (ctx.instances: optional, unwired, ADR 0027 slice 4b-2): where the attributes of single
--- units come from and go to.
+-- Unit attributes (ctx.instances: optional, ADR 0027 slice 4b-2): where the attributes of single units come from
+-- and go to. The Port passes it only with its `weapons` option, which is off (step 6).
 --   instances.open(player, origin) -> draft; origin = "stash" for planStash, else "grant". Opened once per plan, and
 --   only when a unit is claimed or departs. Nothing in it may yield or change the ledger. A plan may be dropped
 --   without notice, so a draft must not touch its pools before settle:
@@ -140,9 +140,9 @@ export type Ctx = {
 	warn: ((text: string) -> ())?,
 	width: number?,
 	height: number?,
-	-- Optional removal comparator worse(a, b) on grid entries; unwired (ADR 0027 slice 4b-2).
+	-- Optional removal comparator worse(a, b) on grid entries (Port option `weapons`, off).
 	worse: ((a: any, b: any) -> boolean)?,
-	-- Optional source and sink of unit attributes; unwired (ADR 0027 slice 4b-2).
+	-- Optional source and sink of unit attributes (Port option `weapons`, off).
 	instances: UnitSource?,
 }
 type Units = { [string]: number }

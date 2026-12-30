@@ -85,6 +85,9 @@ local equipmentCore = nil -- the EquipmentCore api that both the ledger rules an
 local forgotten = setmetatable({}, { __mode = "k" })
 local gate = nil -- InventoryGate: reads the store as a grid and plans every change; installed in the vendor Inventory
 local grants = nil -- InventoryGrants on the vendor Inventory + gate (all grid-aware grant logic)
+-- ADR 0027 slice 4b-2 step 6: set only by Port.start({ weapons = ... }), nil = the option is off (production today).
+-- mayLeave(piece): may this unit with attributes leave the player? Only when the unit hook of the gate takes its record.
+local mayLeave = nil
 local equipment = nil -- S2b-2b: EquipmentOwner built by Port.startEquipment (only the Port names gate/grants)
 -- Movement 2b: the armor half of the single IncomingDamage hook (installed by Port.startMovement).
 -- Identity until Port.startEquipment succeeds; reset to identity when it fails.
@@ -199,6 +202,7 @@ local MUTATORS = {
 	stashWorn = 1,
 	stashImport = 1,
 	stashClear = 1,
+	commitAttributes = 1,
 }
 
 -- Studio only: after each of them the vendor slots must show what the ledger holds. A difference is a bug; it is
@@ -252,6 +256,9 @@ end
 
 -- Boots the vendored Inventory system only. Returns true when ready. options.idPrefix (tests): the start of every
 -- instance id instead of a GUID, so ids repeat between runs.
+-- options.weapons = { attributeRules, worse, open } (ADR 0027 slice 4b-2 step 6): weapon and shield units keep their
+-- attributes on their ledger entries. attributeRules = one ledger rule per item id, worse(a, b) = which unit is removed
+-- first, open(player, origin) = the unit hook of the gate. All three or none: anything else and nothing starts.
 function Port.start(options)
 	if started then
 		return true
@@ -262,6 +269,13 @@ function Port.start(options)
 		return false
 	end
 	local ok, err = pcall(function()
+		local weapons = if options ~= nil then options.weapons else nil
+		if weapons ~= nil then
+			assert(type(weapons) == "table", "options.weapons must be a table")
+			assert(type(weapons.attributeRules) == "table", "options.weapons.attributeRules must be a table")
+			assert(type(weapons.worse) == "function", "options.weapons.worse must be a function")
+			assert(type(weapons.open) == "function", "options.weapons.open must be a function")
+		end
 		local Config = require(root.foundation.Config)
 		require(root.shared.InventoryConfig)
 		local Registries = require(root.registries)
@@ -303,6 +317,7 @@ function Port.start(options)
 			equipmentCore = equipmentCore,
 			itemRules = require(script.Parent.ItemRules),
 			defs = ItemData.Get,
+			attributeRules = if weapons ~= nil then weapons.attributeRules else nil,
 			containers = {
 				carried = {
 					width = InventoryGate.DEFAULT_WIDTH,
@@ -332,6 +347,8 @@ function Port.start(options)
 			warn = warn,
 			width = InventoryGate.DEFAULT_WIDTH,
 			height = InventoryGate.DEFAULT_HEIGHT,
+			worse = if weapons ~= nil then weapons.worse else nil,
+			instances = if weapons ~= nil then { open = weapons.open } else nil,
 		})
 		local registered = {}
 		for _, def in ipairs(defs) do
@@ -346,6 +363,13 @@ function Port.start(options)
 		bulk = newBulk
 		translator = newTranslator
 		gate = newGate
+		mayLeave = nil
+		if weapons ~= nil then
+			local attributeRules = weapons.attributeRules
+			mayLeave = function(piece)
+				return attributeRules[piece.itemId] ~= nil and piece.quantity == 1
+			end
+		end
 		grants = InventoryGrants.new({
 			inventory = inventory,
 			gate = newGate,
@@ -357,6 +381,7 @@ function Port.start(options)
 			isStarter = function(itemId)
 				return table.find(Adapter.STARTER_TOOLS, itemId) ~= nil
 			end,
+			mayLeave = mayLeave,
 		})
 
 		-- Neutralise SurvivorCore's client -> server inventory remotes (done here, not in the vendor
@@ -2081,6 +2106,14 @@ function Port.startMovement()
 	return true
 end
 
+-- A detached worn piece whose attributes are gone: not one whose record the unit hook of the gate has taken.
+local function losesExtras(piece)
+	if type(piece.extras) ~= "table" or next(piece.extras) == nil then
+		return false
+	end
+	return mayLeave == nil or not mayLeave({ itemId = piece.itemId, quantity = 1 })
+end
+
 -- The load path (G2b-2b-1) and the ONLY writer of loadRests. A FULL RESEED, not atomic: split the counts, clear
 -- the grid, add one id after the other (InventoryGrants.replace), then take the worn pieces off. Every stack gets a
 -- new id and no attributes. An add that fails moves that id to the load overflow, so units are conserved at every
@@ -2101,7 +2134,7 @@ local function replaceBody(player, v1Inventory)
 	-- Only now, after the reseed: a replace that raised above leaves them worn, neither lost nor doubled.
 	-- S2b-2b: pieces equipped before this replace are not part of the loaded counts; they leave the
 	-- slots and are spilled like the rest of the load list (reason 'equipped'), never silently lost.
-	-- Spill bags hold counts only, so extras are stripped (warned).
+	-- Spill bags hold counts only, so extras are stripped (warned, unless the unit hook keeps the record).
 	if equipment ~= nil then
 		local okEq, pieces = pcall(equipment.reconcileReplace, player)
 		if not okEq then
@@ -2114,7 +2147,7 @@ local function replaceBody(player, v1Inventory)
 					continue
 				end
 				table.insert(loadOverflow, { itemId = piece.itemId, qty = 1, reason = "equipped" })
-				if type(piece.extras) == "table" and next(piece.extras) ~= nil then
+				if losesExtras(piece) then
 					warn("[Eldoria] equipped " .. tostring(piece.itemId) .. " spilled without its extras")
 				end
 			end
@@ -2538,6 +2571,7 @@ function Port.startEquipment(worldDeps)
 			heldWeaponId = worldDeps.heldWeaponId,
 			mode = worldDeps.mode,
 			isStarter = worldDeps.isStarter,
+			mayLeave = mayLeave,
 			warn = worldDeps.warn,
 			-- S5b display hook: only marks the player dirty (the applier defers the rebuild).
 			onChanged = function(p)
@@ -2770,7 +2804,7 @@ local function detachWorn(player, toChest)
 		detach()
 	end
 	for _, piece in ipairs(pieces) do
-		if type(piece.extras) == "table" and next(piece.extras) ~= nil then
+		if losesExtras(piece) then
 			warn("[Eldoria] worn " .. tostring(piece.itemId) .. " travels without its extras")
 		end
 	end
@@ -2902,6 +2936,49 @@ end
 
 function Port.stashClear(player)
 	return bulkStash(player, "stashClear")
+end
+
+--[[
+	Unit attributes (ADR 0027 slice 4b-2 step 6), for the owner of the weapon conditions. He is built before Port.start
+	with closures over these functions. Without options.weapons plan and commit refuse with "unavailable".
+	  itemRecord(player) -> the frozen item record, or nil. Read only.
+	  planAttributes(player, request) -> (planned) | (nil, code)    InventoryGate.planAttributes; changes nothing
+	  commitAttributes(player, planned) -> (true) | (false, code)   through the vendor, so the slots follow a used kit.
+	      False means that nothing was changed. When the vendor raises (a listener after the commit, for example), the
+	      record decides: another one than the plan was made on = committed, which answers true and warns.
+]]
+function Port.itemRecord(player)
+	return if store ~= nil then store.record(player) else nil
+end
+
+function Port.planAttributes(player, request)
+	if not started or mayLeave == nil then
+		return nil, "unavailable"
+	end
+	return gate.planAttributes(player, request)
+end
+
+function Port.commitAttributes(player, planned)
+	if not started or mayLeave == nil or not hasInventory(player) or not Port.isLoaded(player) then
+		return false, "unavailable"
+	end
+	local before = store.record(player)
+	local called, ok, code = pcall(Inventory.commitPlanned, player, planned)
+	if called then
+		return ok, code
+	end
+	local committed = type(planned) == "table" and planned.base == before and store.record(player) ~= before
+	warn(
+		string.format(
+			"[Eldoria] attribute commit raised (%s): %s",
+			if committed then "committed" else "nothing changed",
+			tostring(ok)
+		)
+	)
+	if committed then
+		return true
+	end
+	return false, "unavailable"
 end
 
 function Port.equipArrived(player, slot, itemId)
