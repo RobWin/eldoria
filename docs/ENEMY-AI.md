@@ -87,7 +87,7 @@ After a start, read the `[RealmLayout]` lines in the server log: they name every
 - A charge or a feint never follows a blow. A mistake in the data stops the server at the start and fails the tests.
 - The combo ends when the target is gone, out of reach, on another level or more than 60 degrees to the side, or when a push interrupts it.
 
-**Directions (Studio-only prototype).** With the switch `EldoriaDirectionalMelee` every blow, also each one of a combo, comes from `left`, `right` or `middle`: one of the `directions` of its move in `EnemyMoves.luau`. An arrow over the enemy shows the side to guard. A feint shows one too, and the real blow may come from another side. Without the switch nothing changes. See [DIRECTIONAL-MELEE.md](DIRECTIONAL-MELEE.md#attacks-of-enemies).
+**Directions (Studio-only prototype).** With the switch `EldoriaDirectionalMelee` every blow, also each one of a combo, comes from `left`, `right` or `middle`: one of the `directions` of its move in `EnemyMoves.luau`. An arrow over the enemy shows the side of the player the blow arrives at; it hides while the player blocks, because blocking has no direction. A feint shows one too, and the real blow may come from another side. Without the switch nothing changes. See [DIRECTIONAL-MELEE.md](DIRECTIONAL-MELEE.md#attacks-of-enemies).
 
 How the moves look: [CREATURE-DESIGN.md](CREATURE-DESIGN.md#looks-of-the-moves).
 

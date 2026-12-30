@@ -333,34 +333,14 @@ local cases: { Case } = {
 			world.workspace.CurrentCamera.ViewportSize = { X = 3840, Y = 2160 }
 			world.aim("right", 0.2)
 			ring(130, "right")
-			world.aim(nil, 0.2)
 			input.setGuarding(true)
-			world.frame()
-			eq(gui.Enabled, true, "the sword guard has a direction")
-			ring(130, "front") -- no mark is chosen
-			world.aim("left")
-			ring(130, "left")
-			world.aim("middle")
-			ring(130, "middle")
-			world.hold({ "A", "D" })
-			world.frame()
-			ring(130, "front") -- A+D without W has no direction
-			world.hold({ "A", "D", "W" })
-			world.frame()
-			ring(130, "middle")
-			world.aim("left")
-			world.wearShield(character)
-			world.frame()
-			eq(gui.Enabled, false, "the shield has none")
-			character:SetAttribute("RaceId", "Orc")
-			world.frame()
-			eq(gui.Enabled, true, "the shield block of an Orc shows one")
-			character:SetAttribute("EldoriaSneaking", true)
-			world.frame()
-			eq(gui.Enabled, false, "not while he sneaks")
-			character:SetAttribute("EldoriaSneaking", nil)
-			character:SetAttribute("RaceId", "Human")
+			for _, race in ipairs({ "Human", "Orc" }) do
+				character:SetAttribute("RaceId", race)
+				world.frame()
+				eq(gui.Enabled, false, "blocking has no direction: " .. race)
+			end
 			input.setGuarding(false)
+			world.wearShield(character)
 			world.frame()
 			eq(gui.Enabled, true, "an attack has one, with or without a shield")
 			world.input.alt = true
@@ -522,62 +502,27 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "directional block: without the remote exactly one argument and no repeat",
+		name = "directional block: one boolean per press and release, never a direction, with and without the prototype",
 		run = function(s)
-			local world, _, press = blocking(s, true)
-			press(true)
-			world.aim("left", 0.2)
-			world.aim("middle", 0.2)
-			press(false)
-			eq(world.log(), "BlockIntent true, BlockIntent false", "as before")
-			eq(world.marker(), nil, "no marker")
+			for _, off in ipairs({ true, false }) do
+				local world, _, press = blocking(s, off)
+				world.hold({ "A" })
+				press(true)
+				eq(world.log(), "BlockIntent true", "press with a key held")
+				world.aim("left", 0.2)
+				world.aim("middle", 0.2)
+				eq(world.log(), "", "keys send nothing")
+				press(false)
+				eq(world.log(), "BlockIntent false", "release")
+				eq(world.runService.Heartbeat:connectionCount(), 0, "no watch while released")
+				if off then
+					eq(world.marker(), nil, "no marker")
+				end
+			end
 		end,
 	},
 	{
-		name = "directional block: direction on press and on change, at most every 0.1 s, the last change always goes out",
-		run = function(s)
-			local world, _, press = blocking(s)
-			press(true)
-			eq(world.log(), "BlockIntent true front", "press without a key")
-			world.aim("left", 0.03)
-			world.aim("middle", 0.03)
-			eq(world.log(), "", "too early")
-			world.frame(0.05)
-			eq(world.log(), "BlockIntent true middle", "only the last one")
-			world.frame(0.2)
-			eq(world.log(), "", "no repeat without a change")
-			world.aim("right", 0.2)
-			eq(world.log(), "BlockIntent true right", "later change at once")
-			world.aim("left", 0.02)
-			world.aim("right", 0.02)
-			world.frame(0.2)
-			eq(world.log(), "", "there and back inside the interval")
-			press(false)
-			eq(world.log(), "BlockIntent false", "release carries nothing")
-			eq(world.runService.Heartbeat:connectionCount(), 0, "no watch while released")
-			world.aim(nil, 0.2)
-			press(true)
-			eq(
-				world.log(),
-				"BlockIntent true front",
-				"the last direction does not carry over to the next press"
-			)
-			press(false)
-			world.aim("left", 0.02)
-			world.log()
-			press(true)
-			eq(world.log(), "BlockIntent true left", "a key held at the press counts")
-			press(false)
-			world.log()
-			world.input.alt = true
-			world.frame()
-			press(true)
-			eq(world.log(), "BlockIntent true front", "free cursor: front, not the side of the key")
-			eq(s.modules.DirectionalMeleeRules.MIN_GUARD_CHANGE_INTERVAL, 0.1, "same interval as the server")
-		end,
-	},
-	{
-		name = "directional block: release, focus loss, panel, death and respawn drop a waiting change",
+		name = "directional block: focus loss, panel, death and respawn lower it once",
 		run = function(s)
 			local world, character, press = blocking(s)
 			local panel = world.instance("Frame", "Panel")
@@ -586,13 +531,10 @@ local cases: { Case } = {
 				world.frame(0.3)
 				press(true)
 				world.aim("left", 0.02)
-				world.aim("left", 0.02)
-				eq(world.directionInput.direction(), "left", label .. ": changed")
-				eq(world.log(), "BlockIntent true front", label .. ": waiting")
+				eq(world.log(), "BlockIntent true", label .. ": raised")
 				drop()
 				world.frame(0.02)
 				eq(world.log(), "BlockIntent false", label .. ": lowered")
-				world.frame(0.3)
 				world.frame(0.3)
 				eq(world.log(), "", label .. ": nothing after it")
 				press(false)
@@ -601,9 +543,6 @@ local cases: { Case } = {
 				world.aim(nil)
 				world.frame()
 			end
-			check("release", function()
-				press(false)
-			end)
 			check("focus", function()
 				world.input.WindowFocusReleased:Fire()
 			end)
@@ -621,64 +560,56 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "direction input: the whole key table for attack and guard, read at the call without a frame in between",
+		name = "direction input: the whole key table for the attack, read at the call without a frame in between",
 		run = function(s)
 			local world = newWorld(s)
 			local input = world.directionInput
 			world.spawn(world.player)
 			input.start()
 			world.frame()
-			-- { keys, attack, guard }
+			-- { keys, attack }
 			local rows: { { any } } = {
-				{ {}, "right", "front" },
-				{ { "A" }, "left", "left" },
-				{ { "D" }, "right", "right" },
-				{ { "W" }, "middle", "middle" },
-				{ { "W", "A" }, "left", "left" },
-				{ { "W", "D" }, "right", "right" },
-				{ { "A", "D" }, "right", "front" },
-				{ { "A", "D", "W" }, "middle", "middle" },
-				{ { "S" }, "right", "front" },
-				{ { "S", "A" }, "left", "left" },
-				{ { "S", "D" }, "right", "right" },
-				{ { "S", "W" }, "middle", "middle" },
-				{ { "S", "A", "D" }, "right", "front" },
+				{ {}, "right" },
+				{ { "A" }, "left" },
+				{ { "D" }, "right" },
+				{ { "W" }, "middle" },
+				{ { "W", "A" }, "left" },
+				{ { "W", "D" }, "right" },
+				{ { "A", "D" }, "right" },
+				{ { "A", "D", "W" }, "middle" },
+				{ { "S" }, "right" },
+				{ { "S", "A" }, "left" },
+				{ { "S", "D" }, "right" },
+				{ { "S", "W" }, "middle" },
+				{ { "S", "A", "D" }, "right" },
 			}
-			input.setGuarding(true)
 			for _, row in ipairs(rows) do
 				local label = table.concat(row[1], "+")
 				world.hold(row[1]) -- no frame: the keys count at once
 				eq(input.attackDirection(), row[2], "attack " .. label)
 				eq(input.direction(), row[2], "direction " .. label)
-				eq(input.guardDirection(), row[3], "guard " .. label)
 			end
 			world.hold({ "A" })
 			world.input.alt = true
 			world.frame()
 			eq(input.attackDirection(), nil, "free cursor: no attack")
-			eq(input.guardDirection(), "front", "free cursor: the guard is front")
-			world.input.alt = false
-			input.setGuarding(false)
-			eq(input.guardDirection(), nil, "not guarding")
 		end,
 	},
 	{
-		name = "direction input: a focused TextBox swallows the keys, attack right and guard front",
+		name = "direction input: a focused TextBox swallows the keys, attack right",
 		run = function(s)
 			local world = newWorld(s)
 			local input = world.directionInput
 			world.spawn(world.player)
 			input.start()
 			world.frame()
-			input.setGuarding(true)
 			world.hold({ "W", "A" })
 			eq(input.attackDirection(), "left", "keys count without a text box")
 			world.input.textBox = world.instance("TextBox", "Chat")
 			eq(input.attackDirection(), "right", "attack with a text box")
 			eq(input.direction(), "right", "direction with a text box")
-			eq(input.guardDirection(), "front", "guard with a text box")
 			world.input.textBox = nil
-			eq(input.guardDirection(), "left", "keys count again")
+			eq(input.attackDirection(), "left", "keys count again")
 		end,
 	},
 	{
@@ -705,33 +636,6 @@ local cases: { Case } = {
 			world.input.textBox = world.instance("TextBox", "Chat")
 			tool.Activated:Fire()
 			eq(world.log(), "MeleeIntent right", "text box: right")
-		end,
-	},
-	{
-		name = "directional block: a key at the press counts without a frame; releasing it guards front; Alt guards front",
-		run = function(s)
-			local world, _, press = blocking(s)
-			world.hold({ "A" })
-			press(true)
-			eq(world.log(), "BlockIntent true left", "A at the press")
-			world.hold({ "A", "D" })
-			world.frame(0.2)
-			eq(world.log(), "BlockIntent true front", "A+D without W: front")
-			world.hold({ "A", "D", "W" })
-			world.frame(0.2)
-			eq(world.log(), "BlockIntent true middle", "A+D+W")
-			world.hold({})
-			world.frame(0.2)
-			eq(world.log(), "BlockIntent true front", "key released: front")
-			world.hold({ "D" })
-			world.frame(0.2)
-			eq(world.log(), "BlockIntent true right", "D")
-			world.input.alt = true
-			world.frame(0.2)
-			eq(world.log(), "BlockIntent true front", "Alt frees the cursor: front, not the old side")
-			world.input.alt = false
-			press(false)
-			eq(world.log(), "BlockIntent false", "release")
 		end,
 	},
 	{
@@ -799,17 +703,11 @@ local cases: { Case } = {
 			eq(input.attackDirection(), "middle", "up")
 			stick(0.9, 0)
 			eq(input.attackDirection(), "right", "right")
-			input.setGuarding(true)
-			eq(input.guardDirection(), "right", "guard follows the stick")
 			stick(0, 0)
 			world.frame(0.5)
-			eq(input.guardDirection(), "front", "guard default is front")
-			input.set("left", math.huge)
-			world.frame(2)
-			eq(input.guardDirection(), "left", "set without the lock")
+			input.setGuarding(true)
 			input.setGuarding(false)
-			eq(input.guardDirection(), nil, "not guarding")
-			eq(input.attackDirection(), "middle", "the guard end clears it")
+			eq(input.attackDirection(), "middle", "a block leaves no direction behind")
 			input.set("right")
 			eq(input.attackDirection(), "right", "explicit set")
 			world.input.WindowFocusReleased:Fire()

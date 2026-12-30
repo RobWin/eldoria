@@ -8,7 +8,7 @@
 	  attack   melee and tools: Tool:Activate(), so the listeners of Tool.Activated run as for a click. With the Studio-only
 	           directional melee prototype (MeleeIntent remote exists) and a one-handed sword the attack fires on release,
 	           or after 120 ms of holding, with the direction of a swipe on the button (20 px, else middle); an interrupted
-	           release does not swing. A swipe on the block button chooses the guard side while it is held. With a ranged Tool
+	           release does not swing. With a ranged Tool
 	           another button takes its place: a tap draws the bow, the next tap shoots (latch of bowDraw). A tap on the
 	           world still activates the Tool through the engine.
 	  sprint   tap on, tap off (latch). block: as long as the finger is on it.
@@ -238,12 +238,11 @@ local function swipeMode()
 		and directionInput() ~= nil
 end
 
--- The finger on a swipe button: where it started and the InputObject, whose Position follows it.
-local fingers = {} -- [button] = { input, x, y = where it started }
+-- The finger on the attack button: where it started and the InputObject, whose Position follows it.
+local finger = nil -- { input, x, y = where it started }
 
--- Direction of the swipe on the button so far; nil when the finger stayed within the threshold.
-local function swiped(button)
-	local finger = fingers[button]
+-- Direction of the swipe so far; nil when the finger stayed within the threshold.
+local function swiped()
 	if not finger then
 		return nil
 	end
@@ -251,42 +250,12 @@ local function swiped(button)
 	return DirectionIntent.swipe(position.X - finger.x, position.Y - finger.y)
 end
 
--- The guard follows the finger while the block button is held: a swipe chooses the side, back inside the threshold is front.
-local function followGuard()
-	local input = directionInput()
-	if input and EldoriaInput.isHeld("block") and swipeMode() then
-		local direction = swiped(buttons.block)
-		if direction then
-			input.set(direction, math.huge)
-		else
-			input.clear()
-		end
+buttons.attack.InputBegan:Connect(function(input)
+	local position = input.Position
+	if input.UserInputType == Enum.UserInputType.Touch and position then
+		finger = { input = input, x = position.X, y = position.Y }
 	end
-end
-
-for _, button in ipairs({ buttons.attack, buttons.block }) do
-	button.InputBegan:Connect(function(input)
-		if input.UserInputType ~= Enum.UserInputType.Touch then
-			return
-		end
-		local position = input.Position
-		if not position then
-			return
-		end
-		local finger = { input = input, x = position.X, y = position.Y }
-		fingers[button] = finger
-		if button == buttons.block then
-			local connection
-			connection = input:GetPropertyChangedSignal("Position"):Connect(function()
-				if fingers[button] == finger and EldoriaInput.isHeld("block") then
-					followGuard()
-				else
-					connection:Disconnect()
-				end
-			end)
-		end
-	end)
-end
+end)
 
 local pendingAttack = nil -- { fired }: the press of a swipe attack, until its release
 local function fireAttack(entry)
@@ -296,9 +265,9 @@ local function fireAttack(entry)
 	entry.fired = true
 	local input = directionInput()
 	if input then
-		input.set(swiped(buttons.attack) or DirectionIntent.PAD_DEFAULT)
+		input.set(swiped() or DirectionIntent.PAD_DEFAULT)
 	end
-	fingers[buttons.attack] = nil
+	finger = nil
 	activateTool()
 end
 
@@ -320,10 +289,6 @@ end, function(interrupted)
 	if entry and not interrupted then
 		fireAttack(entry)
 	end
-end)
-
-EldoriaInput.on("block", followGuard, function()
-	fingers[buttons.block] = nil
 end)
 
 for name, action in pairs({
@@ -381,7 +346,7 @@ local function refreshTool()
 		heldTool = tool
 		-- A swipe attack that still waits belongs to the old Tool.
 		pendingAttack = nil
-		fingers[buttons.attack] = nil
+		finger = nil
 		EldoriaInput.interrupt("bowDraw")
 	end
 	local itemId = tool and tool:GetAttribute("_ItemId")
