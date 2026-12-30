@@ -103,7 +103,8 @@ forward. `preview.py` draws the blade on both figures (red = forward edge) and a
 ## Gripped UAL2 sword cuts
 
 `combat.swordRight`, `combat.swordLeft`, `combat.swordOverhead` and `combo.sword` (`UAL2_Standard.glb`) are converted with
-`grips.sword` of `quaternius_ual_to_r15.json`. They are pipeline data only: nothing plays them yet. "Right" and "left" name the side
+`grips.sword` of `quaternius_ual_to_r15.json`. Nothing plays them yet; the three single cuts are prepared for the directional
+sword, see Directional library cuts. "Right" and "left" name the side
 the cut starts from.
 
 Grip: the UAL2 rig has no weapon bone, so the hand bone `hand_r` itself drives `RightHand`: blade along Blender -Y, leading edge
@@ -208,6 +209,25 @@ after the swing and ends 0.08 s before its End, with blends from and to the pose
 passes in 0.03 to 0.06 s. The swing path log shows these cuts as `poseRev=101`. In the combat stance the legs stay those of the
 stance; while walking they stay with the walk cycle.
 
+## Directional library cuts
+
+Not played yet. `CombatClips.getDirectional` retimes the gripped UAL2 cuts for the directional one-handed sword (weapon type
+`swordDirectional`): step 1 CombatSwordRight, 2 CombatSwordLeft, 3 CombatSwordOverhead. The thrust (step 4) has no clip; lookup,
+markers and revision fall back to `DirectionalPoseData`. `MeleePoseDriver` knows them as the variant `directionalLibrary`
+(`directionalLibraryVariant`, `poseRev(weaponType, variant, stepIndex)` = 102). `MeleeAnimator` does not select it, and the
+attribute `EldoriaLibraryCombat` has nothing to do with it.
+
+Hit lies exactly on `DirectionalMeleeRules.WINDUP`. TrailOn and TrailOff keep their distance to Hit from the clip, so the strike
+runs at source speed. Before it the wind-up is stretched, after it the follow-through of left and overhead is shortened. The clips
+start and end turned (pelvis up to 117 degrees), so each has a long blend from and to the pose below. Times in seconds after the
+start of the swing:
+
+| step | clip | first pose | TrailOn | Hit | TrailOff | last pose | End |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 right | CombatSwordRight | 0.2 | 0.5333 | 0.6 | 0.6333 | 0.67 | 0.87 |
+| 2 left | CombatSwordLeft | 0.2 | 0.5333 | 0.6 | 0.6333 | 0.71 | 0.87 |
+| 3 overhead | CombatSwordOverhead | 0.2 | 0.5 | 0.6 | 0.6333 | 0.71 | 0.87 |
+
 ## Library movement
 
 Off by default. To switch it on, set the attribute `EldoriaLibraryMovement` (boolean) of ServerStorage to true, in Studio before
@@ -264,6 +284,8 @@ cache-free tests ran.
   name was not tried (verified bytes came from a local archive).
 - Library sword cuts were played in Lune with fake characters only (`tests/shared/CombatClipsCases.luau`): the look, the very short
   wind-up, blade against floor and body, and the race grips were not seen in Studio.
+- Directional library cuts: not played yet, checked as numbers only (`tests/shared/CombatClipsCases.luau`). Not checked: blade against
+  floor and body, reach, the race grips, and the turned pelvis when the legs stay with the stance or the walk cycle.
 - Combat clips: wrist bend reaches 62 to 71 degrees (hand against lower arm); not judged on real avatars. The cuts are 2 to 5
   samples long, so trails and hit timing were not seen in motion. sliceHorizontal does not end in its start pose.
 - Foot slide/centre drift (0.1-0.2 studs) is measured, not corrected. The mine clip keeps the source hold after the hit.
@@ -279,7 +301,7 @@ cache-free tests ran.
 | Category | Have | Missing |
 | --- | --- | --- |
 | Harvest | chop wood (UAL2), mine (KayKit), gather from ground (UAL2) | fishing, skinning, digging, drinking |
-| Melee | procedural poses in `MeleePoseData` (not from this pipeline); converted sword chop, diagonal and horizontal slice (KayKit, played with the switch `EldoriaLibraryCombat`, default off); converted but not played: gripped cuts right, left, overhead and a three-strike combo (UAL2) | converted axe/heavy attacks, stab, blocks, parries |
+| Melee | procedural poses in `MeleePoseData` (not from this pipeline); converted sword chop, diagonal and horizontal slice (KayKit, played with the switch `EldoriaLibraryCombat`, default off); converted but not played yet: gripped cuts right, left, overhead (UAL2, retimed for the directional sword) and a three-strike combo (UAL2) | converted axe/heavy attacks, stab, blocks, parries |
 | Ranged | procedural bow and throw poses | spell casts, crossbow, reload |
 | Movement | procedural `MovementPose` (crouch, stance, block, roll); converted idle, walk, jog, sprint, jump start, fall, land (UAL1, played with the switch `EldoriaLibraryMovement`, default off) | crouch, swim, climb, roll, strafe/backward variants |
 | Reactions | converted but not played: hit chest/head, knockback, get up, shield break, sword block (UAL1/2) | wiring, death, stagger |

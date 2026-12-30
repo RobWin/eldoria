@@ -219,9 +219,16 @@ local function loadWeaponGrips(): any
 		injectGlobals = true,
 	})()
 end
--- The library sword cuts: the real converted clips retimed to the markers of the real MeleePoseData.
+-- The library sword cuts: the real converted clips retimed to the markers of the real MeleePoseData or to the wind-up.
 local combatSources: any = {}
-for _, name in ipairs({ "CombatChop", "CombatSliceDiagonal", "CombatSliceHorizontal" }) do
+for _, name in ipairs({
+	"CombatChop",
+	"CombatSliceDiagonal",
+	"CombatSliceHorizontal",
+	"CombatSwordLeft",
+	"CombatSwordOverhead",
+	"CombatSwordRight",
+}) do
 	combatSources[name] = loadPure("src/shared/Eldoria/AnimationClips/" .. name .. ".luau", name)
 end
 local combatClips = luau.load(fs.readFile("src/shared/Eldoria/CombatClips.luau"), {
@@ -230,6 +237,7 @@ local combatClips = luau.load(fs.readFile("src/shared/Eldoria/CombatClips.luau")
 		script = {
 			Parent = {
 				AnimationClips = combatSources,
+				DirectionalMeleeRules = directionalMeleeRules,
 				MeleePoseData = meleePoseSubject.poses,
 				PoseSample = poseSample,
 			},
@@ -238,10 +246,14 @@ local combatClips = luau.load(fs.readFile("src/shared/Eldoria/CombatClips.luau")
 			assert(
 				module == meleePoseSubject.poses
 					or module == poseSample
+					or module == directionalMeleeRules
 					or module == combatSources.CombatChop
 					or module == combatSources.CombatSliceDiagonal
-					or module == combatSources.CombatSliceHorizontal,
-				"CombatClips may only require MeleePoseData, PoseSample and the three combat clips"
+					or module == combatSources.CombatSliceHorizontal
+					or module == combatSources.CombatSwordLeft
+					or module == combatSources.CombatSwordOverhead
+					or module == combatSources.CombatSwordRight,
+				"CombatClips may only require DirectionalMeleeRules, MeleePoseData, PoseSample and the six combat clips"
 			)
 			return module
 		end,
