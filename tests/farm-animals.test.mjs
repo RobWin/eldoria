@@ -25,8 +25,8 @@ for (const name of [...QUADS, ...BIRDS]) {
     const prefix = `${spec.creature}_`;
     assert.equal(spec.id, id);
     assert.equal(spec.rigKind, bird ? 'Bird' : 'Quad');
-    assert.deepEqual(spec.parts.map((p) => p.name.slice(prefix.length)), bird ? BIRD_PARTS : QUAD_PARTS);
-    assert.deepEqual(spec.joints.map((j) => j.name), bird ? BIRD_JOINTS : QUAD_JOINTS);
+    assert.deepEqual(spec.parts.map((p) => p.name.slice(prefix.length)), bird ? BIRD_PARTS : spec.creature === 'Wolf' ? [...QUAD_PARTS, 'Jaw'] : QUAD_PARTS);
+    assert.deepEqual(spec.joints.map((j) => j.name), bird ? BIRD_JOINTS : spec.creature === 'Wolf' ? QUAD_JOINTS : QUAD_JOINTS.filter((j) => j !== 'Jaw'));
     const parts = new Set([...spec.parts.map((p) => p.name), 'HumanoidRootPart']);
     for (const j of spec.joints) assert.ok(parts.has(j.parentPart) && parts.has(j.childPart), j.name);
     assert.equal(spec.totalTriangles, spec.parts.reduce((n, p) => n + p.tris, 0));

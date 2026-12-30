@@ -90,7 +90,7 @@ def check_species(species, blend, spec_path, only=None):
     _key, asset_id, clip_set, lift_scale = entry
     spec = json.loads(Path(spec_path or ew.REPO / "assets/specs" / f"{asset_id}.json").read_text(encoding="utf-8"))
     bpy.ops.wm.open_mainfile(filepath=str(Path(blend).resolve()))
-    parts, (front, rear), (left, right) = ew.RIGS[spec["rigKind"]]
+    parts, (front, rear), (left, right) = ew.rig_of(spec)
     root_part, prefix = parts[0], spec["creature"] + "_"
 
     def short(name):

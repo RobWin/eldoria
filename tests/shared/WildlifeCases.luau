@@ -187,9 +187,24 @@ local cases: { Case } = {
 						`{species}/{name} t={t} #{i}: {got[i]} != {value}`
 					)
 				end
+				if row[7] then -- the pounce contact and the death hold time
+					local marks = if name == "pounce" then s.clips.POUNCE_CONTACT else s.clips.DEATH_HOLD
+					check(math.abs(marks[species] - row[7]) < 1e-9, `{species}/{name}: mark`)
+				end
 				seen += 1
 			end
-			check(seen == 448, "56 clips x 8 samples")
+			check(seen == 472, "59 clips x 8 samples")
+		end,
+	},
+	{
+		name = "wildlife clips: the wolf's pounce opens the jaw and snaps it shut at the contact",
+		run = function(s)
+			local pounce = s.clips.CLIPS.Wolf.pounce
+			local contact = s.clips.POUNCE_CONTACT.Wolf
+			local spring = pounce.sample(0.27).Jaw[1]
+			check(spring <= -20, `open in the spring: {spring}`)
+			check(pounce.sample(contact - 0.05).Jaw[1] < -5, "still open just before the contact")
+			check(math.abs(pounce.sample(contact).Jaw[1]) < 1e-9, "shut at the contact")
 		end,
 	},
 	{
@@ -235,7 +250,11 @@ local cases: { Case } = {
 				local entry, clips = s.manifest[species], s.clips.CLIPS[species]
 				check(entry and clips, species)
 				check(entry.rigKind == "Quad" or entry.rigKind == "Bird", "rig kind")
-				check(#entry.parts == (if entry.rigKind == "Bird" then 10 else 12), "parts")
+				check(
+					#entry.parts
+						== (if entry.rigKind == "Bird" then 10 elseif species == "Wolf" then 13 else 12),
+					"parts"
+				)
 				for _, state in { "idle", "graze", "walk", "flap" } do
 					for _, moving in { true, false } do
 						check(clips[s.clips.ClipFor(species, state, moving)], `{species}/{state}`)

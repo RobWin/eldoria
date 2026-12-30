@@ -94,10 +94,18 @@ a recolour plus small accessory (antlers, glow) of the common model. Uploads onl
 
 ## Current slice: ambient, showcase and farm animals (implemented; spawning and textures seen in a local Studio play test, hub and realm places not yet verified)
 
-Twelve species: deer, roe deer, rabbit, wolf, pig, sheep, goat, cow, horse (rig `Quad`, 12 parts) and hen, rooster, goose
-(rig `Bird`, 10 parts). The export source is the faceted toy mesh of each species, and since 2026-12-29 the uploaded
-assets hold it too (version 2 of each id; the earlier fur and feather meshes are version 1, see the release order below). All live in `workspace.Wildlife`, are server-owned, cannot be
+Twelve species: deer, roe deer, rabbit, wolf, pig, sheep, goat, cow, horse (rig `Quad`, 12 parts; the wolf has a 13th, the
+movable lower `Jaw`) and hen, rooster, goose (rig `Bird`, 10 parts). The export source is the faceted toy mesh of each
+species. Since 2026-12-29 the uploaded assets of the eleven species other than the wolf hold it too (version 2 of each id; the
+earlier fur and feather meshes are version 1, see the release order below); the wolf has its own toy mesh under its own id
+(next paragraph). All live in `workspace.Wildlife`, are server-owned, cannot be
 damaged and give no loot. What a place gets depends on its role (`WildlifeRules.MODES`):
+
+The wolf's toy-style mesh has flat colour textures and was uploaded 2026-12-27 as 114032406348678 (no published place uses it
+yet; no playtest with a spawned enemy). It has 13 parts: `Jaw` (motor `Jaw`, parent `Head`, hinge at the mouth corner, negative X
+opens) with tongue, mouth interior and teeth. The pounce gapes it (about 30 degrees) in the spring and snaps
+it shut at the contact time, the death pose holds it about 10 degrees open and the run pants a few degrees; all other
+clips leave it closed; the superseded 133244102577103 has no `Jaw` part.
 
 | Role | Animals |
 |---|---|
@@ -122,6 +130,9 @@ damaged and give no loot. What a place gets depends on its role (`WildlifeRules.
   the lowest point, a lying clip lets head or tail be, or the interpolated offsets sink the body into the ground.
 - Tame animals keep a fixed home, wander 6 studs (showcase) or 9 studs (farm) and never flee. The showcase wolf is tame
   and cannot be hit; in realms the wolf stays the hostile enemy and only takes its model (`Creatures.Wolf_Default`).
+- The hostile wolf uses the wolf `run`, `pounce` and `death` clips of `WildlifeClips` through `EldoriaCreatureAnim`
+  (choice and timing in `EnemyWolfClip`, see docs/CREATURE-DESIGN.md). Unit and source-text tests only; not verified in
+  Studio.
 - Showcase animals stand on any solid floor (`FloorProbe`: roofs, walls, steps and water are respected).
 - Farm groups are read at run time from the `village_*` points of `NavRealmData` (today only the entry `four` has any),
   stand on natural open ground, appear while a player is within 300 studs, leave beyond 340 and have their own cap of 24.
@@ -133,18 +144,29 @@ Code: `Wildlife.server`, `WildlifeBrain`, `WildlifeRules`, `WildlifeTame`, `Floo
 generated `WildlifeManifest`. A species with `assetId = 0` (not uploaded yet) is left out silently, a failed load with a
 warning.
 
-`export_wildlife.py` writes the upload GLBs from the toy blends `assets/source/eldoria-creatures-<species>-toy-v1.blend`
-(named by `source` in `assets/specs/creatures-<species>-v1.json`), with one material and three embedded palette maps (colour,
-normal, roughness). The part centres and ground offsets of the manifest belong to the toy meshes, and the asset ids now hold
-the toy uploads of 2026-12-29 (assets/catalog/roblox-asset-ids.md). With a manifest and an asset from different meshes
-`WildlifeLibrary` rejects the layout (the animal is missing) or places the parts slightly off.
+`export_wildlife.py` writes the upload GLBs from the blend named by `source` in `assets/specs/creatures-<species>-v1.json`:
+`assets/source/eldoria-creatures-<species>-toy-v1.blend`, except for the wolf, whose source is
+`assets/source/eldoria-creatures-wolf-v1.blend` (`tools/gen/creatures/wolf.py`). Each GLB has one material and three embedded
+palette maps (colour, normal, roughness). The part centres and ground offsets of the manifest belong to these toy meshes, and
+the asset ids hold the matching uploads (assets/catalog/roblox-asset-ids.md). With a manifest and an asset from different
+meshes `WildlifeLibrary` rejects the layout (the animal is missing) or places the parts slightly off.
 
-Release order (agreed 2026-12-29), done except the place sync: the goose was uploaded first as a canary (revision 2) and
-fit the new manifest in Studio. PR 572 was merged (530401ce), then the other 11 GLBs were uploaded over their existing ids
-(all 12 now version 2, moderation Approved). Checked: all 12 built from main code in a throwaway local Studio place and
-animate; lie/rest poses seen for deer, roe deer, goat and wolf. Still open: no real place (hub, Vier Reiche) is synced
-yet; until a place runs the new manifest, a species whose asset and manifest differ is missing or slightly misplaced
-there. Rollback needs both asset version 1 of the ids and the `WildlifeManifest.luau` from before commit c996a68e.
+The wolf's asset 114032406348678 (2026-12-27) was exported before the palette export existed, from
+`assets/source/creatures-wolf-v1-fur.blend` with its own baked colour, normal and roughness maps. The current exporter writes
+the same parts from the flat source but with palette maps and other UVs, so it **does not reproduce the uploaded GLB byte for
+byte** (its SHA-256 differs from the table). The next wolf upload will have the palette look.
+
+Release order for the eleven other species (agreed 2026-12-29), done except the place sync: the goose was uploaded first as a
+canary (revision 2) and fit the new manifest in Studio. PR 572 was merged (530401ce), then the other GLBs were uploaded over
+their existing ids (these eleven are now version 2, moderation Approved). Checked: all built from main code in a throwaway
+local Studio place and animate; lie/rest poses seen for deer, roe deer and goat. Still open: no real place (hub, Vier Reiche)
+is synced yet; until a place runs the new manifest, a species whose asset and manifest differ is missing or slightly misplaced
+there. Rollback of these eleven needs both asset version 1 of the ids and their `WildlifeManifest.luau` entries from before
+commit c996a68e.
+
+PR 572 also uploaded a second toy wolf as version 2 of 133244102577103. The owner chose the wolf described above, so that
+second wolf and its sources are removed and the id is superseded. Rollback of the wolf is separate: it needs its entry in
+`WildlifeManifest.luau` from before commit c996a68e, asset version 1 of 133244102577103 and the 12-part wolf spec of that time.
 
 Interim deviations from the plan above:
 

@@ -40,14 +40,16 @@ def main():
                 t = round(u * c.duration, 6)
                 pose, root, _ = c.sample(t)
                 values = [x for j in wm.JOINTS for x in pose[j]] + [root[k] for k in wm.ROOT_KEYS]
+                mark = qm.MARKS.get(source, {}).get(name)  # pounce contact / death hold seconds, when the clip has one
+                extra = "" if mark is None else f", {num(mark)}"
                 rows.append(f'\t{{ "{species}", "{name}", {num(t)}, {c.duration:.9f}, {c.travel:.9f}, '
-                            f'{{ {", ".join(num(v) for v in values)} }} }},')
+                            f'{{ {", ".join(num(v) for v in values)} }}{extra} }},')
     out = REPO / "tests/shared/WildlifeClipsExpected.luau"
     out.write_text("\n".join([
         "--!strict",
         "-- GENERATED from tools/gen/creatures/wildlife_motion.py by wildlife_clips_expected.py (parity constants, do not "
         "edit by hand).",
-        "-- { species, clip, t, duration, travel, { 11 joints xyz..., pitch, yaw, roll, lift } }",
+        "-- { species, clip, t, duration, travel, { 12 joints (Jaw last) xyz..., pitch, yaw, roll, lift }, mark seconds? }",
         "-- stylua: ignore",
         "local rows: { { any } } = {", *rows, "}", "", "return rows", ""]), encoding="utf-8", newline="\n")
     print("EXPECTED", out, len(rows))

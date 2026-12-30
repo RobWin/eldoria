@@ -20,6 +20,7 @@ local EXPECTED_QUAD = {
 	"Knee_FR",
 	"Knee_BL",
 	"Knee_BR",
+	"Jaw",
 }
 
 -- name -> {args..., rootOffset, then joint x values by name}
@@ -103,7 +104,7 @@ end
 
 local cases: { Case } = {
 	{
-		name = "Rigs lists: Biped is the Goblin list, Quad has the 12 names in order, no duplicates",
+		name = "Rigs lists: Biped is the Goblin list, Quad has the 13 names in order, no duplicates",
 		run = function(s)
 			local pose = s.pose
 			assert(pose.Rigs.Biped == pose.Joints, "Biped list must be the Goblin Joints")
@@ -168,7 +169,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Quad fills exactly the 12 joints every call, no stale keys",
+		name = "Quad fills exactly the 13 joints every call, no stale keys",
 		run = function(s)
 			local out: { [string]: any } = { Stale = { x = 9, y = 9, z = 9 } }
 			s.pose.SampleQuad(1, 1, 0, 0, out)

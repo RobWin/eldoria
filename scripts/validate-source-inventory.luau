@@ -285,6 +285,8 @@ local expected = {
 	"tests/shared/DeathRagdollCases.luau",
 	"src/shared/Eldoria/CreatureCue.luau",
 	"src/shared/Eldoria/CreatureMotion.luau",
+	"src/shared/Eldoria/EnemyWolfClip.luau",
+	"tests/shared/EnemyWolfClipCases.luau",
 	"src/shared/Eldoria/CreatureMoves.luau",
 	"tests/shared/EnemyComboCases.luau",
 	"src/server/ItemRules.luau",

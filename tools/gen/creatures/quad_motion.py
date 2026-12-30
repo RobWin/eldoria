@@ -2,14 +2,15 @@
 
 Pure Python, no bpy, same data model and helpers as wildlife_motion.py (Motor6D.Transform XYZ degrees in Roblox axes,
 +X swings a hanging limb forward, a NEGATIVE Neck X lowers the head, negative Knee X flexes, a NEGATIVE Tail1 X lifts the
-tail, Tail Y swishes it sideways). Importing this module registers the clips in wildlife_motion.CLIPS (side effect), so
+tail, Tail Y swishes it sideways; a NEGATIVE Jaw X opens the wolf's mouth: run pants, pounce gapes and snaps shut at
+the contact, death stays slightly open). Importing this module registers the clips in wildlife_motion.CLIPS (side effect), so
 the preview, the export and the checks see them. They are ported to src/shared/Eldoria/WildlifeClips.luau; parity rows come
 from wildlife_clips_expected.py.
 
 Clip names: the SampleQuad idle and walk of the game stay (the walk is still the fallback); the new gait is called
 "stroll" because wildlife_video.py reserves the name "walk" for the SampleQuad motion. No alert, run or trot clip exists
-for these species (they never flee: tame, or the hostile wolf which has its own behaviour), and there is no muzzle,
-ear or eye joint: the head moves only with the Neck joint.
+for these species (they never flee: tame, or the hostile wolf which has its own behaviour), and there is no ear or eye
+joint: the head moves only with the Neck joint (only the wolf has a Jaw joint).
 
 What each motion is modelled on (general knowledge of the animals, NOT frame analysis of footage; no video was viewed):
   wolf   graze = nose-down scent tracking (head swings low from side to side, a pause and a quick lift), rest = lying
@@ -48,8 +49,14 @@ SPECIES = {
     "horse": dict(leg=3.9, amp=26, fold=(56, 60), per=1.3, cycles=2),
 }
 # the clips lie down (lowest point is not the head): everything else keeps a foot as the lowest point
-LYING = {"wolf": {"rest"}, "pig": {"rest"}, "sheep": {"rest"}, "goat": {"rest"}, "cow": {"rest"}}
-FLAT = LYING  # these lie flat on the ground: the torso must be near it (export_wildlife.py checks it)
+FLAT = {"wolf": {"rest"}, "pig": {"rest"}, "sheep": {"rest"}, "goat": {"rest"}, "cow": {"rest"}}  # torso near the ground
+LYING = {**FLAT, "wolf": {"rest", "death"}}  # the death collapse is down too, without the belly-flat checks of a rest
+# wolf one-shots, seconds: the pounce hits POUNCE_CONTACT into the clip (the client pins it to the server's wind-up); the
+# death clip reaches its dead pose at DEATH_HOLD and keeps it up to DEATH_RELEASE (the client clamps at DEATH_HOLD)
+POUNCE_DURATION, POUNCE_CONTACT = 0.9, 0.4
+DEATH_DURATION, DEATH_HOLD, DEATH_RELEASE = 2.4, 0.6, 1.8
+MARKS = {"wolf": {"pounce": POUNCE_CONTACT, "death": DEATH_HOLD}}
+RUN_PERIOD, RUN_TRAVEL = 0.5, 8.0  # one gallop stride: seconds and studs
 
 
 def _stroll(sp, head, tail, roll, yaw, nod, state="Wander"):
@@ -91,6 +98,64 @@ def _stroll(sp, head, tail, roll, yaw, nod, state="Wander"):
     return fn, dur, travel
 
 
+def _run():
+    """Wolf gallop, one stride per loop: hind legs touch down, then the forelegs (left and right slightly apart).
+    u = 0 is gathered (hind legs under the belly, forelegs folded back), u = 0.45 extended (forelegs reaching, hind legs
+    pushed out behind). The neck counters the body pitch so the head stays level; the tail streams out behind."""
+    def fn(t):
+        u = (t / RUN_PERIOD) % 1.0 if t < RUN_PERIOD else 1.0
+        pose = {j: (0.0, 0.0, 0.0) for j in wm.JOINTS}
+        for side, lead in (("L", 0.04), ("R", -0.04)):
+            for hip, knee, peak, mid, amp, fold in (
+                    (f"Shoulder_F{side}", f"Knee_F{side}", 0.45, 6.0, 40.0, 85.0),
+                    (f"Hip_B{side}", f"Knee_B{side}", 0.0, -8.0, 44.0, 62.0)):
+                a = TWO_PI * (u - peak - lead)
+                pose[hip] = (mid + amp * math.cos(a), 0, 0)
+                pose[knee] = (min(-6.0 - fold * max(0.0, -math.sin(a)) ** 1.3, 0.0), 0, 0)  # folded on the way forward
+        pitch = 7.0 * math.sin(TWO_PI * u)
+        pose["Neck"] = (-4.0 - 0.85 * pitch, 0, 0)
+        pose["Tail1"] = (-24.0 + 7.0 * math.sin(TWO_PI * (u - 0.2)), 0, 0)
+        pose["Tail2"] = (-6.0 + 9.0 * math.sin(TWO_PI * (u - 0.38)), 0, 0)
+        pose["Jaw"] = (-4.0 - 2.5 * math.sin(TWO_PI * u), 0, 0)  # panting
+        lift = 0.45 * max(0.0, math.cos(TWO_PI * (u - 0.93))) ** 2 + 0.2 * max(0.0, math.cos(TWO_PI * (u - 0.43))) ** 2
+        pr, rr = wm._round(pose, {"pitch": pitch, "yaw": 0.0, "roll": 0.0, "lift": lift})
+        return pr, rr, RUN_TRAVEL * u
+    return fn
+
+
+def _pounce():
+    """Crouch, spring with the forelegs reaching and the head forward, hit, land, recover. No forward travel."""
+    crouch = {"Shoulder_F": 26, "Knee_F": -62, "Hip_B": 30, "Knee_B": -66, "Neck": (-16, 0, 0), "Tail1": (6, 0, 0),
+              "Jaw": -8}
+    spring = {"Shoulder_F": 46, "Knee_F": -58, "Hip_B": -46, "Knee_B": -6, "Neck": (-14, 0, 0), "Tail1": (-28, 0, 0),
+              "Tail2": (-8, 0, 0), "Jaw": -30}  # mouth open, shut again in "hit" (the contact)
+    hit = {"Shoulder_F": 68, "Knee_F": -8, "Hip_B": -34, "Knee_B": -30, "Neck": (-10, 0, 0), "Tail1": (-34, 0, 0),
+           "Tail2": (-12, 0, 0)}
+    land = {"Shoulder_F": 22, "Knee_F": -46, "Hip_B": 14, "Knee_B": -34, "Neck": (-18, 0, 0), "Tail1": (-14, 0, 0)}
+    back = {"Shoulder_F": 6, "Knee_F": -16, "Hip_B": 6, "Knee_B": -14, "Neck": (-4, 0, 0), "Tail1": (-4, 0, 0)}
+    return keyed(POUNCE_DURATION, [
+        (0.0, {}, {}), (0.14, crouch, {"pitch": -4}), (0.27, spring, {"pitch": 15, "lift": 0.55}),
+        (POUNCE_CONTACT, hit, {"pitch": 3, "lift": 0.6}), (0.54, land, {"pitch": -10}), (0.72, back, {"pitch": -2}),
+    ])
+
+
+def _death():
+    """The legs buckle (front first), the head drops, the tail goes limp; the dead pose is held, then the clip returns
+    to the start like every clip (the game clamps at DEATH_HOLD). No roll here: the server rolls the corpse onto its
+    side (FigureLibrary.topple), so the legs end stretched loosely to the front and back, not folded under the body."""
+    buckle = {"Shoulder_F": 20, "Knee_F": -84, "Hip_B": 8, "Knee_B": -18, "Neck": (8, 0, 0), "Tail1": (-4, 0, 0)}
+    sag = {"Shoulder_F": 50, "Knee_F": -60, "Hip_B": 34, "Knee_B": -80, "Neck": (-14, 4, 0), "Tail1": (-22, 0, 0), "Tail2": (-16, 0, 0),
+           "Jaw": -7}
+    dead = {"Shoulder_FL": 68, "Shoulder_FR": 50, "Knee_FL": -6, "Knee_FR": -30, "Hip_BL": -62, "Hip_BR": -44,
+            "Knee_BL": -8, "Knee_BR": -22, "Neck": (-40, 10, 0), "Tail1": (-26, 6, 0), "Tail2": (-22, 6, 0),
+            "Jaw": -10}
+    half = {k: (tuple(0.45 * x for x in v) if isinstance(v, tuple) else 0.45 * v) for k, v in dead.items()}
+    return keyed(DEATH_DURATION, [
+        (0.0, {}, {}), (0.18, buckle, {"pitch": -9}), (0.38, sag, {"pitch": 2}), (DEATH_HOLD, dead, {"pitch": 2}),
+        (DEATH_RELEASE, dead, {"pitch": 2}), (2.1, half, {}),
+    ])
+
+
 def _graze(dur, down, sweeps, lift_look=(8, 30), front=None, pitch=-6):
     """Head down with `sweeps` = [(seconds, neck (x, y, z))] while down, then a lift to look around and down again."""
     dn = dict(front or {})
@@ -109,8 +174,8 @@ def _graze(dur, down, sweeps, lift_look=(8, 30), front=None, pitch=-6):
 # finished lie per species: duration, (Shoulder_F, Knee_F), (Hip_B, Knee_B), the three resting neck poses, tail layer
 # and a fixed tail pose; the folds come from a sweep against the meshes (no leg above the back, belly on the ground)
 LIES = {
-    "wolf": dict(dur=12.0, fold=((94, -155), (54, -140)), necks=((-10, 0, 0), (-4, 40, 4), (-8, 62, 6)),
-                 tail=(6, 5, 3), tail_pose={"Tail1": (0, 40, 0)}),
+    "wolf": dict(dur=12.0, fold=((88, -88), (75, 0)), kneel=(-30.0, -50.0), necks=((-10, 0, 0), (-4, 40, 4), (-8, 62, 6)),
+                 tail=(6, 5, 3), tail_pose={"Tail1": (-30, 40, 0)}),
     "pig": dict(dur=12.0, fold=((50, -150), (70, -10)), necks=((-10, 0, 0), (-14, 20, 2), (-8, 36, 3)), tail=(14, 10, 3)),
     "sheep": dict(dur=12.0, fold=((50, -135), (78, -20)), necks=((6, 0, 0), (4, 22, 2), (2, -26, -2)), tail=(4, 3, 2)),
     "goat": dict(dur=12.0, fold=((74, -176), (84, 0)), necks=((6, 0, 0), (4, 30, 3), (4, -34, -3)), tail=(6, 5, 3)),
@@ -119,7 +184,7 @@ LIES = {
 }
 # root pitch per lie stage (wm.LIE_STAGE_NAMES), solved against the meshes by solve_lie_pitch.py
 LIE_PITCH = {
-    "wolf": {"m0": 2.6, "k1": 2.8, "m1": -1.8, "k2": -20.4, "m2": -20.0, "front": -25.4, "m3": -19.8, "half": -11.4, "m4": -1.2, "m5": -1.6, "rise": -11.8, "m6": -19.8},
+    "wolf": {"m0": 0.5, "k1": 0.1, "m1": -0.3, "k2": -1.1, "m2": -8.9, "front": -17.4, "m3": -17.0, "half": -17.1, "m4": -12.3, "m5": -13.8, "rise": -17.4, "m6": -17.1},
     "pig": {"m0": -0.7, "k1": -3.5, "m1": -10.1, "k2": -10.3, "m2": -12.0, "front": -14.3, "m3": -15.9, "half": -15.8, "m4": -12.5, "m5": -13.5, "rise": -16.0, "m6": -15.7},
     "sheep": {"m0": -0.9, "k1": -4.2, "m1": -11.6, "k2": -11.9, "m2": -13.6, "front": -16.3, "m3": -18.1, "half": -17.4, "m4": -13.3, "m5": -14.6, "rise": -17.8, "m6": -17.8},
     "goat": {"m0": 0.4, "k1": -3.6, "m1": -16.6, "k2": -17.8, "m2": -21.0, "front": -25.9, "m3": -29.2, "half": -29.7, "m4": -23.0, "m5": -25.5, "rise": -29.6, "m6": -28.8},
@@ -129,7 +194,8 @@ LIE_PITCH = {
 
 def _lie(sp):
     d = LIES[sp]
-    return wm.lie_clip(d["dur"], *d["fold"], d["necks"], LIE_PITCH[sp], d["tail"], tail_pose=d.get("tail_pose"))
+    return wm.lie_clip(d["dur"], *d["fold"], d["necks"], LIE_PITCH[sp], d["tail"], tail_pose=d.get("tail_pose"),
+                       kneel=d.get("kneel", (-60.0, -130.0)))
 
 
 def _look(dur, a, b):
@@ -218,6 +284,11 @@ def build():
     put("wolf", "lookaround", "Idle", 2.5, "alert head turn left and right", _look(2.5, 40, 38))
     put("wolf", "shake", "Idle", 2.0, "body shake", _body_shake(2.0, 10))
     stroll("wolf", head=-8, tail=8, roll=1.6, yaw=3, nod=2)
+    put("wolf", "run", "Flee", RUN_PERIOD, "gallop: gathered and extended, head level, tail streaming", _run(), True,
+        RUN_TRAVEL, "side", 0.8)
+    put("wolf", "pounce", "Idle", POUNCE_DURATION, "attack: crouch, spring, hit, land", _pounce(), True, 0.0, "side", 1.2)
+    put("wolf", "death", "Idle", DEATH_DURATION, "collapse, hold the dead pose, return", _death(), True, 0.0,
+        "three-quarter", 0.6)
     # ------------------------------------------------------------------------------------------------ pig
     sw = [(1.2, (-44, 18, 0)), (1.8, (-38, -14, 0)), (2.4, (-46, 12, 0)), (3.0, (-40, -16, 0)), (3.6, (-46, 6, 0)),
           (4.2, (-38, -6, 0))]
@@ -282,5 +353,6 @@ CLIPS = build()
 # clips the game plays per species (the SampleQuad idle and walk are added by the callers), for the parity generator
 GAME_SETS = {name.capitalize(): (name, ["graze", "rest", "stroll", *[c for c in CLIPS[name]
              if c not in ("graze", "rest", "stroll")]]) for name in CLIPS}
-IDLE_VARIATIONS = {sp: [c for c in byname if c not in ("graze", "rest", "stroll")] for sp, byname in CLIPS.items()}
+IDLE_VARIATIONS = {sp: [c for c in byname if c not in ("graze", "rest", "stroll", "run", "pounce", "death")]
+                   for sp, byname in CLIPS.items()}
 wm.CLIPS.update(CLIPS)
