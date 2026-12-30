@@ -31,7 +31,7 @@ from toy_lib import A, Block, ball, grid, mirror, plate, sweep  # noqa: E402
 REPO, STUD, lb, eh = X.eh.REPO, X.STUD, X.lb, X.eh
 ID, OPT = "enemy-axe-knight-v1", "axe_knight"
 BLEND, SPEC, PARTS_FILE = f"assets/source/{ID}.blend", f"assets/specs/{ID}.json", "assets/characters/robelior-axe-knight.parts.json"
-MAX_ENEMY = 62000                    # triangles of the dressed enemy: body, plain face and every piece (the uploaded bandit figures have about 65000)
+MAX_ENEMY, MAX_WORN = 62000, 37000                    # triangles of the dressed enemy: body, plain face and every piece (the uploaded bandit figures have about 65000)
 FACE = "human_m_neutral"                # the face under the helm
 C = dict(hair="#94603F", steel="#8D97A8", steel_hi="#B4BECC", steel_dk="#596273", seam="#20232B", ink="#121318", brass="#D9A23C", brass_hi="#F0C365", cloth="#A5262B", cloth_dk="#741A20",
          leather="#6E4530", leather_dk="#432A1E", pad="#5B4334", trousers="#352B2B", wood="#8A5A34", edge="#DDE3EA", sole="#2C2F38")
@@ -346,6 +346,28 @@ def enemy_names(base, own):
     return sorted([n for n, m in base.items() if m["key"][:2] in (("body", "base"), ("face", FACE))] + list(own))
 
 
+def worn_enemy(base, own):
+    """The enemy as the game loads it (src/server/EnemyRigBuilder.luau): one mesh body__axe_knight__<part>__fixed per R15 part and the axe, colours final, and only the
+    skin that can be seen (hands, forearms). The armour is closed, so the body, face and underwear under it are left out."""
+    skin = np.array(X.tone_rgb("human_light")["skin"], float) / 255
+    seen = {n: m for n, m in base.items() if m["key"][:2] == ("body", "base") and m["key"][3] == "skin" and m["key"][2].endswith(("Hand", "LowerArm"))}
+    out = {}
+    for part in eh.PARTS:
+        v, f, c, loops, off = [], [], [], [], 0
+        for _n, m in sorted({**seen, **own}.items()):
+            if m["key"][2] == part and m["key"][0] != "weapon":
+                v.append(m["v"])
+                f.append(np.asarray(m["f"]) + off)
+                loops.append(np.asarray(m["loops"]))
+                c.append(X.stored_colour(m) * (skin if m["key"][3] == "skin" else 1))
+                off += len(m["v"])
+        key = ("body", OPT, part, "fixed")
+        out["__".join(key)] = {"key": key, "v": np.vstack(v), "f": np.vstack(f), "c": np.vstack(c), "loops": np.vstack(loops)}
+    out.update({n: m for n, m in own.items() if m["key"][0] == "weapon"})    # its own mesh: the hand mesh must stay centred on the hand
+    assert len(out) == 16 and tris(out, out) <= MAX_WORN, ("enemy file over budget", {k: len(m["f"]) for k, m in out.items()})
+    return out
+
+
 def tris(meshes, names):
     return sum(len(meshes[n]["f"]) for n in names)
 
@@ -419,6 +441,8 @@ def write_data(rig, base, own, items):
     allm = {**base, **own}
     rows = [{"name": n, "item": next((i for i, v in items.items() if n in v), None), "r15Part": m["key"][2], "wearSlot": m["key"][0], "triangles": len(m["f"]), "sizeStuds": X.part_info(rig, m, n)["size"]} for n, m in sorted(own.items())]
     top = max(m["v"][:, 2].max() for m in own.values())
+    worn = worn_enemy(base, own)
+    rob = lambda p: [round(float(q), 4) + 0.0 for q in (-p[0], p[2], p[1])]  # noqa: E731  Blender (front -Y, left +X) -> Roblox (front -Z, right +X)
     lo, hi = np.vstack([allm[n]["v"] for n in names]).min(0), np.vstack([allm[n]["v"] for n in names]).max(0)
     spec = {
         "id": ID, "category": "character-body",
@@ -433,6 +457,9 @@ def write_data(rig, base, own, items):
         "heightStuds": round(float(rig.centre["Head"].z + rig.size("Head")[1] / 2), 3), "figureHeightStuds": round(float(top), 3), "restExtentStuds": [round(float(q), 3) for q in (hi - lo)[[0, 2, 1]]],
         "partScales": {p: list(rig.s[p]) for p in eh.PARTS}, "maxTriangles": MAX_ENEMY, "triangles": tris(allm, names), "pieceTriangles": tris(own, own),
         "collision": "none defined (visual parts only); use the standard R15 hit boxes",
+        "presets": [{"id": "axe_knight_common", "role": "guard", "tier": "Common", "triangles": tris(worn, worn), "meshCount": len(worn), "maxTriangles": MAX_WORN}],
+        "jointPivotsStuds": {p: rob(q) for p, q in rig.pivot.items()}, "partCentresStuds": {p: rob(q) for p, q in rig.centre.items()}, "r15Parts": list(eh.PARTS),
+        "weaponNote": "the axe is a mesh of the model on RightHand; the game attaches none (no entry for template AxeKnight in src/server/EnemyWeapons.luau)",
         "items": {i: {"slot": ITEMS[i][0], "wearSlots": list(ITEMS[i][1]), "triangles": tris(own, v), "meshes": v} for i, v in items.items()}, "meshes": rows,
     }
     dump = lambda rel, d, ind: (REPO / rel).write_text(json.dumps(d, indent=ind) + "\n", encoding="utf-8", newline="\n")  # noqa: E731
@@ -449,6 +476,9 @@ def write_glbs(rig, base, own, out):
     out.mkdir(parents=True, exist_ok=True)
     allm = {**base, **own}
     sets = {"kit_robelior_axe_knight.glb": [n for n in own if own[n]["key"][0] != "weapon"], "figure_robelior_axe_knight.glb": enemy_names(base, own), "weapon_axe_knight_axe.glb": [n for n in own if own[n]["key"][0] == "weapon"]}
+    worn = worn_enemy(base, own)
+    allm.update(worn)
+    sets["enemy-axe_knight_common-v2.glb"] = list(worn)
     for file, names in sets.items():
         bpy.ops.wm.read_factory_settings(use_empty=True)
         objs = []
@@ -458,6 +488,8 @@ def write_glbs(rig, base, own, out):
                 m["v"] = m["v"] - grip(rig)
             if file.startswith("figure") and m["key"][3] == "skin":
                 m = {**m, "key": (*m["key"][:3], "fixed"), "c": X.stored_colour(m) * np.array(X.tone_rgb("human_light")["skin"]) / 255}
+            if file.startswith("enemy"):
+                m["v"] = np.asarray(m["v"]) / STUD                  # export_object writes metres; EnemyRigBuilder expects 1 unit = 1 stud
             objs.append(X.export_object(n, m))
         eh.write_glb(out / file, objs)
         eh.check_glb(out / file, {n: len(allm[n]["f"]) for n in names})
@@ -485,6 +517,7 @@ def render(rig, base, own, items, out, views, res, samples):
     scenes["bare"] = ([n for n in full if n in base or "armhair" in n], (36, 8))
     scenes["player"] = (body + pick(("face", "human_m_smile"), ("ears", "standard"), ("hairstyle", "human_m_blond_messy")) + armour + items["axe"], (36, 8))
     scenes["player-helm"] = (body + pick(("face", "human_m_smile")) + items["helmet"], (36, 8))
+    scenes.update({"worn": ("worn", (36, 8)), "worn-back": ("worn", (150, 8))})
     for v in views:
         if v == "helm":
             F = X.dress(rig, allm, items["helmet"], skin, hair, mat)
@@ -515,6 +548,9 @@ def render(rig, base, own, items, out, views, res, samples):
                 X.clear(F)
         else:
             ns, (az, el) = scenes[v]
+            if ns == "worn":
+                allm.update(worn_enemy(base, own))
+                ns = [n for n in allm if n.startswith("body__axe_knight__") or n.startswith("weapon__")]
             F = X.dress(rig, allm, ns, skin, hair, mat)
             lb.pose_worn(F, STAND)
             lb.shot(cam, tt, out / f"{v}.png", (0, 0, h * .5), h * 3.5, az, el, 85, (int(res * 1.12), res))

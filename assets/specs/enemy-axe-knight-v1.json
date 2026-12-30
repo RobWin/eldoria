@@ -104,6 +104,183 @@
   "triangles": 58268,
   "pieceTriangles": 31684,
   "collision": "none defined (visual parts only); use the standard R15 hit boxes",
+  "presets": [
+    {
+      "id": "axe_knight_common",
+      "role": "guard",
+      "tier": "Common",
+      "triangles": 36108,
+      "meshCount": 16,
+      "maxTriangles": 37000
+    }
+  ],
+  "jointPivotsStuds": {
+    "UpperTorso": [
+      0.0,
+      2.8483,
+      0.0
+    ],
+    "Head": [
+      0.0,
+      4.5463,
+      0.0
+    ],
+    "LeftUpperArm": [
+      -1.1081,
+      4.2953,
+      0.0
+    ],
+    "LeftLowerArm": [
+      -1.579,
+      3.5213,
+      0.0
+    ],
+    "LeftHand": [
+      -1.579,
+      2.7547,
+      0.0
+    ],
+    "LeftUpperLeg": [
+      -0.5578,
+      2.4483,
+      0.0
+    ],
+    "LeftLowerLeg": [
+      -0.5578,
+      1.4363,
+      0.0
+    ],
+    "LeftFoot": [
+      -0.5578,
+      0.393,
+      0.0
+    ],
+    "RightUpperArm": [
+      1.1081,
+      4.2953,
+      0.0
+    ],
+    "RightLowerArm": [
+      1.579,
+      3.5213,
+      0.0
+    ],
+    "RightHand": [
+      1.579,
+      2.7547,
+      0.0
+    ],
+    "RightUpperLeg": [
+      0.5578,
+      2.4483,
+      0.0
+    ],
+    "RightLowerLeg": [
+      0.5578,
+      1.4363,
+      0.0
+    ],
+    "RightFoot": [
+      0.5578,
+      0.393,
+      0.0
+    ]
+  },
+  "partCentresStuds": {
+    "LowerTorso": [
+      0.0,
+      2.6483,
+      0.0
+    ],
+    "UpperTorso": [
+      0.0,
+      3.6973,
+      0.0
+    ],
+    "Head": [
+      0.0,
+      5.1476,
+      0.0
+    ],
+    "LeftUpperArm": [
+      -1.579,
+      3.8763,
+      0.0
+    ],
+    "LeftLowerArm": [
+      -1.579,
+      3.2601,
+      0.0
+    ],
+    "LeftHand": [
+      -1.579,
+      2.5303,
+      0.0
+    ],
+    "LeftUpperLeg": [
+      -0.5578,
+      1.9302,
+      0.0
+    ],
+    "LeftLowerLeg": [
+      -0.5578,
+      1.0093,
+      0.0
+    ],
+    "LeftFoot": [
+      -0.5578,
+      0.234,
+      0.0
+    ],
+    "RightUpperArm": [
+      1.579,
+      3.8763,
+      0.0
+    ],
+    "RightLowerArm": [
+      1.579,
+      3.2601,
+      0.0
+    ],
+    "RightHand": [
+      1.579,
+      2.5303,
+      0.0
+    ],
+    "RightUpperLeg": [
+      0.5578,
+      1.9302,
+      0.0
+    ],
+    "RightLowerLeg": [
+      0.5578,
+      1.0093,
+      0.0
+    ],
+    "RightFoot": [
+      0.5578,
+      0.234,
+      0.0
+    ]
+  },
+  "r15Parts": [
+    "Head",
+    "UpperTorso",
+    "LowerTorso",
+    "LeftUpperArm",
+    "LeftLowerArm",
+    "LeftHand",
+    "RightUpperArm",
+    "RightLowerArm",
+    "RightHand",
+    "LeftUpperLeg",
+    "LeftLowerLeg",
+    "LeftFoot",
+    "RightUpperLeg",
+    "RightLowerLeg",
+    "RightFoot"
+  ],
+  "weaponNote": "the axe is a mesh of the model on RightHand; the game attaches none (no entry for template AxeKnight in src/server/EnemyWeapons.luau)",
   "items": {
     "helmet": {
       "slot": "helmet",
