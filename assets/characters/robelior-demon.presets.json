@@ -1,0 +1,100 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_demon.py --write-data; presets of assets/characters/robelior-demon.parts.json",
+ "kit": "robelior-enemies",
+ "tiers": "names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without pauldrons, fire gem and hair; Rare is violet, Legendary black and gold with glowing ember colours.",
+ "presets": [
+  {
+   "id": "demon_common",
+   "race": "demon",
+   "role": "brute",
+   "tier": "Common",
+   "maxTriangles": 28000,
+   "picks": {
+    "body": "body.demon_body",
+    "head": "head.demon_head",
+    "eyes": "eyes.demon_ink",
+    "face": "face.demon_smirk",
+    "torso": "torso.demon_cuirass",
+    "mantle": "mantle.demon_collar",
+    "cape": "cape.demon_cape",
+    "bracers": "bracers.demon_bracers",
+    "belt": "belt.demon_diamond",
+    "tasset": "tasset.demon_tabard",
+    "boots": "boots.demon_boots",
+    "horns": "horns.demon_curved"
+   }
+  },
+  {
+   "id": "demon_uncommon",
+   "race": "demon",
+   "role": "brute",
+   "tier": "Uncommon",
+   "maxTriangles": 28000,
+   "picks": {
+    "body": "body.demon_body",
+    "head": "head.demon_head",
+    "hair": "hair.demon_swept",
+    "eyes": "eyes.demon_ink",
+    "face": "face.demon_smirk",
+    "torso": "torso.demon_cuirass",
+    "mantle": "mantle.demon_collar",
+    "cape": "cape.demon_cape",
+    "shoulders": "shoulders.demon_pauldrons",
+    "bracers": "bracers.demon_bracers",
+    "belt": "belt.demon_diamond",
+    "tasset": "tasset.demon_tabard",
+    "accessory": "accessory.demon_fire_gem",
+    "boots": "boots.demon_boots",
+    "horns": "horns.demon_curved"
+   }
+  },
+  {
+   "id": "demon_rare",
+   "race": "demon",
+   "role": "brute",
+   "tier": "Rare",
+   "maxTriangles": 28000,
+   "picks": {
+    "body": "body.demon_body",
+    "head": "head.demon_head",
+    "hair": "hair.demon_swept",
+    "eyes": "eyes.demon_ink",
+    "face": "face.demon_smirk",
+    "torso": "torso.demon_cuirass",
+    "mantle": "mantle.demon_collar",
+    "cape": "cape.demon_cape",
+    "shoulders": "shoulders.demon_pauldrons",
+    "bracers": "bracers.demon_bracers",
+    "belt": "belt.demon_diamond",
+    "tasset": "tasset.demon_tabard",
+    "accessory": "accessory.demon_fire_gem",
+    "boots": "boots.demon_boots",
+    "horns": "horns.demon_curved"
+   }
+  },
+  {
+   "id": "demon_legendary",
+   "race": "demon",
+   "role": "brute",
+   "tier": "Legendary",
+   "maxTriangles": 28000,
+   "picks": {
+    "body": "body.demon_body",
+    "head": "head.demon_head",
+    "hair": "hair.demon_swept",
+    "eyes": "eyes.demon_ink",
+    "face": "face.demon_smirk",
+    "torso": "torso.demon_cuirass",
+    "mantle": "mantle.demon_collar",
+    "cape": "cape.demon_cape",
+    "shoulders": "shoulders.demon_pauldrons",
+    "bracers": "bracers.demon_bracers",
+    "belt": "belt.demon_diamond",
+    "tasset": "tasset.demon_tabard",
+    "accessory": "accessory.demon_fire_gem",
+    "boots": "boots.demon_boots",
+    "horns": "horns.demon_curved"
+   }
+  }
+ ]
+}
