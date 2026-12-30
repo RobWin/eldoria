@@ -114,6 +114,8 @@ local DIR_SWING_ATTRIBUTE = "EldoriaDirSwing" -- on the character: DirectionalMe
 local directional: any = nil
 local swings: { [Player]: Swing } = {}
 local swingSequence: { [Player]: number } = {} -- kept across respawns
+-- The last ACCEPTED swing, also a cancelled one: rules.nextAttack counts from it. Another character starts again.
+local lastSwings: { [Player]: { character: any, direction: string, readyAt: number } } = {}
 
 type Combo = {
 	character: any,
@@ -644,10 +646,11 @@ local function landSwing(player: Player, swing: Swing)
 	end
 end
 
--- The client sends only the direction. Every refusal is silent and changes nothing, like a refused CombatSwing.
-local function onMeleeIntent(player: Player, direction: any)
+-- The client sends only that it attacks; the direction is counted here (rules.nextAttack). Every refusal is silent and
+-- changes nothing, the cycle included, like a refused CombatSwing.
+local function onMeleeIntent(player: Player)
 	local rules = directional.rules
-	if not rules.isDirection(direction) or swings[player] ~= nil or not isAlive(player) then
+	if swings[player] ~= nil or not isAlive(player) then
 		return
 	end
 	local def, itemId, tool = equippedWeapon(player, "melee")
@@ -669,6 +672,11 @@ local function onMeleeIntent(player: Player, direction: any)
 	-- Accepted: the same swing time as legacy melee and throws. A cancelled swing does not give it back.
 	nextSwingAt[player] = nextSwing
 	local character = player.Character :: any
+	local last = lastSwings[player]
+	local direction = if last and last.character == character
+		then rules.nextAttack(last.direction, last.readyAt, now)
+		else rules.nextAttack(nil, nil, now)
+	lastSwings[player] = { character = character, direction = direction, readyAt = nextSwing }
 	local swing: Swing = {
 		character = character,
 		tool = tool,
@@ -1408,8 +1416,8 @@ function Combat.start(options: { [string]: any }?)
 			"Combat.start: options.directional.combo must be { rules, canPay, pay } or nil"
 		)
 		directional = given
-		Remotes.event("MeleeIntent").OnServerEvent:Connect(function(player, direction)
-			onMeleeIntent(player, direction)
+		Remotes.event("MeleeIntent").OnServerEvent:Connect(function(player) -- whatever is sent along is ignored
+			onMeleeIntent(player)
 		end)
 		if combo ~= nil then
 			Remotes.event("ComboIntent").OnServerEvent:Connect(function(player)
@@ -1421,6 +1429,7 @@ function Combat.start(options: { [string]: any }?)
 	Players.PlayerRemoving:Connect(function(player)
 		Combat.cancelDraw(player, "left")
 		swingSequence[player] = nil
+		lastSwings[player] = nil
 		comboSequence[player] = nil
 		nextComboAt[player] = nil
 		lastComboAttempt[player] = nil

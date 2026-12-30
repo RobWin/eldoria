@@ -5,12 +5,9 @@
 
 	Shown only while EldoriaInput.mode() is "touch" and gameplay is allowed (no window, text box or Roblox menu); the menu
 	button in touch and gamepad mode while no window is open. Thumbstick and jump button are the default ones of Roblox.
-	  attack   melee and tools: Tool:Activate(), so the listeners of Tool.Activated run as for a click. With the Studio-only
-	           directional melee prototype (MeleeIntent remote exists) and a one-handed sword the attack fires on release,
-	           or after 120 ms of holding, with the direction of a swipe on the button (20 px, else middle); an interrupted
-	           release does not swing. With a ranged Tool
-	           another button takes its place: a tap draws the bow, the next tap shoots (latch of bowDraw). A tap on the
-	           world still activates the Tool through the engine.
+	  attack   melee and tools: Tool:Activate(), so the listeners of Tool.Activated run as for a click. It
+	           fires on press. With a ranged Tool another button takes its place: a tap draws the bow, the next tap
+	           shoots (latch of bowDraw). A tap on the world still activates the Tool through the engine.
 	  sprint   tap on, tap off (latch). block: as long as the finger is on it.
 	  special  only with a staff (cast; with the button for the next spell) or a throwable spear (throw)
 	With touch the buttons, the menu button and the quest panel wear the icon atlas of the player's race (HudIconAtlas,
@@ -25,8 +22,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
-local DirectionalMeleeRules = require(Eldoria:WaitForChild("DirectionalMeleeRules"))
-local DirectionIntent = require(Eldoria:WaitForChild("DirectionIntent"))
 local HealingUse = require(Eldoria:WaitForChild("HealingUse"))
 local HudIconAtlas = require(Eldoria:WaitForChild("HudIconAtlas"))
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
@@ -209,87 +204,7 @@ local function activateTool()
 	end
 end
 
--- ===== Directional melee (Studio-only prototype, docs/DIRECTIONAL-MELEE.md): swipe on the attack and block buttons =====
--- Only while the server created the MeleeIntent remote (the switch EldoriaDirectionalMelee), in touch mode, with a
--- weapon that swings through it. Everything else keeps fire-on-press.
-
-local SWIPE_HOLD = 0.12 -- seconds: an attack that is held this long fires without waiting for the release
-
-local function directionInput()
-	local remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
-	local module = remotes
-		and remotes:FindFirstChild("MeleeIntent")
-		and script.Parent:FindFirstChild("DirectionInput")
-	if not module then
-		return nil
-	end
-	local input = require(module)
-	input.start()
-	return input
-end
-
-local function swipeMode()
-	if EldoriaInput.mode() ~= "touch" or not heldTool then
-		return false
-	end
-	local itemId = heldTool:GetAttribute("_ItemId")
-	return itemId ~= nil
-		and DirectionalMeleeRules.isOneHandedSword(ItemData.Get(itemId))
-		and directionInput() ~= nil
-end
-
--- The finger on the attack button: where it started and the InputObject, whose Position follows it.
-local finger = nil -- { input, x, y = where it started }
-
--- Direction of the swipe so far; nil when the finger stayed within the threshold.
-local function swiped()
-	if not finger then
-		return nil
-	end
-	local position = finger.input.Position
-	return DirectionIntent.swipe(position.X - finger.x, position.Y - finger.y)
-end
-
-buttons.attack.InputBegan:Connect(function(input)
-	local position = input.Position
-	if input.UserInputType == Enum.UserInputType.Touch and position then
-		finger = { input = input, x = position.X, y = position.Y }
-	end
-end)
-
-local pendingAttack = nil -- { fired }: the press of a swipe attack, until its release
-local function fireAttack(entry)
-	if entry.fired then
-		return
-	end
-	entry.fired = true
-	local input = directionInput()
-	if input then
-		input.set(swiped() or DirectionIntent.PAD_DEFAULT)
-	end
-	finger = nil
-	activateTool()
-end
-
-EldoriaInput.on("attack", function()
-	if not swipeMode() then
-		activateTool()
-		return
-	end
-	local entry = { fired = false }
-	pendingAttack = entry
-	task.delay(SWIPE_HOLD, function()
-		if pendingAttack == entry then
-			fireAttack(entry)
-		end
-	end)
-end, function(interrupted)
-	local entry = pendingAttack
-	pendingAttack = nil
-	if entry and not interrupted then
-		fireAttack(entry)
-	end
-end)
+EldoriaInput.on("attack", activateTool)
 
 for name, action in pairs({
 	attack = "attack",
@@ -344,9 +259,6 @@ local function refreshTool()
 	local tool = character and character:FindFirstChildOfClass("Tool")
 	if tool ~= heldTool then
 		heldTool = tool
-		-- A swipe attack that still waits belongs to the old Tool.
-		pendingAttack = nil
-		finger = nil
 		EldoriaInput.interrupt("bowDraw")
 	end
 	local itemId = tool and tool:GetAttribute("_ItemId")

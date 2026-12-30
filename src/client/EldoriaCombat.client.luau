@@ -10,7 +10,8 @@ EldoriaHitFeedback.client.luau.
 	recovery, guard break; EldoriaBlocking: shield up) and while the own spear throw runs (EldoriaThrowing, set only on this client by EldoriaSpearThrow) a click neither animates nor sends, and a buffered or pending swing is dropped.
 	A throw starts the server's swing time, so its answer (CombatResult, source "throw") is recorded here like an own swing.
 	Directional melee prototype (docs/DIRECTIONAL-MELEE.md): when the server created the MeleeIntent remote, a click with a
-	one-handed sword sends only the direction there (keyboard and mouse: the WASD keys held at the click, A left, D right, W overhead, none right; gamepad and touch: stick or swipe, else overhead) and never CombatSwing; without the remote nothing changes.
+	one-handed sword sends MeleeIntent without arguments and never CombatSwing; without the remote nothing changes. The server
+	counts the direction (right, left, overhead); the click shows the one predicted from its last published swing, corrected once when the server answers with another.
 	While the server shows a combo of this player (EldoriaCombo, ComboRules; same prototype) a click neither animates nor sends, and its end is
 	recorded like an own swing: the server starts the swing time there. The key of the combo is in EldoriaCombo.client.luau.
 	Ranged tools (RangedWeapon.isRanged) are left to EldoriaBow.client.luau: no swing, no slash.
@@ -19,6 +20,8 @@ EldoriaHitFeedback.client.luau.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 -- Created by the server (vendor shared/Remotes.luau); absent if the server port failed to start.
 local remotes = ReplicatedStorage:WaitForChild("SurvivorCoreRemotes", 30)
@@ -40,6 +43,7 @@ local MeleePathReport = require(ReplicatedStorage.Eldoria.MeleePathReport)
 local MeleePoseData = require(ReplicatedStorage.Eldoria.MeleePoseData)
 local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
 local SpearThrow = require(ReplicatedStorage.Eldoria.SpearThrow)
+local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
 local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 -- The sibling ModuleScript may not exist yet when this script starts (load-order race seen in the
 -- integration run: "MeleeAnimator is not a valid member of PlayerScripts"). Wait for it; without
@@ -128,14 +132,42 @@ local function intentRemoteFor(item)
 	return if DirectionalMeleeRules.isOneHandedSword(item) then remotes:FindFirstChild("MeleeIntent") else nil
 end
 
-local function directionInput()
-	local module = script.Parent:FindFirstChild("DirectionInput")
-	if not module then
-		return nil
+-- Whether an attack may start at all: the window has the focus, the character lives and nothing is open. With the mouse
+-- also the cursor lock. Looked at once per frame, so the click that brings the focus or the lock back does not attack.
+local gateStarted = false
+local focused = true
+local gateOpen = false -- as of the last frame
+
+local function updateGate()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	gateOpen = focused
+		and humanoid ~= nil
+		and humanoid.Health > 0
+		and (EldoriaInput.mode() ~= "mouse" or EldoriaInput.aimReady())
+end
+
+local function startAttackGate()
+	if gateStarted then
+		return
 	end
-	local input = require(module)
-	input.start()
-	return input
+	gateStarted = true
+	UserInputService.WindowFocusReleased:Connect(function()
+		focused = false
+		gateOpen = false
+	end)
+	UserInputService.WindowFocused:Connect(function()
+		focused = true
+	end)
+	RunService.RenderStepped:Connect(updateGate)
+	updateGate()
+end
+
+local function attackAllowed()
+	return gateOpen
+		and EldoriaInput.aimReady()
+		-- Not while a button is selected with the gamepad: the engine still activates the Tool then.
+		and (EldoriaInput.mode() == "mouse" or EldoriaInput.gameplayAllowed())
 end
 
 -- The server's swing time of a directional weapon: its cooldown, at least wind-up plus recovery.
@@ -164,15 +196,46 @@ local function watchCombo(character)
 	end)
 end
 
--- One click or trigger pull. Without a direction (free cursor, open panel) or inside the swing time nothing happens.
+-- The last swing the server published for a character; readyAt in server time. EldoriaDirSwing itself is gone at the landing.
+local lastSwings = setmetatable({}, { __mode = "k" }) -- [character] = { direction, readyAt }
+
+local function rememberSwing(character, swing)
+	local tool = character:FindFirstChildOfClass("Tool")
+	local item = tool and ItemData.Get(tool:GetAttribute("_ItemId"))
+	lastSwings[character] = { direction = swing.direction, readyAt = swing.startTime + swingTime(item) }
+end
+
+-- The server's rule on the server's last swing: no counter here that could drift.
+local function predictedDirection(character)
+	local last = lastSwings[character]
+	return DirectionalMeleeRules.nextAttack(
+		last and last.direction,
+		last and last.readyAt,
+		workspace:GetServerTimeNow()
+	)
+end
+
+-- The server accepted a swing with this direction. Changes the clip only when the click predicted another one.
+local function correctSwing(character, swing)
+	local animator = animators[character]
+	local tool = character:FindFirstChildOfClass("Tool")
+	local item = tool and ItemData.Get(tool:GetAttribute("_ItemId"))
+	if animator and DirectionalMeleeRules.isOneHandedSword(item) and not attackLocked(character) then
+		local elapsed = math.max(0, workspace:GetServerTimeNow() - swing.startTime)
+		animator:correctDirectional(tool, swing.direction, elapsed)
+	end
+end
+
+-- One click, trigger pull or tap. With a closed gate or inside the swing time nothing happens.
 local function directionalSwing(tool, item, intentRemote)
-	local input = directionInput()
-	local direction = input and input.attackDirection()
-	local animator = animators[player.Character]
-	if not direction or (animator and os.clock() < MeleeCombo.nextReadyAt(animator.state)) then
+	startAttackGate()
+	local character = player.Character
+	local animator = animators[character]
+	if not attackAllowed() or (animator and os.clock() < MeleeCombo.nextReadyAt(animator.state)) then
 		return
 	end
-	intentRemote:FireServer(direction)
+	local direction = predictedDirection(character)
+	intentRemote:FireServer()
 	if animator then
 		animator:recordSend(swingTime(item))
 		if
@@ -195,9 +258,9 @@ local function directionalSwing(tool, item, intentRemote)
 end
 
 local function wireTool(tool)
-	-- Drawing the sword starts the direction input, so the first click already has a direction.
+	-- Drawing the sword starts the attack gate, so the first click finds it open.
 	if tool:IsA("Tool") and intentRemoteFor(ItemData.Get(tool:GetAttribute("_ItemId"))) then
-		directionInput()
+		startAttackGate()
 	end
 	if wired[tool] or not tool:IsA("Tool") then
 		return
@@ -270,15 +333,19 @@ local function onCharacter(character)
 		end)
 	end
 	watchCombo(character)
-	-- The server ended a directional swing during its wind-up.
+	-- The server started a directional swing or ended it during its wind-up.
 	local directional = DirectionalSwing.newState(character:GetAttribute(DirectionalSwing.ATTRIBUTE))
+	if directional.current then
+		rememberSwing(character, directional.current)
+	end
 	character:GetAttributeChangedSignal(DirectionalSwing.ATTRIBUTE):Connect(function()
 		local value = character:GetAttribute(DirectionalSwing.ATTRIBUTE)
 		local animator = animators[character]
-		if
-			DirectionalSwing.observe(directional, value, workspace:GetServerTimeNow()) == "cancel"
-			and animator
-		then
+		local event, swing = DirectionalSwing.observe(directional, value, workspace:GetServerTimeNow())
+		if event == "start" then
+			rememberSwing(character, swing)
+			correctSwing(character, swing)
+		elseif event == "cancel" and animator then
 			animator:cancelDirectional()
 		end
 	end)
