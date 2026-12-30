@@ -148,7 +148,7 @@ local function limitRise(state, doing, dt)
 	if state.takeoff > 0 then -- the time starts with the first frame that rises, also at a low frame rate
 		state.rising += dt
 	end
-	local limit = Rules.riseLimit(state.takeoff, state.rising, workspace.Gravity)
+	local limit = Rules.riseLimit(state.takeoff, state.rising, workspace.Gravity, dt)
 	if limit == nil then
 		state.takeoff = math.max(state.takeoff, velocity.Y)
 		return

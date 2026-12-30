@@ -4,7 +4,7 @@
 
 	  local footing = ClimbRules.newFooting()                 one per character
 	  ClimbRules.mayJump(footing, sample)                     call it before every physics step
-	  ClimbRules.riseLimit(takeoff, time, gravity)            highest upward speed `time` seconds after a jump, nil = any
+	  ClimbRules.riseLimit(takeoff, time, gravity, dt)        highest upward speed `time` seconds after a jump, nil = any
 	  ClimbRules.stand(footing, feet)                         swimming, on a ladder, in a seat: the climb starts anew here
 	  ClimbRules.fallingWater(columns, y)  is the water at height y falling (waterfall, rapid) and not calm?
 
@@ -42,6 +42,7 @@ local AIR_DROP = 8
 -- A ledge on a wall has a miss on both sides, the edge of a platform or a stair along a wall only on one.
 local BROAD = 5 -- of 8 directions
 local MAX_SPREAD = 2 -- studs between the lowest and highest hit: 45 degrees across the ring, or two stairs
+local PUSH_SLACK = 0.01 -- seconds
 local ON_GROUND = 1.2 -- studs between feet and ground that still count as standing on it
 
 export type Probe = { up: number, height: number }
@@ -103,9 +104,13 @@ function ClimbRules.mayJump(footing: Footing, sample: Sample): boolean
 	return feet - (footing.base :: number) <= (if onFlat then ClimbRules.MAX_GAIN else ClimbRules.WALL_GAIN)
 end
 
--- takeoff = the highest upward speed seen so far in this jump: afterwards it rises like a thrown stone.
-function ClimbRules.riseLimit(takeoff: number, time: number, gravity: number): number?
-	return if time <= ClimbRules.TAKEOFF_SECONDS then nil else math.max(0, takeoff - gravity * time)
+-- takeoff = the highest upward speed seen so far in this jump: afterwards it rises like a thrown stone. In the open the
+-- engine also pushes for one more frame (dt), so without that slack every normal jump would be lower (Studio: 6.5
+-- instead of 7.3 studs).
+function ClimbRules.riseLimit(takeoff: number, time: number, gravity: number, dt: number): number?
+	return if time <= ClimbRules.TAKEOFF_SECONDS
+		then nil
+		else math.max(0, takeoff - gravity * (time - dt - PUSH_SLACK))
 end
 
 local function isWater(cell: Cell): boolean

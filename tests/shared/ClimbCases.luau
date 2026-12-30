@@ -429,13 +429,34 @@ add("guard ends the push of a jump along a wall", function(s)
 		w.step(step)
 		height += math.max(0, root.AssemblyLinearVelocity.Y) * step
 	end
-	expect(humanoid.state == "Freefall" and height > 6 and height < 8, "height " .. height)
+	expect(humanoid.state == "Freefall" and height > 6 and height < 9.5, "height " .. height)
 	root.AssemblyLinearVelocity.Y = 90
 	w.step(step)
 	expect(root.AssemblyLinearVelocity.Y == 90, "a push in free flight stays")
 	humanoid.state = "Jumping"
 	w.step(0.1) -- one slow frame must not stop a jump
 	expect(humanoid.state == "Jumping" and root.AssemblyLinearVelocity.Y == 90, "the next jump starts anew")
+end)
+
+add("guard leaves a jump in the open alone", function(s)
+	for _, rate in { 30, 60, 144, 240 } do
+		for push = 1, 2 do -- frames at full speed: the take-off, and one more
+			local w = guard(s)
+			local humanoid, root = w.spawn()
+			w.step()
+			local step, speed = 1 / rate, 53
+			humanoid.state = "Jumping"
+			for frame = 1, rate // 4 do
+				if frame > push then
+					humanoid.state = "Freefall"
+					speed -= 196.2 * step
+				end
+				root.AssemblyLinearVelocity.Y = speed
+				w.step(step)
+				expect(root.AssemblyLinearVelocity.Y == speed, rate .. " frames per second, frame " .. frame)
+			end
+		end
+	end
 end)
 
 add("guard allows climbing only at a truss", function(s)
