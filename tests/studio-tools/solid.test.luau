@@ -106,6 +106,18 @@ for _, name in
 do
 	check("names: plant " .. name, kind(name, "") == "soft" and kind("Mesh", "env-toy-" .. name) == "soft")
 end
+for _, name in { "wild", "env-veg-ember-bloom", "env-veg-spore-cap-a", "env-veg-stone-cap" } do
+	check("names: plant " .. name, kind(name, "") == "soft" and kind("Mesh", name) == "soft")
+end
+check("names: thorns stay hard", kind("ember-thorn", "") == "prop")
+check("names: a cap on a wall is a building", kind("wall-stone-cap", "") == "structure")
+local function roots(name: string, height: number): string
+	return solid.classify({ partName = name, modelName = "", width = 11, height = height, depth = 12 })
+end
+for _, name in { "root", "root-patch", "silver-roots", "charred-roots" } do
+	check("names: flat " .. name, roots(name, 1.5) == "soft")
+end
+check("names: a thick root is solid", roots("root", 5) == "prop")
 check("names: a blossom tree has a trunk", kind("Mesh", "env-elfland-tree-blossom-a") == "tree")
 check("names: a crown module has none", kind("elfland_tree_crown_green", "") == "soft")
 local function flatRock(height: number): string
