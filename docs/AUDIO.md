@@ -121,10 +121,10 @@ death sounds.
 
 ### Spoken taunts
 
-Eight cues, `heroTaunt` + `Human`, `Elf`, `Dwarf` or `Orc` + `German` or `English`. They have no ids yet, so the character
-laughs. The race is the character attribute `RaceId` (none or unknown: Human). `Player.LocaleId` starting with `de` picks
-German, everything else English, the same rule as the localization slice (#202). The laugh is not mixed in once a race has
-recordings: it is another person's voice.
+Eight cues, `heroTaunt` + `Human`, `Elf`, `Dwarf` or `Orc` + `German` or `English`. Each has the four recordings below, uploaded on
+2026-12-30 (all approved by Roblox, not yet heard in the game). The race is the character attribute `RaceId` (none or unknown: Human). `Player.LocaleId` starting with `de` picks
+German, everything else English, the same rule as the localization slice (#202). The laugh is only the fallback for a cue without
+recordings; it is not mixed in, because it is another person's voice.
 
 | | English | German |
 |---|---|---|
@@ -155,9 +155,9 @@ recordings: it is another person's voice.
   an inaudible watermark that marks the audio as generated; keep it.
 - No real person's voice was cloned. Earlier versions (Piper, Kokoro, Supertonic 3) were rejected as distorted or flat.
 
-Next: the owner uploads the 32 files ([limits](https://create.roblox.com/docs/audio/assets): 100 free imports per 30 days,
-2,000 with a verified ID). The file name is the cue and the number of the line. Then the ids go into the cues and the catalog
-as licence `Own` with model, version and text.
+The asset name is the cue and the number of the line. The ids are in the cues, in the catalog (licence `Own`) and in
+`MouthTracks.CLIPS`, so the mouth follows the text. Re-recording a line means a new id in all three and a new run of
+`tools/audio/mouth_tracks.py` ([MOUTH-MOVEMENT](MOUTH-MOVEMENT.md)).
 
 ## Adding a sound
 

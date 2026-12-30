@@ -6,7 +6,40 @@ local MouthTracks = {}
 export type Track = { { any } }
 
 -- Uploaded clip -> line below. A clip that is missing here moves the mouth by its loudness.
-MouthTracks.CLIPS = {} :: { [string]: string }
+MouthTracks.CLIPS = {
+	["rbxassetid://109256837702365"] = "mensch_de_1",
+	["rbxassetid://137752033217529"] = "mensch_de_2",
+	["rbxassetid://137589617594185"] = "mensch_de_3",
+	["rbxassetid://137207521515590"] = "mensch_de_4",
+	["rbxassetid://110745696198886"] = "mensch_en_1",
+	["rbxassetid://104781035439608"] = "mensch_en_2",
+	["rbxassetid://121316900578812"] = "mensch_en_3",
+	["rbxassetid://102744614473869"] = "mensch_en_4",
+	["rbxassetid://128487179176964"] = "zwerg_de_1",
+	["rbxassetid://95249625919011"] = "zwerg_de_2",
+	["rbxassetid://93295958441611"] = "zwerg_de_3",
+	["rbxassetid://95662338866892"] = "zwerg_de_4",
+	["rbxassetid://108126947249372"] = "zwerg_en_1",
+	["rbxassetid://84273140834352"] = "zwerg_en_2",
+	["rbxassetid://76318663656007"] = "zwerg_en_3",
+	["rbxassetid://84229462927224"] = "zwerg_en_4",
+	["rbxassetid://93573842290567"] = "elf_de_1",
+	["rbxassetid://100459127611859"] = "elf_de_2",
+	["rbxassetid://136835161362715"] = "elf_de_3",
+	["rbxassetid://126626904567257"] = "elf_de_4",
+	["rbxassetid://131044502578074"] = "elf_en_1",
+	["rbxassetid://125762595231253"] = "elf_en_2",
+	["rbxassetid://81805874006074"] = "elf_en_3",
+	["rbxassetid://71334337875311"] = "elf_en_4",
+	["rbxassetid://74908060752328"] = "ork_de_1",
+	["rbxassetid://96156893729407"] = "ork_de_2",
+	["rbxassetid://93587080911848"] = "ork_de_3",
+	["rbxassetid://91043480178589"] = "ork_de_4",
+	["rbxassetid://139903847529552"] = "ork_en_1",
+	["rbxassetid://96025658781804"] = "ork_en_2",
+	["rbxassetid://85486292238208"] = "ork_en_3",
+	["rbxassetid://124634052784230"] = "ork_en_4",
+} :: { [string]: string }
 
 MouthTracks.LINES = {
 	-- So langsam. Wie enttäuschend.

@@ -87,6 +87,25 @@ add("tracks: every line starts in time order, uses known shapes and ends at rest
 	assert(T.of("rbxassetid://1") == nil, "unknown clip")
 end)
 
+add("tracks: every recorded taunt moves the mouth with its own line", function(s)
+	local source = s.read("src/shared/Eldoria/SoundDefs.luau")
+	local count = 0
+	for race, people in { Human = "mensch", Elf = "elf", Dwarf = "zwerg", Orc = "ork" } do
+		for language, short in { German = "de", English = "en" } do
+			local block = string.match(source, `"heroTaunt{race}{language}"[^\{]*\{(.-)\}`)
+			assert(block, race .. language)
+			local line = 0
+			for id in string.gmatch(block, "rbxassetid://%d+") do
+				line += 1
+				count += 1
+				assert(s.tracks.CLIPS[id] == `{people}_{short}_{line}`, race .. language .. " " .. line)
+			end
+			assert(line == 4, race .. language .. ": four recordings")
+		end
+	end
+	assert(count == 32, "recordings")
+end)
+
 -- The driver with a clip whose time and loudness the test sets.
 local function stage(s: any, tracks: any): any
 	local out: any = { shown = {}, clip = { time = 0, rms = 0, asked = 0 } }
