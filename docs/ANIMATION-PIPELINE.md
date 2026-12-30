@@ -211,11 +211,15 @@ stance; while walking they stay with the walk cycle.
 
 ## Directional library cuts
 
-Not played yet. `CombatClips.getDirectional` retimes the gripped UAL2 cuts for the directional one-handed sword (weapon type
+Played by the directional melee prototype (Studio only, behind `EldoriaDirectionalMelee`), for the own character and for other
+players. `CombatClips.getDirectional` retimes the gripped UAL2 cuts for the directional one-handed sword (weapon type
 `swordDirectional`): step 1 CombatSwordRight, 2 CombatSwordLeft, 3 CombatSwordOverhead. The thrust (step 4) has no clip; lookup,
 markers and revision fall back to `DirectionalPoseData`. `MeleePoseDriver` knows them as the variant `directionalLibrary`
-(`directionalLibraryVariant`, `poseRev(weaponType, variant, stepIndex)` = 103). `MeleeAnimator` does not select it, and the
-attribute `EldoriaLibraryCombat` has nothing to do with it.
+(`directionalLibraryVariant`, `poseRev(weaponType, variant, stepIndex)` = 103). `MeleeAnimator` selects it when a swing starts,
+for a character that does not sneak and wears no shield; without the `ShieldWatch` module the clips of `DirectionalPoseData`
+stay. The attribute `EldoriaLibraryCombat` has nothing to do with it. The clips do not own the body (`ownsBody` is off): in the
+stance the legs stay those of the stance. While walking, legs and pelvis stay with the walk cycle and nothing carries the waist
+turn of the clip yet.
 
 Hit lies exactly on `DirectionalMeleeRules.WINDUP`. TrailOn and TrailOff keep their distance to Hit from the clip, so the strike
 runs at source speed. Before it the wind-up of right and left is stretched, after it the follow-through of left and overhead is shortened. The clips
@@ -245,7 +249,15 @@ Smallest distance of the sword in studs from 0.2 to 0.71 s, over all races and 2
 
 The left cut needs more than 30 degrees in shoulder, elbow and wrist between 0.42 and 0.57 s, because its source lays the blade
 over the shoulder. The tests hold 0.3 studs on a block and a measured body per race, the blade direction at Hit, the pop limits of
-the swings (joint 60, roll 45, total 90 degrees per frame) and the wrist bend.
+the swings (joint 60, roll 45, total 90 degrees per frame) and the wrist bend, standing, with the clip `MeleeAnimator` chooses
+itself, for the Orc also with his turned `Tool.Grip` and `EldoriaGripTurn`. The clearance is proven standing only, not walking,
+and offline only, not in Studio.
+
+Pinned known gap (to be fixed later): a sword guard raised into one of the cuts right, left or overhead breaks the limits of
+`SwordGuardCases` in the first two frames of the 0.1 s fade (roll up to 68.9 of 45 degrees per frame, sword down to -0.14 of 0.6
+studs above the ground, head -0.02 of 0). The sword visibly jumps when the guard is raised in the middle of a cut; not seen in
+Studio. The case pins the measured worst values per cut for those frames, so they cannot get worse; thrust, later frames and the
+joint and total-turn limits stay strict.
 
 ## Library movement
 
@@ -303,8 +315,8 @@ cache-free tests ran.
   name was not tried (verified bytes came from a local archive).
 - Library sword cuts were played in Lune with fake characters only (`tests/shared/CombatClipsCases.luau`): the look, the very short
   wind-up, blade against floor and body, and the race grips were not seen in Studio.
-- Directional library cuts: not played yet, checked as numbers only (`tests/shared/CombatClipsCases.luau`), and the corrected
-  poses were not looked at. Not checked: the sword against floor and body while walking, sneaking or with a shield, reach, the race grips, and the turned pelvis when the legs stay with the stance or the walk cycle.
+- Directional library cuts: played in the directional prototype (not sneaking, no shield), checked as numbers only (`tests/shared/CombatClipsCases.luau`), and the corrected
+  poses were not looked at. Not checked: the sword against floor and body while walking, sneaking or with a shield, reach, the race grips other than the turned Orc grip, and the turned pelvis when the legs stay with the stance or the walk cycle.
 - Combat clips: wrist bend reaches 62 to 71 degrees (hand against lower arm); not judged on real avatars. The cuts are 2 to 5
   samples long, so trails and hit timing were not seen in motion. sliceHorizontal does not end in its start pose.
 - Foot slide/centre drift (0.1-0.2 studs) is measured, not corrected. The mine clip keeps the source hold after the hit.
@@ -320,7 +332,7 @@ cache-free tests ran.
 | Category | Have | Missing |
 | --- | --- | --- |
 | Harvest | chop wood (UAL2), mine (KayKit), gather from ground (UAL2) | fishing, skinning, digging, drinking |
-| Melee | procedural poses in `MeleePoseData` (not from this pipeline); converted sword chop, diagonal and horizontal slice (KayKit, played with the switch `EldoriaLibraryCombat`, default off); converted but not played yet: gripped cuts right, left, overhead (UAL2, retimed for the directional sword) and a three-strike combo (UAL2) | converted axe/heavy attacks, stab, blocks, parries |
+| Melee | procedural poses in `MeleePoseData` (not from this pipeline); converted sword chop, diagonal and horizontal slice (KayKit, played with the switch `EldoriaLibraryCombat`, default off); gripped cuts right, left, overhead (UAL2, retimed; played by the directional sword without shield, not sneaking; clearance proven standing only); converted but not played yet: a three-strike combo (UAL2) | converted axe/heavy attacks, stab, blocks, parries |
 | Ranged | procedural bow and throw poses | spell casts, crossbow, reload |
 | Movement | procedural `MovementPose` (crouch, stance, block, roll); converted idle, walk, jog, sprint, jump start, fall, land (UAL1, played with the switch `EldoriaLibraryMovement`, default off) | crouch, swim, climb, roll, strafe/backward variants |
 | Reactions | converted but not played: hit chest/head, knockback, get up, shield break, sword block (UAL1/2) | wiring, death, stagger |

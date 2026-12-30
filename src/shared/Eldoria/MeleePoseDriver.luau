@@ -49,8 +49,8 @@ MeleePoseDriver.ORC_SHIELD = "orcShield"
 -- The converted library cuts of the sword combo (CombatClips), only while the Workspace attribute LIBRARY_SWITCH is true.
 MeleePoseDriver.LIBRARY = "library"
 MeleePoseDriver.LIBRARY_SWITCH = CombatClips.SWITCH_ATTRIBUTE
--- The gripped library cuts of the directional sword (CombatClips.DIRECTIONAL). NOT played yet: no caller selects this variant,
--- and LIBRARY_SWITCH does not belong to it.
+-- The gripped library cuts of the directional sword (CombatClips.DIRECTIONAL). MeleeAnimator plays them for an upright body
+-- without a shield; LIBRARY_SWITCH does not belong to them.
 MeleePoseDriver.DIRECTIONAL_LIBRARY = "directionalLibrary"
 MeleePoseDriver.OWN_FROM = 0.15 -- such a clip takes over the left arm and the legs between these times ...
 MeleePoseDriver.OWN_FULL = 0.3 -- ... and gives them back between its TrailOff and End markers

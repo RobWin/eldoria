@@ -378,7 +378,10 @@ case(
 		for step = 1, 4 do
 			local animator = swing(s, client, character, tool, step, {})
 			client.frames(36)
-			expect(angle(sampleOf(s, step, "RightHand", 0.6) * turn, wrist(character)) < 0.2, "clip " .. step)
+			local variant = client.writers.forCharacter(character):swing().variant
+			expect(variant == s.driver.directionalLibraryVariant(TYPE, step), "variant " .. step)
+			local wanted = sampleOf(s, step, "RightHand", 0.6, variant) * turn
+			expect(angle(wanted, wrist(character)) < 0.2, "clip " .. step)
 			animator:destroy()
 			client.frames(60)
 		end

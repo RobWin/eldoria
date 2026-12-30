@@ -177,7 +177,7 @@ case("the retimed clips are pinned to their revisions by checksums", function(s)
 	)
 end)
 
--- ===== the directional cuts (not played yet) =====
+-- ===== the directional cuts =====
 
 case("directional: right, left and overhead are valid clips with Hit at the end of the wind-up", function(s)
 	local steps = s.race.modules.DirectionalSwing.STEPS
@@ -231,37 +231,39 @@ case(
 	end
 )
 
-case("directional: the thrust falls back to the normal clip, and nothing selects the variant yet", function(s)
-	local driver = s.driver
-	local variant = driver.DIRECTIONAL_LIBRARY
-	for step = 1, 3 do
-		expect(driver.directionalLibraryVariant(DIRECTIONAL, step) == variant, "step " .. step)
-		expect(driver.poseRev(DIRECTIONAL, variant, step) == s.combat.DIRECTIONAL_REV, "revision " .. step)
-		expect(driver.libraryVariant(DIRECTIONAL, step) == nil, "not through the switch of the combo")
-		expect(not driver.ownsBody(DIRECTIONAL, step, variant), "owns no body yet")
-	end
-	expect(driver.directionalLibraryVariant(DIRECTIONAL, 4) == nil, "no thrust")
-	expect(driver.directionalLibraryVariant("sword", 1) == nil, "no combo sword")
-	expect(driver.directionalLibraryVariant(nil, nil) == nil, "no step")
-	expect(driver.poseRev(DIRECTIONAL, variant, 4) == s.directional.POSE_REV, "thrust revision")
-	expect(driver.poseRev(DIRECTIONAL, variant) == s.directional.POSE_REV, "without a step")
-	expect(driver.poseRev("sword", variant, 1) == s.melee.POSE_REV, "combo revision")
-	for weaponType, step in pairs({ [DIRECTIONAL] = 4, sword = 1 }) do
-		local got, normal = driver.markers(weaponType, step, variant), driver.markers(weaponType, step)
-		for _, name in ipairs(s.melee.MARKER_ORDER) do
-			expect(got[name] == normal[name], weaponType .. " " .. name)
+case(
+	"directional: the thrust falls back to the normal clip; the variant belongs to the directional sword only",
+	function(s)
+		local driver = s.driver
+		local variant = driver.DIRECTIONAL_LIBRARY
+		for step = 1, 3 do
+			expect(driver.directionalLibraryVariant(DIRECTIONAL, step) == variant, "step " .. step)
+			expect(
+				driver.poseRev(DIRECTIONAL, variant, step) == s.combat.DIRECTIONAL_REV,
+				"revision " .. step
+			)
+			expect(driver.libraryVariant(DIRECTIONAL, step) == nil, "not through the switch of the combo")
+			expect(not driver.ownsBody(DIRECTIONAL, step, variant), "owns no body")
 		end
-		expect(
-			checksum(driver.evaluate(weaponType, step, 0.3, variant))
-				== checksum(driver.evaluate(weaponType, step, 0.3)),
-			weaponType .. " pose"
-		)
+		expect(driver.directionalLibraryVariant(DIRECTIONAL, 4) == nil, "no thrust")
+		expect(driver.directionalLibraryVariant("sword", 1) == nil, "no combo sword")
+		expect(driver.directionalLibraryVariant(nil, nil) == nil, "no step")
+		expect(driver.poseRev(DIRECTIONAL, variant, 4) == s.directional.POSE_REV, "thrust revision")
+		expect(driver.poseRev(DIRECTIONAL, variant) == s.directional.POSE_REV, "without a step")
+		expect(driver.poseRev("sword", variant, 1) == s.melee.POSE_REV, "combo revision")
+		for weaponType, step in pairs({ [DIRECTIONAL] = 4, sword = 1 }) do
+			local got, normal = driver.markers(weaponType, step, variant), driver.markers(weaponType, step)
+			for _, name in ipairs(s.melee.MARKER_ORDER) do
+				expect(got[name] == normal[name], weaponType .. " " .. name)
+			end
+			expect(
+				checksum(driver.evaluate(weaponType, step, 0.3, variant))
+					== checksum(driver.evaluate(weaponType, step, 0.3)),
+				weaponType .. " pose"
+			)
+		end
 	end
-	local animator = s.read("src/client/MeleeAnimator.luau")
-	for _, name in ipairs({ "DIRECTIONAL_LIBRARY", "directionalLibraryVariant" }) do
-		expect(not string.find(animator, name, 1, true), "MeleeAnimator does not use " .. name)
-	end
-end)
+)
 
 -- ===== the corrections of the directional cuts =====
 
@@ -287,23 +289,69 @@ local function rows(frame: any): any
 	return { { a, b, c }, { d, e, f }, { g, h, i } }
 end
 
--- Every directional cut on a block and a measured body of every race, standing, through the real scripts: guard below, race
--- lean, stance legs. The variant is forced, because nothing selects it yet. Measured once for all cases.
+-- The Tool as the server hands it to an Orc: the REAL RaceToolGrip turns Tool.Grip and publishes EldoriaGripTurn. Returns
+-- the body entry whose sword is held by that Tool.Grip.
+local function turnGrip(s: any, client: any, tool: any, entry: any): any
+	local module = s.load("src/server/RaceToolGrip.luau", {
+		game = {
+			GetService = function(): any
+				return { Eldoria = { WeaponGrips = s.grips } }
+			end,
+		},
+		CFrame = s.CFrame,
+		require = function(target: any): any
+			return target
+		end,
+	})
+	local attributes: { [string]: any } = { _ItemId = "IronSword", EldoriaVisualStatus = "Prototype" }
+	function tool.GetAttribute(_: any, name: string): any
+		return attributes[name]
+	end
+	function tool.SetAttribute(_: any, name: string, value: any)
+		attributes[name] = value
+	end
+	local grip = s.grips.get("sword")
+	local base = s.CFrame.new(0, 0, grip.gripPosZ) * s.CFrame.Angles(math.rad(grip.gripPitchDeg), 0, 0)
+	tool.Grip = base
+	module.remember(tool, entry.race)
+	expect(attributes[module.TURN_ATTRIBUTE] == 20, "turn published")
+	expect(math.abs(angleBetween(base, tool.Grip) - 20) < 0.01, "Tool.Grip turned with it")
+	tool:GetAttributeChangedSignal(module.TURN_ATTRIBUTE):fire()
+	client.frames(90)
+	local turned = table.clone(entry)
+	turned.name = entry.name .. " turned grip"
+	turned.grip = entry.grip * base * tool.Grip:Inverse() -- Handle = hand * attachment * Grip:Inverse()
+	return turned
+end
+
+-- Every directional cut on a block and a measured body of every race, standing, through the real scripts and the real choice
+-- of the clip: guard below, race lean, stance legs. The Orc also with his turned grip. Measured once for all cases.
 local function measure(s: any): { any }
 	if measured then
 		return measured
 	end
 	local out = {}
+	local subjects: { any } = {}
 	for _, entry in ipairs(sword.bodiesOf(s, true)) do
+		table.insert(subjects, { entry = entry, turned = false })
+		if entry.race == "Orc" then
+			table.insert(subjects, { entry = entry, turned = true })
+		end
+	end
+	for _, subject in ipairs(subjects) do
 		for step, direction in ipairs(DIRECTIONS) do
+			local entry = subject.entry
 			local client, character = sword.armed(s, entry.race, entry.body)
 			local animator = sword.animatorOf(s, client, character)
-			animator._variant = function(): string
-				return s.driver.DIRECTIONAL_LIBRARY
-			end
 			local tool = character:FindFirstChildOfClass("Tool")
+			if subject.turned then
+				entry = turnGrip(s, client, tool, entry)
+			end
 			local writer = client.writers.forCharacter(character)
 			expect(animator:playDirectional(tool, direction, 0, s.rules.WINDUP, writer), "started")
+			local run = animator.procedural
+			expect(run.variant == s.driver.DIRECTIONAL_LIBRARY, entry.name .. " plays the library cut")
+			expect((run.gripTurn ~= nil) == subject.turned, entry.name .. " wrist turn")
 			local result: any = {
 				name = entry.name .. " " .. direction,
 				step = step,
@@ -445,7 +493,7 @@ case(
 	function(s)
 		local failures: { string } = {}
 		local results = measure(s)
-		expect(#results == 24, "3 cuts for 4 races on 2 bodies, got " .. #results)
+		expect(#results == 30, "3 cuts for 4 races on 2 bodies, the Orc with both grips, got " .. #results)
 		for _, result in ipairs(results) do
 			for _, group in ipairs({ "ground", "body", "head", "left" }) do
 				if not (result.low[group] >= CLEAR) then
@@ -501,7 +549,7 @@ case(
 
 -- ===== the real MeleeAnimator =====
 
--- options: { on, shield, sneaking, race, noWorkspace }. The animator, its character, tool and world.
+-- options: { on, shield, sneaking, race, noWorkspace, noWatch }. The animator, its character, tool and world.
 local function fighter(s: any, options: any): any
 	local race = options.race or "Human"
 	local character = stance.newFighter(s, race, nil)
@@ -529,11 +577,13 @@ local function fighter(s: any, options: any): any
 				end,
 			},
 		CFrame = s.CFrame,
-		script = { Parent = {
-			WaitForChild = function(): any
-				return client.shieldWatch
-			end,
-		} },
+		script = {
+			Parent = {
+				WaitForChild = function(): any
+					return if options.noWatch then nil else client.shieldWatch
+				end,
+			},
+		},
 		require = function(target: any): any
 			return target
 		end,
@@ -612,7 +662,7 @@ case("on: own swings and those of other players play the library cuts, latched p
 	end
 end)
 
-case("on: shield clip, sneaking, directional melee and other weapons are unchanged", function(s)
+case("on: shield clip, sneaking and other weapons are unchanged", function(s)
 	local driver = s.driver
 	local shielded = fighter(s, { on = true, shield = true })
 	expect(started(shielded, "sword", 3) == driver.SHIELD, "shield clip wins")
@@ -629,30 +679,112 @@ case("on: shield clip, sneaking, directional melee and other weapons are unchang
 	for _, weaponType in ipairs({ "axe", "dagger", "sword2h" }) do
 		expect(started(world, weaponType, 1) == nil, weaponType)
 	end
-	for direction in pairs(s.race.modules.DirectionalSwing.STEPS) do
-		world.animator:playDirectional(world.tool, direction, 0, s.rules.WINDUP, world.writer)
-		expect(world.animator.procedural.variant == nil, direction)
-	end
 	world.animator:destroy()
 end)
 
-case("on: every part leaves the pose below and is back in it after the swing", function(s)
-	local world = fighter(s, { on = true })
-	local before = kit.transformsOf(world.character)
-	for step = 1, 3 do
-		started(world, "sword", step)
-		local run = world.animator.procedural
-		world.client.frames(1)
-		for part, blend in pairs(run.blends) do
-			expect(blend.from == nil and run.joints[part], part .. " starts in the pose below")
+case("every part leaves the pose below and is back in it after the swing, combo and directional", function(s)
+	for _, weaponType in ipairs({ "sword", DIRECTIONAL }) do
+		local world = fighter(s, { on = true })
+		local before = kit.transformsOf(world.character)
+		for step = 1, 3 do
+			local variant = started(world, weaponType, step)
+			expect(variant == s.driver.LIBRARY or variant == s.driver.DIRECTIONAL_LIBRARY, "library cut")
+			local run = world.animator.procedural
+			world.client.frames(1)
+			for part in pairs(run.joints) do
+				local blend = run.blends[part]
+				expect(blend and blend.from == nil, weaponType .. " " .. part .. " starts in the pose below")
+			end
+			expect(run.blends.LeftUpperLeg and run.blends.RightHand, "legs and arms")
+			world.client.frames(66)
+			expect(world.animator.procedural == nil, "over")
+			for part, transform in pairs(kit.transformsOf(world.character)) do
+				local label = string.format("%s %d %s is back", weaponType, step, part)
+				expect(angleBetween(before[part], transform) < 1, label)
+			end
 		end
-		expect(run.blends.LeftUpperLeg and run.blends.RightHand, "legs and arms")
-		world.client.frames(60)
-		expect(world.animator.procedural == nil, "over")
-		for part, transform in pairs(kit.transformsOf(world.character)) do
-			expect(angleBetween(before[part], transform) < 1, step .. " " .. part .. " is back")
+		world.animator:destroy()
+	end
+end)
+
+-- ===== the real choice of the directional cuts =====
+
+-- Starts a directional swing and checks its variant and the revision it reports.
+local function swings(s: any, world: any, direction: string, wanted: string?, label: string)
+	local step = s.race.modules.DirectionalSwing.STEPS[direction]
+	label ..= " " .. direction
+	expect(world.animator:playDirectional(world.tool, direction, 0, s.rules.WINDUP, world.writer), label)
+	local run, report = world.animator.procedural, world.reports[#world.reports]
+	expect(run.stepIndex == step and run.variant == wanted, label .. " plays " .. tostring(run.variant))
+	expect(report.poseRev == s.driver.poseRev(DIRECTIONAL, wanted, step), label .. " revision")
+end
+
+case(
+	"directional: right, left and overhead play the library cuts for every race, whatever the switch",
+	function(s)
+		for _, race in ipairs({ "Human", "Elf", "Dwarf", "Orc" }) do
+			for _, on in ipairs({ false, true }) do
+				local world = fighter(s, { on = on, race = race })
+				for _, direction in ipairs(DIRECTIONS) do
+					swings(s, world, direction, s.driver.DIRECTIONAL_LIBRARY, race)
+					expect(
+						world.reports[#world.reports].poseRev == s.combat.DIRECTIONAL_REV,
+						"library revision"
+					)
+					expect(world.animator.procedural.ownsBody == false, "does not own the body")
+					world.character.attributes.EldoriaSneaking = true -- latched
+					world.client.frames(36)
+					expect(world.animator.procedural.variant == s.driver.DIRECTIONAL_LIBRARY, "latched")
+					world.character.attributes.EldoriaSneaking = nil
+					world.client.frames(60)
+				end
+				swings(s, world, "thrust", nil, race)
+				world.animator:destroy()
+			end
 		end
 	end
+)
+
+case("directional: sneaking, a worn shield or no ShieldWatch keep the clips from before", function(s)
+	local sneaking = fighter(s, { sneaking = true })
+	local blind = fighter(s, { noWatch = true })
+	local shielded = fighter(s, { shield = true })
+	local orc = fighter(s, { shield = true, race = "Orc" })
+	for direction in pairs(s.race.modules.DirectionalSwing.STEPS) do
+		swings(s, sneaking, direction, nil, "sneaking")
+		swings(s, blind, direction, nil, "no ShieldWatch")
+		swings(s, shielded, direction, if direction == "overhead" then s.driver.SHIELD else nil, "shield")
+		swings(s, orc, direction, s.driver.ORC_SHIELD, "Orc with a shield")
+	end
+	for _, world in ipairs({ sneaking, blind, shielded, orc }) do
+		world.animator:destroy()
+	end
+end)
+
+case("directional: a corrected direction goes on in the library cut of the new one", function(s)
+	local world = fighter(s, {})
+	local strikes = 0
+	local function onStrike()
+		strikes += 1
+	end
+	world.animator:playDirectional(world.tool, "right", 0, s.rules.WINDUP, world.writer, onStrike)
+	world.client.frames(12)
+	expect(not world.animator:correctDirectional(world.tool, "right", 0.2), "the shown one stays")
+	expect(world.animator:correctDirectional(world.tool, "left", 0.2), "corrected")
+	local run = world.animator.procedural
+	expect(run.stepIndex == 2 and run.variant == s.driver.DIRECTIONAL_LIBRARY, "the left library cut")
+	expect(world.reports[#world.reports].poseRev == s.combat.DIRECTIONAL_REV, "revision")
+	world.client.frames(24)
+	expect(math.abs(run.elapsed - 0.6) < 1e-6, "at the time already passed: " .. run.elapsed)
+	world.client.frames(1)
+	expect(run.fired.Hit, "Hit")
+	expect(strikes == 1, "one strike sound")
+	world.client.frames(30)
+	world.animator:playDirectional(world.tool, "overhead", 0, s.rules.WINDUP, world.writer)
+	world.client.frames(6)
+	expect(world.animator:correctDirectional(world.tool, "thrust", 0.1), "to the thrust")
+	run = world.animator.procedural
+	expect(run.stepIndex == 4 and run.variant == nil, "which has its own clip")
 	world.animator:destroy()
 end)
 

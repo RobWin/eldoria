@@ -23,6 +23,7 @@
 	   Requires R15 joints (AnimationConstraint or Motor6D) for every keyed arm/torso part and a writer; otherwise the procedural swing is not run (soft fail, see swing()).
 	3. Neither -> default "Slash" toolanim (playDefault).
 	With the switch EldoriaLibraryCombat on, the sword combo plays the converted library cuts the same way (variant LIBRARY).
+	The directional sword plays its own library cuts without that switch (variant DIRECTIONAL_LIBRARY, see _variant).
 	With nothing usable for a weapon type, swing() returns false and EldoriaCombat keeps the original behaviour
 	(default "Slash" toolanim, immediate send).
 
@@ -258,15 +259,15 @@ end
 -- ===== swing path report =====
 
 -- Reports which path this swing takes. Facts of the tool (visual status, Tool.Grip pitch) are read defensively.
--- variant: of the clip that was tried, nil for the normal one.
-function MeleeAnimator:_report(tool, weaponType, category, variant)
+-- variant: of the clip that was tried, nil for the normal one; stepIndex: its step.
+function MeleeAnimator:_report(tool, weaponType, category, variant, stepIndex)
 	self.reported = true
 	local visual = if tool and tool.GetAttribute then tool:GetAttribute("EldoriaVisualStatus") else nil
 	self.report({
 		character = self.character,
 		category = category,
 		weaponType = weaponType,
-		poseRev = MeleePoseDriver.poseRev(weaponType, variant),
+		poseRev = MeleePoseDriver.poseRev(weaponType, variant, stepIndex),
 		visual = visual,
 		gripPitch = MeleePathReport.gripPitch(if tool then tool.Grip else nil),
 	})
@@ -281,12 +282,26 @@ local function libraryOn()
 		and workspace:GetAttribute(MeleePoseDriver.LIBRARY_SWITCH) == true
 end
 
--- The clip variant of a swing that starts now: the one of a worn shield, else the library cut when it is switched on. The
--- library cuts are made for an upright body, so a sneaking one keeps the normal clip.
+-- The clip variant of a swing that starts now: the one of a worn shield, else the library cut of the directional sword, else
+-- the one of the combo when it is switched on. The library cuts are made for an upright body, so a sneaking one keeps the
+-- normal clip.
 function MeleeAnimator:_variant(weaponType, stepIndex)
 	local variant = self:_shieldVariant(weaponType, stepIndex)
+	if variant == nil then
+		variant = self:_directionalVariant(weaponType, stepIndex)
+	end
 	if variant == nil and libraryOn() and not self:_sneaking() then
 		return MeleePoseDriver.libraryVariant(weaponType, stepIndex)
+	end
+	return variant
+end
+
+-- The directional library cuts have no shield clearance, and most steps have no shield clip that would win over them: only a
+-- body known to wear none plays them (without ShieldWatch nobody does).
+function MeleeAnimator:_directionalVariant(weaponType, stepIndex)
+	local variant = MeleePoseDriver.directionalLibraryVariant(weaponType, stepIndex)
+	if variant == nil or ShieldWatch == nil or ShieldWatch.wears(self.character) or self:_sneaking() then
+		return nil
 	end
 	return variant
 end
@@ -505,6 +520,7 @@ function MeleeAnimator:_proceduralFrame(run, writing)
 			-- A library cut keys the legs too, whose neutral is a straight leg: all its parts start and end in the pose below.
 			local open = run.ownsBody
 				or run.variant == MeleePoseDriver.LIBRARY
+				or run.variant == MeleePoseDriver.DIRECTIONAL_LIBRARY
 				or (run.guarded and run.guarded[sample.part])
 			if open and atEnd then
 				-- nil end = the guard below the swing, resolved in apply
@@ -627,9 +643,9 @@ function MeleeAnimator:_start(tool, weaponType, config, decision)
 			local reason = if step.procedural
 				then self:_stepFailure(weaponType, decision.step, variant) or "layer-refused"
 				else "no-animation-config"
-			self:_report(tool, weaponType, MeleePathReport.category(reason), variant)
+			self:_report(tool, weaponType, MeleePathReport.category(reason), variant, decision.step)
 		else
-			self:_report(tool, weaponType, MeleePathReport.PROCEDURAL, variant)
+			self:_report(tool, weaponType, MeleePathReport.PROCEDURAL, variant, decision.step)
 		end
 	end
 	local delaySeconds = decision.sendAt - os.clock()
@@ -714,7 +730,7 @@ function MeleeAnimator:playRemote(tool, weaponType, stepIndex, jointWriter)
 	return (self:_startProcedural(tool, weaponType, stepIndex))
 end
 
--- Directional melee prototype: plays the clip of `direction` (DirectionalPoseData, Hit at the end of the wind-up of
+-- Directional melee prototype: plays the clip of `direction` (see _variant; Hit at the end of the wind-up of
 -- `windup` seconds), replacing a running swing. elapsed: seconds of the wind-up already over.
 -- Sends nothing and asks no MeleeCombo; onStrike() (optional) runs when the blade starts to fall. Returns false when
 -- the clip cannot run on this body.
@@ -746,7 +762,8 @@ function MeleeAnimator:playDirectional(tool, direction, elapsed, windup, jointWr
 			else MeleePathReport.category(
 				self:_stepFailure(weaponType, stepIndex, variant) or "layer-refused"
 			),
-		variant
+		variant,
+		stepIndex
 	)
 	return started
 end

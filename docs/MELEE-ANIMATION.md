@@ -34,7 +34,8 @@ Magic staff (cast gesture): ElderStaff has `weaponType "staff"` with a generic c
   `weight(elapsed, duration, fadeIn, fadeOut)`, `stepDuration`, `markers`, `ease` (tested in
   `tests/shared/MeleeDriverCases.luau`). The type `swordDirectional` plays the four clips of `DirectionalPoseData.luau`
   instead ([DIRECTIONAL-MELEE](DIRECTIONAL-MELEE.md#client), tested in `tests/shared/DirectionalPoseCases.luau`). Every lookup takes the variant of the clip last: `"shield"`, or nil
-  for the normal one (see Overhead strike with a shield).
+  for the normal one (see Overhead strike with a shield); `"directionalLibrary"` is the library cut of a directional swing
+  (upright, no shield, not the thrust; [ANIMATION-PIPELINE](ANIMATION-PIPELINE.md#directional-library-cuts)).
 - `src/shared/Eldoria/TrailMarkers.luau`: pure trail marker state machine used by `MeleeAnimator`.
 - `src/shared/Eldoria/WeaponGrips.luau`: prototype held-weapon grip numbers per `weaponType`, read by the server's
   `makeToolInstance` (tested in `tests/shared/WeaponGripCases.luau`; see Held-weapon grip below).
@@ -389,6 +390,7 @@ weapon types play what they always played. The key poses follow a video study of
 - Choice: `MeleeAnimator` asks `ShieldWatch.wears(character)` when a swing starts and keeps the answer in `run.variant` for the
   whole swing. The own swing, the directional swing and the swings of other players take the same path. `EldoriaRaceGuard`
   reads `run.variant` for the side of the race lean. Without the `ShieldWatch` module every swing plays its normal clip.
+  Without a shield the directional `right`, `left` and `overhead` play the library cuts, proven clear (0.3 studs) standing only.
 - The clips have no left-arm keys: standing and walking the shield layer holds that arm, sneaking the crouch does. The chest
   turns at most 13.1 degrees, so the shield stays in front.
 - The swing path log shows `SHIELD_REV` of the clip as `poseRev`. Both clips have their own revision and checksum;
@@ -1237,7 +1239,7 @@ combo step, never per frame; the weapon type is not part of the change key):
 - `category` is `procedural`, `authored-track` or `default-slash (<reason>)`.
 - `poseRev` is `MeleePoseData.POSE_REV`. A test pins it to a checksum of the sword, axe, hammer, dagger, spear and staff pose
   data; editing that data fails the test until `POSE_REV` is bumped and the checksum updated. `swordDirectional` swings
-  show `DirectionalPoseData.POSE_REV`, pinned the same way.
+  show `DirectionalPoseData.POSE_REV`, pinned the same way, and the library cuts `CombatClips.DIRECTIONAL_REV` (103).
 - `visual` is the tool attribute `EldoriaVisualStatus`, `gripPitch` the rotation about X of `Tool.Grip` in degrees.
 - Reasons of a default slash: `no-animator-module` (MeleeAnimator did not load), `no-writer` (no joint writer),
   `no-pose-data` (step without pose data), `joint-missing:<part>` (first missing required part), `layer-refused`
