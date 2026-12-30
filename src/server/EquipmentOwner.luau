@@ -25,6 +25,12 @@
 	deps (optional):
 	  onChanged(p)   S5b display hook: called (pcall'd) once after every committed change of the worn pieces and
 	                 once from forget. Never on a reject. A raise is warned and changes no result. Display only.
+	  mayLeave({ instanceId, itemId, quantity, extras }) -> boolean
+	                 may this worn piece with extras leave the player? Asked before the change, only for a non-starter
+	                 piece with non-empty extras. Only true allows; any other answer, a raise or no hook does not. It
+	                 must not yield and must not change anything. The basket of takeWorn and deathDrop never carries
+	                 the extras: the instance hook of the gate (ctx.instances, depart) takes the record. So pass
+	                 mayLeave only together with that hook, or the record is lost. Nothing passes it yet.
 
 	API (player is opaque; every function is synchronous and bounded):
 	  equip(p, instanceId, slot?) -> true | false, code
@@ -39,11 +45,14 @@
 	  takeWorn(p, instanceId) -> true, nil, { itemId, count = 1, extras = {} } | false, code
 	      SERVER ONLY (a thrown weapon): exactly this worn piece leaves the slots and goes nowhere, the same
 	      contract as grants.dropStack; the caller owns the basket. Refused before any change: not loaded
-	      ('unavailable'), not worn ('not_found'), a starter piece or one with extras ('not_allowed').
+	      ('unavailable'), not worn ('not_found'), a starter piece, or one with extras unless mayLeave allows it
+	      ('not_allowed'). extras is always empty, also then: see mayLeave for who carries the record. (The basket
+	      of grants.dropStack shows the extras, but does not carry the record either.)
 	  deathDrop(p) -> { [itemId] = count }
 	      deathOutcome(mode(), state, isStarter): normal keeps everything (empty basket); hardcore
-	      removes the non-starter pieces and returns them. Idempotent, works while dead. Extras are stripped with
-	      a warning (bags store only { [itemId] = count }). When the ledger refuses, nothing drops.
+	      removes the non-starter pieces and returns them. Idempotent, works while dead. The basket has no
+	      extras (bags store only { [itemId] = count }): a piece with extras drops with a warning that they are
+	      stripped, or without it when mayLeave allows it. When the ledger refuses, nothing drops.
 	  view(p) -> { { slot, instanceId, itemId } } in SLOT_ORDER (snapshot payload, no extras)
 	  reconcileReplace(p, keepSlots?, toStash?) -> { { slot, instanceId, itemId, extras } } every piece
 	      removed (those in keepSlots, { [slot] = true }, stay worn and are not returned), all or nothing: when the ledger refuses,
@@ -120,9 +129,28 @@ function EquipmentOwner.new(deps: any): Owner
 	local mode, isStarter, warnSink = deps.mode, deps.isStarter, deps.warn
 	local onChanged = deps.onChanged
 	assert(onChanged == nil or type(onChanged) == "function", "deps.onChanged must be a function or nil")
+	local mayLeave = deps.mayLeave
+	assert(mayLeave == nil or type(mayLeave) == "function", "deps.mayLeave must be a function or nil")
 
 	local function report(text: string)
 		pcall(warnSink, "[Eldoria] equipment: " .. text)
+	end
+
+	-- Whether a worn piece may leave without its extras in the basket. Fails closed.
+	local function leaves(entry: any): boolean
+		if not hasExtras(entry) then
+			return true
+		end
+		if mayLeave == nil then
+			return false
+		end
+		local ok, allowed = pcall(mayLeave, {
+			instanceId = entry.instanceId,
+			itemId = entry.itemId,
+			quantity = 1,
+			extras = entry.extras,
+		})
+		return ok and allowed == true
 	end
 
 	-- The worn pieces as an EquipmentCore state, read from the ledger every time.
@@ -254,9 +282,9 @@ function EquipmentOwner.new(deps: any): Owner
 		end
 		for _, entry in gate.worn(player) do
 			if entry.instanceId == instanceId then
-				-- Anything but a clear "no" counts as a starter piece. A bag stores counts only, so extras cannot leave.
+				-- Anything but a clear "no" counts as a starter piece.
 				local okStarter, starter = pcall(isStarter, entry)
-				if not okStarter or starter ~= false or hasExtras(entry) then
+				if not okStarter or starter ~= false or not leaves(entry) then
 					return false, "not_allowed", nil
 				end
 				local ok = guarded("take worn", change, player, "take worn", { remove = { instanceId } })
@@ -313,7 +341,7 @@ function EquipmentOwner.new(deps: any): Owner
 		for _, entry in outcome.drop do
 			table.insert(ids, entry.instanceId)
 			basket[entry.itemId] = (basket[entry.itemId] or 0) + 1
-			if hasExtras(entry) then
+			if not leaves(entry) then
 				report(
 					"death drop strips the extras of "
 						.. tostring(entry.itemId)

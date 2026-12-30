@@ -1887,6 +1887,7 @@ local function chestWorld(s: any, contents: { [string]: number }, options: any?)
 			h.weaponClears += 1
 			h.weapons = {}
 		end,
+		unitAttributes = o.unitAttributes,
 		isLoaded = h.port.isLoaded,
 		alive = yes,
 		inRange = yes,
@@ -2204,6 +2205,71 @@ addChest("arrival 2: a chest at 896 stacks still takes every import; stacks are 
 	end
 	expect(items <= 896 - h.settlement.IMPORT_STACKS, "catalog items: " .. items)
 end)
+
+addChest(
+	"arrival with unitAttributes: 896 and 897 entries, marked ones survive import and departure",
+	function(s: any)
+		local function convert(_: string, raw: any): any
+			return { damageRoll = raw.damageRoll, enchant = nil, tag = { a = raw.damageRoll } }
+		end
+		for _, plain in ipairs({ 793, 794 }) do
+			local h = chestWorld(s, { Wood = 3 }, { unitAttributes = convert })
+			local list: { any } = {}
+			for i = 1, 100 do
+				list[i] = { itemId = "OldSword", quantity = 1, attributes = { damageRoll = i } }
+			end
+			for _ = 1, plain do
+				table.insert(list, { itemId = "OldSword", quantity = 1 })
+			end
+			fillChest(h, list)
+			local records = { { damageRoll = 501 }, { damageRoll = 502 } }
+			local extras = { weapons = { OldSword = records } }
+			h.session.import(h.player, { OldSword = 2, Stone = 1 }, "late", extras)
+			h.session.import(h.player, { OldSword = 2, Stone = 1 }, "late", extras)
+			expect(
+				h.session.testSnapshot(h.player, "late") ~= nil,
+				"stored: " .. table.concat(h.warnings, " | ")
+			)
+			expect(next(h.weapons) == nil, "importWeapons is not called")
+			local function check(limit: number, label: string)
+				local rollsSeen, units, entries = {}, 0, h.port.stashEntries(h.player)
+				for _, entry in ipairs(entries) do
+					if entry.itemId == "OldSword" then
+						units += entry.quantity
+					end
+					if entry.attributes then
+						expect(entry.quantity == 1, "one unit")
+						table.insert(rollsSeen, entry.attributes.damageRoll)
+					end
+				end
+				expect(#entries <= limit, label .. " entries: " .. #entries)
+				expect(units == plain + 102, label .. " units: " .. units)
+				expect(
+					#rollsSeen == 102 and rollsSeen[101] == 501 and rollsSeen[102] == 502,
+					label .. " marks"
+				)
+			end
+			check(896, "import")
+			expect(#h.port.stashEntries(h.player) == 896, "exactly full")
+			-- What stashEntries hands out is a copy, nested maps too.
+			local copy = h.port.stashEntries(h.player)
+			for _, entry in ipairs(copy) do
+				if entry.attributes and entry.attributes.tag then
+					entry.attributes.damageRoll = 0
+					entry.attributes.tag.a = 0
+				end
+			end
+			check(896, "after a change to the copy")
+			for _, entry in ipairs(h.store.record(h.player).entries) do
+				local tag = entry.attributes and entry.attributes.tag
+				expect(tag == nil or tag.a == entry.attributes.damageRoll, "nested copy")
+			end
+			local items, code = h.session.freeze(h.player)
+			expect(items ~= nil and items.Wood == 3, "departure: " .. tostring(code))
+			check(769, "departure") -- 768 plus the packed wood
+		end
+	end
+)
 
 addChest(
 	"arrival 3: an item without a size or stack limit lies in the chest, stays there and travels",

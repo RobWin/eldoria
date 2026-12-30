@@ -44,7 +44,7 @@ function readGlb(path) {
 const vectors = (text, key) => [...text.matchAll(new RegExp(`${key} = Vector3\\.new\\(([^)]*)\\)`, 'g'))].map((m) => m[1].split(',').map(Number));
 const near = (a, b, tolerance, what) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) <= tolerance, `${what}: ${a} != ${b}`));
 
-test('wildlife export writes fur-textured, named GLBs and the committed manifest', (t) => {
+test('wildlife export writes palette-textured, named GLBs and the committed manifest', (t) => {
   if (!blender) return t.skip('no Blender on PATH (run through mise)');
   const dir = mkdtempSync(join(tmpdir(), 'eldoria-wildlife-'));
   try {

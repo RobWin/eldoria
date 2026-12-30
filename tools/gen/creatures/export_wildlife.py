@@ -5,10 +5,13 @@ Run with Blender's bundled Python (never saves a .blend):
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
     --python tools/gen/creatures/export_wildlife.py -- [--out assets/export] [--manifest src/shared/Eldoria/WildlifeManifest.luau]
 
-Input: assets/source/<assetId>-fur.blend (UV layer "FurUV", one material with a colour, a normal and a roughness map).
-Output: one <assetId>.glb per species with the three maps embedded (at most 1024 px, under Roblox's 20 MB upload
-limit), glTF +Y up in metres (1 stud = 0.28 m), one node <assetId>__<Part> per part with an identity transform, no
-vertex colours. glTF stores roughness in the green channel of the metallicRoughness texture.
+Input: the .blend named by "source" in assets/specs/<assetId>.json (flat-colour parts: several plain Principled
+materials per part, no textures; their PaletteUV layer is not used, its cells are per-part slots).
+Output: one <assetId>.glb per species, under Roblox's 20 MB upload limit, glTF +Y up in metres (1 stud = 0.28 m), one
+node <assetId>__<Part> per part with an identity transform, flat normals, no vertex colours. All parts share ONE
+material with three embedded 256 px palette maps (colour, flat normal, roughness; the game loads them as a
+SurfaceAppearance): a 4x4 grid, one cell per source material of the species, sorted by name from the lower left. Every
+face samples the middle of its cell. glTF stores roughness in the green channel of the metallicRoughness texture.
 
 Manifest space: studs, Roblox axes (X right, Y up, forward = -Z), origin on the ground under the root. The ground
 offsets are the root's total vertical offset (root lift included) at phase i/SAMPLES (64), computed like the snap
@@ -29,6 +32,7 @@ import sys
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 sys.dont_write_bytecode = True
@@ -45,7 +49,10 @@ FLAT = {"deer": {"lie"}, "roedeer": {"lie"}, "rabbit": {"loaf"}, **qm.FLAT}  # l
 SITTING = {"rabbit": {"sit", "groom"}}  # upright on the haunches: legs must still not poke out above the torso
 LYING = {"deer": {"lie", "flee"}, "roedeer": {"lie", "flee"}, "rabbit": {"loaf", "sit", "groom", "hop", "dash"}, **qm.LYING}  # clips that lie, sit on the haunches or leap (the feet need not be the lowest point; head and tail must not be)
 REPO = HERE.parents[2]
-MAX_MAP = 1024  # px
+PALETTE_PX = 256  # px of a palette map
+PALETTE_GRID = 4  # cells per side
+PALETTE_MAX = 14  # materials per species
+PALETTE_UV = "UVMap"
 MAX_BYTES = 20 * 10**6  # Roblox upload limit
 SAMPLES = 64  # ground offsets per clip; a lying clip drops over a second, 16 samples let the body sink into the ground
 PENETRATION = 0.1  # studs the lowest vertex may sink between two stored offsets
@@ -65,27 +72,98 @@ SPECIES = [("Deer", "creatures-deer-v1", "deer", 1.0), ("RoeDeer", "creatures-ro
            ("Rooster", "creatures-rooster-v1", "rooster", 1.0), ("Goose", "creatures-goose-v1", "goose", 1.0)]
 
 
-def prepare_material(objects, asset_id):
-    """The one fur material shared by all parts, its maps limited to MAX_MAP."""
-    mats = {m for o in objects for m in o.data.materials}
-    assert len(mats) == 1 and None not in mats, f"{asset_id}: expected exactly one material"
-    mat = mats.pop()
-    mat.name = f"{asset_id}_Fur"
-    images = {n.image for n in mat.node_tree.nodes if n.type == "TEX_IMAGE"}
-    assert len(images) == 3 and None not in images, f"{asset_id}: expected a colour, a normal and a roughness map"
-    for image in images:
-        w, h = image.size
-        assert w and h, f"{asset_id}: {image.name} is not readable"
-        if max(w, h) > MAX_MAP:
-            image.scale(round(w * MAX_MAP / max(w, h)), round(h * MAX_MAP / max(w, h)))
+def srgb(c):
+    """sRGB transfer function: a linear channel (Blender's colour inputs) as stored in a colour image."""
+    c = min(max(c, 0.0), 1.0)
+    return 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
 
 
-def upload_copy(source, name):
-    """Unparented copy of a part under its upload name."""
+def face_materials(obj):
+    """The material name of every face."""
+    slots = obj.data.materials
+    names = []
+    for p in obj.data.polygons:
+        assert p.material_index < len(slots) and slots[p.material_index], f"{obj.name}: a face has no material"
+        names.append(slots[p.material_index].name)
+    return names
+
+
+def plain_colour(mat):
+    """(linear base colour, roughness) of a flat-colour material."""
+    bsdf = [n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"] if mat.node_tree else []
+    assert len(bsdf) == 1, f"{mat.name}: expected one Principled BSDF"
+    colour, roughness = bsdf[0].inputs["Base Color"], bsdf[0].inputs["Roughness"]
+    assert not colour.is_linked and not roughness.is_linked, f"{mat.name}: expected plain values, not textures"
+    return tuple(colour.default_value)[:3], roughness.default_value
+
+
+def palette_image(name, cells, colorspace):
+    """Packed PNG; cells = one stored RGB value per palette cell, from the lower left. Unused cells repeat the last one."""
+    side = PALETTE_PX // PALETTE_GRID
+    cells = cells + [cells[-1]] * (PALETTE_GRID ** 2 - len(cells))
+    grid = np.array(cells, dtype=np.float32).reshape(PALETTE_GRID, PALETTE_GRID, 3)
+    pixels = np.ones((PALETTE_PX, PALETTE_PX, 4), dtype=np.float32)
+    pixels[..., :3] = grid.repeat(side, axis=0).repeat(side, axis=1)
+    image = bpy.data.images.new(name, PALETTE_PX, PALETTE_PX, alpha=False)
+    image.colorspace_settings.name = colorspace
+    image.file_format = "PNG"
+    image.pixels.foreach_set(pixels.ravel())
+    image.pack()
+    return image
+
+
+def palette_material(objects, asset_id):
+    """(the one material of all parts, {source material name: palette cell})."""
+    names = sorted({n for o in objects for n in face_materials(o)})
+    assert 0 < len(names) <= PALETTE_MAX, f"{asset_id}: {len(names)} materials, at most {PALETTE_MAX} fit"
+    values = [plain_colour(bpy.data.materials[n]) for n in names]
+    flat = (128 / 255, 128 / 255, 1.0)
+    maps = {"color": palette_image(f"{asset_id}_color", [tuple(map(srgb, c)) for c, _r in values], "sRGB"),
+            "normal": palette_image(f"{asset_id}_normal", [flat] * len(values), "Non-Color"),
+            "roughness": palette_image(f"{asset_id}_roughness", [(r, r, r) for _c, r in values], "Non-Color")}
+
+    # same wiring as fur_texture.make_material: the glTF exporter puts the roughness into the green channel
+    mat = bpy.data.materials.new(f"{asset_id}_Palette")
+    mat.use_nodes = True
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes["Principled BSDF"]
+    uv = nodes.new("ShaderNodeUVMap")
+    uv.uv_map = PALETTE_UV
+    colour_of = {}
+    for role, image in maps.items():
+        node = nodes.new("ShaderNodeTexImage")
+        node.image = image
+        links.new(uv.outputs["UV"], node.inputs["Vector"])
+        colour_of[role] = node.outputs["Color"]
+    normal_map = nodes.new("ShaderNodeNormalMap")
+    normal_map.uv_map, normal_map.space = PALETTE_UV, "TANGENT"
+    links.new(colour_of["color"], bsdf.inputs["Base Color"])
+    links.new(colour_of["normal"], normal_map.inputs["Color"])
+    links.new(normal_map.outputs["Normal"], bsdf.inputs["Normal"])
+    links.new(colour_of["roughness"], bsdf.inputs["Roughness"])
+    bsdf.inputs["Metallic"].default_value = 0.0
+    return mat, {n: i for i, n in enumerate(names)}
+
+
+def upload_copy(source, name, mat, cells):
+    """Unparented copy of a part under its upload name, with the palette material and one UV layer: every face is a
+    small regular polygon in the middle half of its cell (not a point, a tangent needs a UV area)."""
     assert source.matrix_world == Matrix.Identity(4), f"{source.name}: transform is not identity"
-    assert [u.name for u in source.data.uv_layers] == ["FurUV"], f"{source.name}: expected the UV layer FurUV"
+    cell_of_face = [cells[n] for n in face_materials(source)]
     me = source.data.copy()
     me.name = name
+    while me.uv_layers:
+        me.uv_layers.remove(me.uv_layers[0])
+    uv = me.uv_layers.new(name=PALETTE_UV)
+    for face, cell in zip(me.polygons, cell_of_face, strict=True):
+        row, column = divmod(cell, PALETTE_GRID)
+        for k, loop in enumerate(face.loop_indices):
+            turn = 2 * math.pi * k / face.loop_total
+            uv.data[loop].uv = ((column + 0.5 + 0.2 * math.cos(turn)) / PALETTE_GRID,
+                                (row + 0.5 + 0.2 * math.sin(turn)) / PALETTE_GRID)
+    me.materials.clear()
+    me.materials.append(mat)
+    me.polygons.foreach_set("material_index", [0] * len(me.polygons))
     obj = bpy.data.objects.new(name, me)
     assert obj.name == name and me.name == name, f"name {name} already taken"
     bpy.context.scene.collection.objects.link(obj)
@@ -314,7 +392,7 @@ def ground_offsets(joints, verts, root_part, pivot, duration, fn, lift_scale, ta
 
 def export_species(asset_id, clip_set, lift_scale, out_dir, check_only=False):
     spec = json.loads((REPO / "assets/specs" / f"{asset_id}.json").read_text(encoding="utf-8"))
-    bpy.ops.wm.open_mainfile(filepath=str(REPO / "assets/source" / f"{asset_id}-fur.blend"))
+    bpy.ops.wm.open_mainfile(filepath=str(REPO / spec["source"]))
     parts, (front, rear), (left, right) = RIGS[spec["rigKind"]]
     root_part = parts[0]
     prefix = spec["creature"] + "_"
@@ -375,8 +453,8 @@ def export_species(asset_id, clip_set, lift_scale, out_dir, check_only=False):
                         check_pose(f"{asset_id}/{name}", clip_set, worst)
     if check_only:
         return entry
-    prepare_material(sources.values(), asset_id)
-    write_glb(out_dir / f"{asset_id}.glb", [upload_copy(sources[p], f"{asset_id}__{p}") for p in parts])
+    mat, cells = palette_material(sources.values(), asset_id)
+    write_glb(out_dir / f"{asset_id}.glb", [upload_copy(sources[p], f"{asset_id}__{p}", mat, cells) for p in parts])
     return entry
 
 

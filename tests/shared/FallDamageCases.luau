@@ -256,6 +256,7 @@ local function fakeServer(s: any, placeId: number): any
 			},
 		},
 	}
+	siblings.WaterProbe = s.load("src/server/WaterProbe.luau", environment)
 	siblings.FallDamage = s.load("src/server/FallDamage.luau", environment)
 	s.load("src/server/EldoriaFallDamage.server.luau", environment)
 

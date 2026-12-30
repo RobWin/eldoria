@@ -11,6 +11,10 @@ type Case = { name: string, run: (any) -> () }
 
 local START_REQUIRED = "ProfileStore.Start() must be called before ProfileStore.New"
 
+local function acceptAll(_: any): any
+	return { ok = true }
+end
+
 local function errorText(fn: () -> ()): string?
 	local ok, err = pcall(fn :: any)
 	if ok then
@@ -108,11 +112,11 @@ local cases: { Case } = {
 			for _, isStudio in ipairs({ true, false }) do
 				local rec = subject.load(isStudio)
 				rec.module.Start()
-				local store = rec.module.New("Profiles")
+				local store = rec.module.New("Profiles", nil, acceptAll)
 				assert(type(store) == "table" and store.Name == "Profiles", "New must return the store")
 				-- Argument validation still runs after Start and is not the Start error.
 				local err = errorText(function()
-					rec.module.New("")
+					rec.module.New("", nil, acceptAll)
 				end)
 				assert(
 					err ~= nil and string.find(err, "store_name cannot be an empty string", 1, true),

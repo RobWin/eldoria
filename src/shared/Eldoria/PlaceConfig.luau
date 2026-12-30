@@ -21,6 +21,7 @@ export type Boot = {
 	openDeposits: boolean, -- the settlement chest takes every item except starter tools
 	healthRegen: boolean, -- health refills by itself (EldoriaRegen); elsewhere only items heal
 	fallDamage: boolean, -- a deep fall hurts (EldoriaFallDamage)
+	drowning: boolean, -- swimming costs Energy, no air under water (EldoriaBreath)
 }
 
 local PlaceConfig = {}
@@ -51,6 +52,7 @@ local BOOT: { [Role]: Boot } = {
 		openDeposits = false,
 		healthRegen = false,
 		fallDamage = true,
+		drowning = true,
 	}),
 	hub = table.freeze({
 		role = "hub" :: Role,
@@ -66,6 +68,7 @@ local BOOT: { [Role]: Boot } = {
 		openDeposits = true,
 		healthRegen = true,
 		fallDamage = false,
+		drowning = false,
 	}),
 	realm = table.freeze({
 		role = "realm" :: Role,
@@ -81,6 +84,7 @@ local BOOT: { [Role]: Boot } = {
 		openDeposits = false,
 		healthRegen = false,
 		fallDamage = true,
+		drowning = true,
 	}),
 }
 

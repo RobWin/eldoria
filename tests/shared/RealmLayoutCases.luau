@@ -192,9 +192,20 @@ local cases: { Case } = {
 				for n, enemy in ipairs(group.enemies) do
 					local post = enemy.post
 					expect(post.group == index and post.index == n, "place in the group")
+					expect(post.size == #group.enemies, "size of the group")
 					expect(post.radius == camp.radius and post.round == camp.round, "post")
 				end
 			end
+		end,
+	},
+	{
+		name = "realm enemies: a camp is cleared by the death of its last enemy; a lone enemy is no camp",
+		run = function(s)
+			local cleared = s.enemies.campCleared
+			expect(cleared({ group = 2, size = 3 }, { 1, 1, 3 }), "only other camps live")
+			expect(not cleared({ group = 2, size = 3 }, { 1, 2 }), "a comrade lives")
+			expect(not cleared({ group = 2, size = 1 }, {}), "alone")
+			expect(not cleared(nil, {}), "no camp")
 		end,
 	},
 	{

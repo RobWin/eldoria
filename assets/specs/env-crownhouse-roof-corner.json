@@ -1,0 +1,308 @@
+{
+  "id": "env-crownhouse-roof-corner",
+  "category": "environment",
+  "description": "Crown house roof corner for L-shaped houses: one mitred piece over the 16 x 16 corner and the first 8 stud bay of both wings, hip with a light oak cap outside, valley inside, royal blue shingles.",
+  "maxTriangles": 12000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 4 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    26.52,
+    26.52,
+    9.846
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the 16 x 16 corner cell; z = 0 is the wall top (place at 14); the wings leave to +X and -Y (glTF +Z), open ends 16 from the pivot",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "tiles main",
+      "role": "wall",
+      "triangles": 773,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        25.77,
+        19.54,
+        8.87
+      ]
+    },
+    {
+      "name": "timber main",
+      "role": "wall",
+      "triangles": 727,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        26.52,
+        20.6,
+        9.85
+      ]
+    },
+    {
+      "name": "tiles wing",
+      "role": "wall",
+      "triangles": 755,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        19.54,
+        25.77,
+        8.87
+      ]
+    },
+    {
+      "name": "timber wing",
+      "role": "wall",
+      "triangles": 643,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        20.14,
+        26.07,
+        9.85
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crownhouse-roof-corner-collision.glb",
+    "proxies": [
+      {
+        "name": "COL roof 1",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 2",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 3",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 4",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 5",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 6",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 7",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 8",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 9",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 10",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 11",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 12",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 13",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 14",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 15",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 16",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 17",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 18",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 19",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 20",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 21",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 22",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 23",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 24",
+        "module": "tiles main",
+        "fidelity": "Hull",
+        "triangles": 12
+      }
+    ],
+    "note": "stepped rows of tilted slabs on the surface of the roof-bay slabs that end before the hip and the valley, one low flat box per row closes the mitre line; shingles, beams and hip cap are visual only"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crownhouse-roof-corner.blend",
+  "generator": "tools/gen/crown_house.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Grid, collision and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau.",
+  "colour": {
+    "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL) and crown_house.py (KIT_PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "oak",
+      "oak dark",
+      "oak light",
+      "plank",
+      "roof blue",
+      "roof blue dark"
+    ],
+    "studioStatus": "not uploaded; vertex colours were confirmed in Studio for sibling kits only (MeshPart.Color must be white)"
+  },
+  "exportVertexColor": true,
+  "group": "building",
+  "collisionData": "tools/studio/crown_house_data.luau (generated by tools/gen/crown_house_layout.py)",
+  "grid": {
+    "cellStuds": 8.0,
+    "segments": [
+      3,
+      3
+    ],
+    "houseDepthStuds": 16.0,
+    "yaw": "multiples of 90 degrees"
+  }
+}

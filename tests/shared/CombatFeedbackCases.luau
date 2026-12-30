@@ -29,7 +29,7 @@ local function duel(s: any): any
 		[BOW] = { id = BOW, weaponKind = "bow", weaponDamage = 10, weaponDrawTime = 0.1, weaponAmmo = "" },
 	}
 	local rec = s.newCombat(defs)
-	rec.module.start({ bow = true })
+	rec.start({ bow = true })
 	rec.friendlyFire = true
 	local attacker, victim = s.newArcher(), s.newArcher()
 	local body = victim.player.Character
@@ -271,6 +271,9 @@ local function withBow(s: any): any
 		ambience = nothing,
 		wind = nothing,
 		bumped = nothing,
+		tauntChance = function(): number
+			return 0
+		end,
 		HARD_FALL = 1,
 		newSpots = function(): any
 			return function(): any
@@ -278,6 +281,13 @@ local function withBow(s: any): any
 			end
 		end,
 	})
+	stub(eldoria, "MouthTracks", { of = nothing })
+	stub(eldoria, "MouthMotion", {
+		driver = function(): any
+			return { listen = nothing, step = nothing }
+		end,
+	})
+	stub(world.scripts, "MouthView", { show = nothing })
 	stub(eldoria, "WeatherDefs", { STATE_INSTANCE = "EldoriaWeather", ATTR = {} })
 	stub(world.scripts, "SoundBackend", {
 		start = function(): any

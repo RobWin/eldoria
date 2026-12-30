@@ -1,0 +1,164 @@
+{
+  "id": "env-toydwarf-lamp-post",
+  "category": "environment",
+  "subcategory": "light",
+  "realm": "dwarf",
+  "description": "Toy dwarf lamp post: square stone post with gold rhombs and a large amber lantern on top.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    4.18,
+    4.18,
+    11.415
+  ],
+  "boundsStuds": {
+    "min": [
+      -2.09,
+      -2.09,
+      0.0
+    ],
+    "max": [
+      2.09,
+      2.09,
+      11.415
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "footWidth": 4,
+    "innerParapetCorner": {
+      "cell": "env-toydwarf-cliff-corner-in",
+      "at": [
+        -6,
+        -6,
+        16
+      ],
+      "note": "the foot fills the gap of 2 studs that two parapets leave at an inner corner"
+    },
+    "grid": "free placement; as an inner parapet post on the 16-stud grid"
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-lamp-post",
+      "role": "visual",
+      "triangles": 476,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        4.18,
+        4.18,
+        11.415
+      ]
+    },
+    {
+      "name": "env-toydwarf-lamp-post_Neon",
+      "role": "neon",
+      "triangles": 12,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | neon colour"
+      ],
+      "note": "glowing parts; set the Neon material and add the lights below in Studio",
+      "extentStuds": [
+        1.35,
+        1.35,
+        2.025
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL foot",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          4.0,
+          4.0,
+          3.15
+        ],
+        "centerStuds": [
+          0,
+          0,
+          1.575
+        ]
+      },
+      {
+        "name": "COL post",
+        "module": "mesh",
+        "fidelity": "Box",
+        "sizeStuds": [
+          2.8,
+          2.8,
+          4.35
+        ],
+        "centerStuds": [
+          0,
+          0,
+          5.325
+        ]
+      }
+    ],
+    "note": "foot and post; the lantern is not collidable; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [
+    {
+      "positionStuds": [
+        0.0,
+        0.0,
+        9.2
+      ],
+      "colour": "#FFB347",
+      "rangeStuds": 12.5
+    }
+  ],
+  "materials": [
+    "Toy | flat colour",
+    "Toy | neon colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "uploaded in bundle 3, loaded in a local scratch place only; no systematic colour check in Studio"
+  },
+  "source": "assets/source/env-toydwarf-lamp-post.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
+  "approval": "uploaded in bundle 3, loaded in a local scratch place only - no collision in Roblox, not walk-tested",
+  "notes": "For the owner's design review."
+}

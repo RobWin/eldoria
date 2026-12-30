@@ -62,6 +62,31 @@ A fall costs a part of MaxHealth. Its height is the last ground the character st
   - Walking down more than 45 studs inside one gap is still billed as a fall.
   - A face steeper than 60 degrees counts as ground below 60 studs per second, so a slide of any length at that speed costs nothing.
 
+## Steep ground and falling water
+
+Mountains, cliffs and walls steer the route, so nobody walks, hops or swims up them ([#589](https://github.com/RobWin/eldoria/issues/589)). The numbers are in `ClimbRules`; `EldoriaClimbGuard.client` applies them to the player's own character. Tested in Lune only, not verified in Studio.
+
+- Ground steeper than 50 degrees (`MAX_SLOPE`) does not carry a character: it slides down. Intended ways reach at most 44.3 degrees; new stairs, ramps and paths must stay below 50.
+- With only such ground under the feet there is no jump. One flat spot under the feet is enough to jump. Jumping out of the water, off a ladder and out of a seat always works.
+- Climbing works only at a `TrussPart`. Stacks of thin parts that look like a ladder to the engine cannot be climbed; a new ladder needs a `TrussPart`.
+- Terrain water that drops by 4 studs or more to a neighbouring terrain cell, or by 8 studs into open air, is falling water. It carries a swimmer down with 14 studs per second (`CARRY_SPEED`). Lakes, calm rivers and the pool below a fall are not affected.
+- Known limits:
+  - The client owns the physics of its character, so a cheating client can switch this off.
+  - Small flat spots on a rough cliff still allow a jump each.
+  - A raised pool with a rim of parts 8 studs or more above the ground around it counts as falling water at its edge.
+
+## Air and swimming
+
+Nobody stays in the water forever ([#590](https://github.com/RobWin/eldoria/issues/590), owner decision 2026-12-29). The numbers are start values in `BreathRules`, not tuned in play. Tested in Lune only, not verified in Studio.
+
+- Air empties in 15 seconds while the head is under water and refills in 4 seconds above it. The air bar shows only while the air is not full.
+- Without air a character loses 10 % of MaxHealth every second. Armour does not help. Drowning is a normal death with the normal loss of the run.
+- Swimming without ground under the feet costs 2 Energy per second, so a rested character swims about 50 seconds. Energy does not come back meanwhile. Sprinting in water costs extra as on land.
+- Without Energy a swimmer sinks with 4 studs per second and loses air, until 15 Energy are back or the character is out of the water. Near the bed it no longer sinks and can walk ashore.
+- Standing in shallow water costs nothing. A new character starts with full air.
+- On in the realms and the sandbox, off in the hub (`PlaceConfig` `drowning`), like fall damage.
+- Known limits: only terrain water counts. A cheating client can refuse to sink, but the server still takes its air.
+
 ## Design work still needed
 
 Define the loss/recovery rules for death, resource respawn economy, race balance, crafting progression, enemy encounter pacing, tutorial/onboarding, multiplayer cooperation, and endgame goals. Add measurable acceptance criteria before implementation.

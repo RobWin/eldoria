@@ -1,0 +1,82 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_zombie.py --write-data; presets of assets/characters/robelior-zombie.parts.json",
+ "kit": "robelior-enemies",
+ "tiers": "names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without the mantle.",
+ "presets": [
+  {
+   "id": "zombie_common",
+   "race": "zombie",
+   "role": "shambler",
+   "tier": "Common",
+   "maxTriangles": 16000,
+   "picks": {
+    "body": "body.zombie_body",
+    "head": "head.zombie_head",
+    "eyes": "eyes.zombie_ink",
+    "face": "face.zombie_scarred",
+    "torso": "torso.zombie_rags",
+    "belt": "belt.zombie_buckle",
+    "tasset": "tasset.zombie_torn",
+    "accessory": "accessory.zombie_stitches",
+    "boots": "boots.zombie_boots"
+   }
+  },
+  {
+   "id": "zombie_uncommon",
+   "race": "zombie",
+   "role": "shambler",
+   "tier": "Uncommon",
+   "maxTriangles": 16000,
+   "picks": {
+    "body": "body.zombie_body",
+    "head": "head.zombie_head",
+    "eyes": "eyes.zombie_ink",
+    "face": "face.zombie_scarred",
+    "torso": "torso.zombie_rags",
+    "mantle": "mantle.zombie_hide",
+    "belt": "belt.zombie_buckle",
+    "tasset": "tasset.zombie_torn",
+    "accessory": "accessory.zombie_stitches",
+    "boots": "boots.zombie_boots"
+   }
+  },
+  {
+   "id": "zombie_rare",
+   "race": "zombie",
+   "role": "shambler",
+   "tier": "Rare",
+   "maxTriangles": 16000,
+   "picks": {
+    "body": "body.zombie_body",
+    "head": "head.zombie_head",
+    "eyes": "eyes.zombie_ink",
+    "face": "face.zombie_scarred",
+    "torso": "torso.zombie_rags",
+    "mantle": "mantle.zombie_hide",
+    "belt": "belt.zombie_buckle",
+    "tasset": "tasset.zombie_torn",
+    "accessory": "accessory.zombie_stitches",
+    "boots": "boots.zombie_boots"
+   }
+  },
+  {
+   "id": "zombie_legendary",
+   "race": "zombie",
+   "role": "shambler",
+   "tier": "Legendary",
+   "maxTriangles": 16000,
+   "picks": {
+    "body": "body.zombie_body",
+    "head": "head.zombie_head",
+    "eyes": "eyes.zombie_ink",
+    "face": "face.zombie_scarred",
+    "torso": "torso.zombie_rags",
+    "mantle": "mantle.zombie_hide",
+    "belt": "belt.zombie_buckle",
+    "tasset": "tasset.zombie_torn",
+    "accessory": "accessory.zombie_stitches",
+    "boots": "boots.zombie_boots"
+   }
+  }
+ ]
+}

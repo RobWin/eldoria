@@ -1,0 +1,181 @@
+{
+  "id": "env-toydwarf-ore-crystal-blue",
+  "category": "environment",
+  "subcategory": "crystal",
+  "realm": "dwarf",
+  "description": "Toy blue ore crystal: cluster of fifteen leaning six-sided crystals on granite, the small ones glowing.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    9.572,
+    6.996,
+    9.6
+  ],
+  "boundsStuds": {
+    "min": [
+      -4.652,
+      -3.284,
+      0.0
+    ],
+    "max": [
+      4.92,
+      3.712,
+      9.6
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "grid": "free placement"
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-ore-crystal-blue",
+      "role": "visual",
+      "triangles": 502,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        9.572,
+        6.996,
+        9.6
+      ]
+    },
+    {
+      "name": "env-toydwarf-ore-crystal-blue_Neon",
+      "role": "neon",
+      "triangles": 126,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | neon colour"
+      ],
+      "note": "glowing parts; set the Neon material and add the lights below in Studio",
+      "extentStuds": [
+        8.422,
+        5.622,
+        3.0
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL crystal",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          8.8,
+          6.0,
+          9.4
+        ],
+        "centerStuds": [
+          0.0,
+          0.4,
+          4.7
+        ],
+        "verticesStuds": [
+          [
+            -4.4,
+            -1.8,
+            0
+          ],
+          [
+            4.4,
+            -1.8,
+            0
+          ],
+          [
+            2.5,
+            3.4,
+            0
+          ],
+          [
+            -2.5,
+            3.4,
+            0
+          ],
+          [
+            0.3,
+            -2.6,
+            0
+          ],
+          [
+            -3.4,
+            0.4,
+            7.2
+          ],
+          [
+            3.5,
+            0.6,
+            7.6
+          ],
+          [
+            0.3,
+            0.4,
+            9.4
+          ]
+        ]
+      }
+    ],
+    "note": "one hull around the cluster; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [
+    {
+      "positionStuds": [
+        0,
+        -0.5,
+        4.0
+      ],
+      "colour": "#5FC4FF",
+      "rangeStuds": 18.0
+    }
+  ],
+  "materials": [
+    "Toy | flat colour",
+    "Toy | neon colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "uploaded in bundle, not placed; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-ore-crystal-blue.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
+  "approval": "uploaded in bundle, not placed - not checked in Roblox Studio",
+  "notes": "For the owner's design review."
+}

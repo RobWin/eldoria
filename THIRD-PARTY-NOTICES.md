@@ -19,10 +19,11 @@
 - Licence: Apache-2.0. Full text in `LICENSES/ProfileStore-Apache-2.0.txt`. The upstream repository has no NOTICE file.
 - Status: adopted as Eldoria code in `src/server/ProfileStore.luau` and not wired (ADR-0019). The file was
   first copied byte-identically (upstream blob `5b196af86a1eafa2ad5e94ef9398c483e87704ed`) and has since been modified by Eldoria: it no longer
-  equals upstream and its git blob SHA is `4bb5ec9a5ebe9a369e7e5dbe76563b9299d13add`. Modifications: modification notice at the top of the file;
+  equals upstream and its git blob SHA is `6f1481cb92148f41e71b8c9a7b9e591c2510eb05`. Modifications: modification notice at the top of the file;
   the import-time bootstrap (DataStore access check, Heartbeat update loop, BindToClose hook) moved unchanged
   into the idempotent `ProfileStore.Start()`; `ProfileStore.New` errors until `Start()` ran; `Start` added to the
-  type and API comment. Any later modification must be a separate commit, keep the modification notice in the
+  type and API comment; `ProfileStore:ReadRecordAsync` added (one uncached read of the raw stored record, no write,
+  session locking untouched; its queued part runs on its own thread, so a cancelled caller cannot leave a queue entry behind); a mandatory pre-save guard added (`ProfileStore.New` requires `check_save`; a refused save keeps the stored data, lock handling unchanged; `Profile.OnSaveRefused`; non-table `Data` no longer raises before a release). Any later modification must be a separate commit, keep the modification notice in the
   file and record its diff. The Apache-2.0 licence text must stay with every copy or substantial portion.
 
 ## FX kit textures (own work)
@@ -84,6 +85,9 @@ Deer, roe deer, rabbit and wolf models (Roblox assets 102685037446303, 111552405
   `Sword_Regular_A`), `AttackSwordARec` (attack.swordARec, `Sword_Regular_A_Rec`), `AttackSwordB` (attack.swordB,
   `Sword_Regular_B`), `AttackSwordBRec` (attack.swordBRec, `Sword_Regular_B_Rec`) and `AttackSwordC` (attack.swordC,
   `Sword_Regular_C`).
+- Also used for the sword cuts converted with the sword grip, all from `UAL2_Standard.glb`: `CombatSwordRight` (combat.swordRight,
+  `Sword_Regular_A`), `CombatSwordLeft` (combat.swordLeft, `Sword_Regular_B`), `CombatSwordOverhead` (combat.swordOverhead, the
+  last strike of `Sword_Heavy_Combo`) and `ComboSword` (combo.sword, `Sword_Regular_Combo`).
 - Source: https://quaternius.itch.io/universal-animation-library-2 (free "Standard" pack), author Quaternius. Archive checked by
   `tools/anim/fetch.py`: 18735003 bytes, sha256 `4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68`.
 - Licence: `Universal Animation Library 2[Standard]/License.txt` inside the archive states "CC0 1.0 Universal (CC0 1.0) Public

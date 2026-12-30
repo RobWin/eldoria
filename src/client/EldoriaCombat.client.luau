@@ -10,7 +10,7 @@ EldoriaHitFeedback.client.luau.
 	recovery, guard break; EldoriaBlocking: shield up) and while the own spear throw runs (EldoriaThrowing, set only on this client by EldoriaSpearThrow) a click neither animates nor sends, and a buffered or pending swing is dropped.
 	A throw starts the server's swing time, so its answer (CombatResult, source "throw") is recorded here like an own swing.
 	Directional melee prototype (docs/DIRECTIONAL-MELEE.md): when the server created the MeleeIntent remote, a click with a
-	one-handed sword sends only the direction there (mouse movement; gamepad and touch: always the same one) and never CombatSwing; without the remote nothing changes.
+	one-handed sword sends only the direction there (keyboard and mouse: the WASD keys held at the click, A left, D right, W overhead, none right; gamepad and touch: stick or swipe, else overhead) and never CombatSwing; without the remote nothing changes.
 	While the server shows a combo of this player (EldoriaCombo, ComboRules; same prototype) a click neither animates nor sends, and its end is
 	recorded like an own swing: the server starts the swing time there. The key of the combo is in EldoriaCombo.client.luau.
 	Ranged tools (RangedWeapon.isRanged) are left to EldoriaBow.client.luau: no swing, no slash.
@@ -195,7 +195,7 @@ local function directionalSwing(tool, item, intentRemote)
 end
 
 local function wireTool(tool)
-	-- Drawing the sword starts the direction sampler, so the first click already has a direction.
+	-- Drawing the sword starts the direction input, so the first click already has a direction.
 	if tool:IsA("Tool") and intentRemoteFor(ItemData.Get(tool:GetAttribute("_ItemId"))) then
 		directionInput()
 	end

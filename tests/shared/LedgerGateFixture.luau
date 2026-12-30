@@ -5,6 +5,7 @@
 -- `new(ctx)` fills in ctx.store and ctx.ops. In the game only the Port creates a record (Port.replace); here the
 -- first plan of a player does it, unless gate.leave(player) was called. Extra members of a fixture gate:
 --   store                    the LedgerStore
+--   bulk                     its bulk half (stash only), which commits past the gate as in the Port
 --   join(player), leave(player)
 --   mark(player)             a value that changes with every accepted change and with nothing else
 --   seed(player, entries)    grants carried entries as given ({ instanceId, itemId, quantity, secured, x, y,
@@ -41,7 +42,12 @@ local function wrapNew(mods: any, ctx: any): any
 			return (gate.refuse[name] or rule)(...)
 		end
 	end
-	local store = mods.LedgerStore.new({ ledger = mods.ItemLedger, rules = rules, newId = ctx.newId })
+	local store, bulk = mods.LedgerStore.new({
+		ledger = mods.ItemLedger,
+		rules = rules,
+		newId = ctx.newId,
+		bulkRules = mods.ItemLedger.makeStashRules(rules, ctx.defs),
+	})
 	local full = table.clone(ctx)
 	full.store = store
 	full.ops = ctx.rawOps
@@ -54,6 +60,7 @@ local function wrapNew(mods: any, ctx: any): any
 		})
 	gate = mods.gate.new(full)
 	gate.store = store
+	gate.bulk = bulk
 	gate.refuse = {}
 	local gone: { [any]: boolean } = {}
 	function gate.join(player: any)
@@ -81,7 +88,9 @@ local function wrapNew(mods: any, ctx: any): any
 		assert(token ~= nil, "seed refused: " .. tostring(code) .. " " .. tostring(reason))
 		assert(store.commit(player, token))
 	end
-	for _, name in { "plan", "planExchange", "planClear", "planEquipment", "planStash", "layout" } do
+	for _, name in
+		{ "plan", "planExchange", "planClear", "planEquipment", "planStash", "planAttributes", "layout" }
+	do
 		local run = gate[name]
 		gate[name] = function(player: any, ...: any): ...any
 			gate.join(player)

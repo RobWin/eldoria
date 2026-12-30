@@ -1,0 +1,31 @@
+{
+  "id": "characters-robelior-elf-cloak-v1",
+  "summary": "Flexible green cloak with gold border and leaf emblem of the Robelior elf man as one skinned mesh on ten bones, so that it swings in one piece; worn over the figure without its rigid cape.",
+  "category": "character-body",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "robelior",
+    "toy-style",
+    "elf",
+    "cloak",
+    "cape",
+    "skinned"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "132502298747002",
+      "state": "current",
+      "name": "spike_flexcloak_elf_v3-20261229"
+    }
+  ],
+  "usage": {
+    "characters": [
+      "Robelior elf man (ElfRogue enemies and Elf players) as the cloth entry of src/server/RobeliorRaceFigureManifest.luau; switched on together with robelior_figure_elf-v2"
+    ]
+  },
+  "specMissing": true,
+  "notes": "Source GLB robelior_cloak_elf-v1-20261229.glb (SHA-256 616ecd0eb147f8aeee70321526efd340a973a00598f6210c35c08f349183a254, 621372 bytes, 13516 triangles, one mesh flex_cloak, 3.5713 x 3.7966 x 0.8706 studs) by tools/gen/characters/export_robelior_cloak.py. The file is byte-identical to the test asset listed here, which another session uploaded and tried in a Play session of the hub (attached at runtime). Exported at 1 unit = 1 stud; never resize the imported part, its bones would stay. Bones CloakRoot, Cloak_L1-3, Cloak_M1-3, Cloak_R1-3, at most four weights. Front/pivot: front +Z in the GLB, back +Z in Roblox after import; the part centre sits 0, -1.2863, 1.0859 studs from the UpperTorso centre. Collision: none, display only. Review: the building agent (Claude) viewed front, side, rear and three-quarter Blender renders of the caped figure on 2026-12-29; owner acceptance pending. Runtime test 2026-12-29 (Play session of Vier Reiche, one client, code loaded at runtime from a build of this branch, nothing saved or published): the figure library built the elf man with the cloak, a player wore it and it swung while running, jumping and dodging; the enemy template showed it at rest. The client script was run as a required module, so the normal boot through a synced place is NOT tested; enemy movement, race-selection preview and many cloaks at once are not tested either; owner acceptance pending. The Model Definition of Done is still open (no spec, no owner acceptance)."
+}

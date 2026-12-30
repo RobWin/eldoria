@@ -1,0 +1,31 @@
+{
+  "id": "env-toydwarf-cliff-wall-a",
+  "summary": "Toy dwarf cliff wall A: long straight cliff module, dressed granite masonry with a gold rune band broken by rough living rock, snow on the ledges and one amber wall lantern.",
+  "category": "terrain",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "cliff",
+    "wall",
+    "granite",
+    "masonry",
+    "modular",
+    "lantern"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or on top of another cliff level; back against the mountain",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-cliff-corner-out",
+      "env-toydwarf-cliff-cap-snow",
+      "env-toydwarf-cliff-hall-gate",
+      "env-toydwarf-stairs-carved"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded in bundle 125069674205374 (2026-12-28, approved), not placed, not verified in Studio."
+}

@@ -442,8 +442,8 @@ Source: `tools/gen/ui` (Blender), output `assets/ui/frames/<name>.png`, slice ma
 
 Uploaded as Model assets through Open Cloud under user 12232298137 with the owner's approval. Own work, generated from
 the project's Blender sources by `tools/gen/creatures/export_wildlife.py`. Only referenced by
-`src/shared/Eldoria/WildlifeManifest.luau`. These uploads carry vertex colours; the script now
-writes fur-textured GLBs under the same names, whose upload will replace these ids.
+`src/shared/Eldoria/WildlifeManifest.luau`. These uploads carry vertex colours and are superseded
+(see the next tables; the current meshes are in "Wildlife models v1, toy style" below).
 
 | Species | File | Asset ID | Moderation | SHA-256 |
 |---|---|---|---|---|
@@ -452,7 +452,7 @@ writes fur-textured GLBs under the same names, whose upload will replace these i
 | Rabbit | `creatures-rabbit-v1.glb` | 103674516194980 | Approved | `2a67511d0c31215e7841ed0c151aebea48ffcc73d5ebd322b86bbfbae40669b0` |
 | Wolf | `creatures-wolf-v1.glb` | 81354793632023 | Approved | `739d3ee76d9adc247c6f4384a47f71d0aa34ee36e5bd0b7085a34c54a03da550` |
 
-## Wildlife models v1, textured (2026-12-26)
+## Wildlife models v1, textured (2026-12-26, superseded: version 1 of the ids)
 
 Uploaded as Model assets through Open Cloud under user 12232298137 with the owner's approval. Own work (project Blender
 sources with fur and feather maps), exported by `tools/gen/creatures/export_wildlife.py`. These replace the vertex-colour
@@ -473,9 +473,9 @@ uploads above in `WildlifeManifest.luau`. Seen in a local Studio play test (2026
 | Rooster | `creatures-rooster-v1-fur.glb` | 71255485119926 | Approved | `9306c35d933fccf9502392c0f385bfdb44872bd1009c370410eeb5404a43e631` |
 | Goose | `creatures-goose-v1-fur.glb` | 123707382048571 | Approved | `38186d4bce4c7152d53ef66ef68ec55b953d7442fc7e8fdc4134ac7964a5c524` |
 
-## Wildlife models v1, reshaped (2026-12-26)
+## Wildlife models v1, reshaped (2026-12-26, version 1 of these ids)
 
-Same pipeline and approval, new shapes for seven species. These replace their textured ids above.
+Same pipeline and approval, new shapes for seven species. These replace their textured ids above. Since 2026-12-29 the ids of these seven (and the other five of the textured table) hold the toy meshes as version 2; the SHA-256 values here are those of the fur files.
 
 | Species | File | Asset ID | Moderation | SHA-256 |
 |---|---|---|---|---|
@@ -486,6 +486,34 @@ Same pipeline and approval, new shapes for seven species. These replace their te
 | Pig | `creatures-pig-v1-fur2.glb` | 89776767392487 | Approved | `444423c6ee60941d86e71d1e70e972a117402fcd1f88d06e93c02b7c3e79381f` |
 | Cow | `creatures-cow-v1-fur2.glb` | 136164507191009 | Approved | `d672c4e18e1ceb957e8d9d0747e39c3e7221f170e26f85e587f7855e255075c9` |
 | Horse | `creatures-horse-v1-fur2.glb` | 95734697232570 | Approved | `74c36b670b5d67671c4fd85ad5f02333140487e97874db3b3065f5d93b9c113a` |
+
+## Wildlife models v1, toy style (2026-12-29, current)
+
+The faceted toy meshes were uploaded on 2026-12-29 **over the 12 existing asset ids** (same ids as the rows
+above that name them as current; the asset now has version/revision 2, moderation Approved). Version 1 of each id is the
+fur mesh of the tables above. Source: the toy blends `assets/source/eldoria-creatures-<species>-toy-v1.blend`, exported
+by `tools/gen/creatures/export_wildlife.py` (PR 572, merge commit 530401ce); upload files
+`%USERPROFILE%\Documents\EldoriaUpload\creatures-<species>-v1-toy2.glb`. Checked: all 12 built from main code in a
+throwaway local Studio place and animate; lie/rest poses seen for deer, roe deer, goat and wolf. No real place (hub,
+Vier Reiche) is synced yet.
+
+**Rollback needs both**: asset version 1 of the ids and the `WildlifeManifest.luau` from before commit c996a68e
+(manifest and mesh must come from the same mesh; otherwise the animal is missing or misplaced).
+
+| Species | File | Asset ID | Version | Moderation | SHA-256 |
+|---|---|---|---|---|---|
+| Deer | `creatures-deer-v1-toy2.glb` | 131860023049659 | 2 | Approved | `9f91e6e1697595958ce2e1029c911779a3693309ae2b37b4d7cba5025d4671b3` |
+| RoeDeer | `creatures-roedeer-v1-toy2.glb` | 80060817170620 | 2 | Approved | `b60f091ab8b8c46adbd7ff65e7fcc5ed8c27dd22b543eb291f0bac211b46ca2b` |
+| Rabbit | `creatures-rabbit-v1-toy2.glb` | 118744979473358 | 2 | Approved | `e145feaff2b4242273caa4aa8532e9f695d950920cff42d526337b2913e16f27` |
+| Wolf | `creatures-wolf-v1-toy2.glb` | 133244102577103 | 2 | Approved | `f1bd28b2b2761ebf96dfd95b40051f54a83617e5bd7ed4b3280e9b246ce293eb` |
+| Pig | `creatures-pig-v1-toy2.glb` | 89776767392487 | 2 | Approved | `ade9ecb921e8128032faff08f99b509b8f6f0a3eda2257390aa9197498a8fb1a` |
+| Sheep | `creatures-sheep-v1-toy2.glb` | 128274815488680 | 2 | Approved | `8e7e89c56294317b07ee692c1a40b237e4416fd6d6ae23649d6f1e7808062f93` |
+| Goat | `creatures-goat-v1-toy2.glb` | 103401732480307 | 2 | Approved | `35598cb2b68a805f44ca861bb66c06af54e7500f26393b649282ce41afe35592` |
+| Cow | `creatures-cow-v1-toy2.glb` | 136164507191009 | 2 | Approved | `7bec95fd1406033055e757a76b93a7787c773ba623f0125c43c4484956a122b7` |
+| Horse | `creatures-horse-v1-toy2.glb` | 95734697232570 | 2 | Approved | `eb8af835b152dc98cf0b0629b5d019bdf3a752bc86b1333247db4cff7e380f18` |
+| Hen | `creatures-hen-v1-toy2.glb` | 87614297042913 | 2 | Approved | `0ef6e5bd30da02fafbfeb917cec07ac7c0e6fa013a406fe867db9175764b780f` |
+| Rooster | `creatures-rooster-v1-toy2.glb` | 71255485119926 | 2 | Approved | `42ee840f3e4ac2dcd3dcef7a413dfb26f5dafab9ae122ff6362ed3294cabf2ea` |
+| Goose | `creatures-goose-v1-toy2.glb` | 123707382048571 | 2 | Approved | `bacd9ca1e42b504bddd301169fa9291a2cc93a31019d32fe2d058125a806a16c` |
 
 ## Low-poly race concept figures (2026-12-26)
 
@@ -533,8 +561,8 @@ Own work (`tools/gen/characters/export_robelior_race_figure.py`, `export_robelio
 
 | File | Figure | Type | Asset id | Moderation | SHA-256 |
 |---|---|---|---|---|---|
-| `robelior_figure_elf-v1-20261228.glb` | Elf man, green ranger | Model | 93100436695017 | Approved | `aad580e1f28741ddc4e48f893b3246be260cb6db5e71d7e9642285c50e064244` |
-| `robelior_figure_dwarf-v1-20261228.glb` | Dwarf man, rune leather and steel plate | Model | 82233702386294 | Approved | `2d3ad4ab882ca9707cad24222af4bb7f066b1cdd6e8cc8b13e4f8ca6f8001f80` |
+| `robelior_figure_elf-v1-20261228.glb` | Elf man, green ranger | Model | 93100436695017 (superseded by 129003685619999) | Approved | `aad580e1f28741ddc4e48f893b3246be260cb6db5e71d7e9642285c50e064244` |
+| `robelior_figure_dwarf-v1-20261228.glb` | Dwarf man, rune leather and steel plate (superseded by v2: closed beard) | Model | 82233702386294 | Approved | `2d3ad4ab882ca9707cad24222af4bb7f066b1cdd6e8cc8b13e4f8ca6f8001f80` |
 | `robelior_figure_orc-v1-20261228.glb` | Orc man, spiked fur harness | Model | 88132176182433 | Approved | `4aebd3dfdf7def34b6f138d4be05b24d57befc5328909acd4c5e3e2bafb32233` |
 | `robelior_bandit_a-v1-20261228.glb` | Bandit a, hooded enforcer | Model | 88602491481972 | Approved | `6a1ce91a5638fe5ed9032970282ab452e6984468337ced59eb86c7ec685e7057` |
 | `robelior_bandit_b-v1-20261228.glb` | Bandit b, raider with dreadlocks | Model | 127684222239556 | Approved | `12ff37bdaf9eace0ec65a102b350c067b1a443626d6ea76331850a168944ecf8` |
@@ -542,8 +570,24 @@ Own work (`tools/gen/characters/export_robelior_race_figure.py`, `export_robelio
 | `robelior_bandit_d-v1-20261228.glb` | Bandit d, one-eyed smuggler | Model | 120217995772565 | Approved | `2c2b91d7ac4c1e6686f174158ea95bb74b37937e9bdc742af4ad070897bef8d9` |
 | `robelior_bandit_e-v1-20261228.glb` | Bandit e, scarred cutthroat | Model | 130698752641485 | Approved | `ed1f435fb9c10a8ced8a1a10789df8e538429a92ceababb4ba4ae60d733328e2` |
 | `robelior_bandit_f-v1-20261228.glb` | Bandit f, old wolf | Model | 109278802390473 | Approved | `b226224fa943ff4ff04c9a586991dfb80b580ccd44090c1c417fc439074f8a35` |
+| `robelior_figure_dwarf-v2-20261228.glb` | Dwarf man, beard reshaped so that the mouth is visible (2026-12-29, current) | Model | 72825286555710 | Approved | `b4fc4eac2d0c1e18f1f4844e4b27dfd8fb7e41e0ed4be8df8caeb32dec28ffa4` |
+
+### Mouth packs (2026-12-29)
+
+Own work (`tools/gen/characters/export_robelior_mouths.py --pack`), uploaded by creator user id 12232298137, loaded by `src/server/MouthLibrary.luau`
+([MOUTH-MOVEMENT](../../docs/MOUTH-MOVEMENT.md)). In a disposable Studio place on 2026-12-29 all meshes loaded with their vertex colours, and names, sizes
+and triangle counts matched the files. Seen on a figure there: only the dwarf, at rest and wide open, from the front. Not run in the game.
+
+| File | Pack | Type | Asset id | Moderation | SHA-256 |
+|---|---|---|---|---|---|
+| `robelior_mouths_human.glb` | Human man, 5 faces, 15 meshes | Model | 109627192944807 | Approved | `ef2389dc5d3a436f400191e1db5d25067802f696f0abefafafdd1821fb473d9b` |
+| `robelior_mouthpack_elf.glb` | Elf man, 7 meshes | Model | 78595629256002 | Approved | `0bb525f794a1ac9ab78db1546658531773b07785cb3e89428bf6b44ca87fbf2c` |
+| `robelior_mouthpack_dwarf.glb` | Dwarf man v2, 7 meshes | Model | 117780680219008 | Approved | `6b8216b1e3a5cc026f07167091380f5f9d556e90f9f424ad5bfc129335c8fc0c` |
+| `robelior_mouthpack_orc.glb` | Orc man, 7 meshes | Model | 99368682887136 | Approved | `db82383e705fac31f6aea78346fbf167c05c30047e20590e3cf67123a62546e6` |
 
 ## Enemy models v1 (2026-12-28)
+
+Superseded by "Enemy models v3 (2026-12-29)" below; kept for provenance.
 
 Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation Approved). Exporter: `tools/gen/characters/export_enemy_glb.py` at commit 99e17bc6. No joints or animation yet.
 
@@ -558,3 +602,80 @@ Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation 
 | skeleton_warrior_legendary | 94095695732453 | 3cb6f9e08e8697ed |
 | minotaur_brute_uncommon | 100216422187464 | f9d1c7042fb1dcb5 |
 | cave_troll_common | 72747322969387 | 39becd3e44affd30 |
+
+## Test assets: one-piece torso garment (spike, 2026-12-29)
+
+Own work, not loaded by the game; only for comparing a rigid one-piece torso garment. Source:
+`tools/gen/characters/spike_one_piece_torso.py` (generators of the race figures; file stems carry their
+date 20261228, built 2026-12-29). Creator 12232298137, moderation Approved. Studio: built temporarily in
+edit mode in the Orc realm place (waist turned 55 degrees, bent 30 degrees), nothing saved or published;
+walking, attacks and player avatars not tested.
+
+| Asset | Id | GLB SHA-256 |
+|---|---|---|
+| spike_onepiece_dwarf-20261228 | 87911089267847 | 9b0880ae883ab24debd0a74e03a0063f42d049072940b1dde97c7a9ba63da0cb |
+| spike_onepiece_orc-20261228 | 83638846928674 | 0da50910d089a0ffed10d7046dd45e7b8c09cb9d63e839604917ff874c456a50 |
+| spike_onepiece_elf-20261228 | 70556196268545 | e292598ea77d23b8b3e8036c668edaba00a3c8b3fb0202da4cfa76d58e68ae16 |
+
+## Test assets: flexible elf cloak (spike, 2026-12-29)
+
+Own work, loaded as the elf cloak by `RobeliorRaceFigureManifest.luau`. Skinned one-mesh cloak (10 bones) from `tools/gen/characters/spike_flex_cloak.py`, since then
+`tools/gen/characters/export_robelior_cloak.py`. Its export `robelior_cloak_elf-v1-20261229.glb` is byte for byte the file of
+132502298747002 (same SHA-256), so that asset can be used as it is. The figure for it, `robelior_figure_elf-v2-20261229.glb`
+(without the rigid cape, SHA-256 `2020060faf4706e10ee52e4ce1b7d634b50e39e13da111787b37313190669cce`), is uploaded as **129003685619999** (2026-12-29, moderation Approved) and named in the figure manifest.
+Creator 12232298137, moderation Approved. Open Cloud kept bones and skin weights (GLB and FBX). Resizing the
+imported MeshPart does not move its bones, so export 1 unit = 1 stud. Tested in a Play session of the hub place
+(cloak attached at runtime, client-side spring drive, one client; walk, jump, dodge, wind), nothing saved.
+
+| Asset | Id | Note | SHA-256 |
+|---|---|---|---|
+| spike_flexcloak_elf glb | 98828734367975 | superseded (metre scale) | bb4ab4d685e9dbd40ee507d609f00291a423e7be1435c6b2288395be0de7bbb1 |
+| spike_flexcloak_elf fbx | 98993388416342 | superseded (cm scale) | 35b2d6e2be687a9ce9dda3b17087365235c0e7a7f86e7b1c2be9e621c8614c18 |
+| spike_flexcloak_elf_studs glb | 124875844856472 | superseded (still metre scale) | ede6b5432c4b93de9971b459dac278f522780a3f84ac9b3e030554eab9fb95ba |
+| spike_flexcloak_elf_v3 glb | 132502298747002 | stud scale, tested | 616ecd0eb147f8aeee70321526efd340a973a00598f6210c35c08f349183a254 |
+
+## Enemy models v3 (2026-12-29)
+
+Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation Approved). Exporter: `tools/gen/characters/export_enemy_glb.py` at commit 5810872c. No joints or animation in the assets; not inserted or tested in Studio.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| orc_warrior_common | 73949395468578 | 143b146a415954db |
+| orc_warrior_rare | 137211204509314 | acd6040dc1c61e1e |
+| orc_raider_light | 99857538161772 | b39aed82d70bb1ec |
+| skeleton_warrior_common | 113034952722734 | 3d301d611aab7e47 |
+| skeleton_warrior_uncommon | 115128357887852 | 5e15d4689930ef4a |
+| skeleton_warrior_rare | 73386239428231 | edb0161092b56885 |
+| skeleton_warrior_legendary | 88850982380041 | 9b1e6714649049d7 |
+| minotaur_brute_uncommon | 118553456968865 | ebb32bdc0bfb5ddd |
+| cave_troll_common | 86169978859342 | 91911970c77163d5 |
+
+### Toy goblin and kobold (2026-12-29, GLB v2)
+
+Part of this section because `enemy_rig_data.mjs` reads it; the exporter commit above does not apply. Exported with `export_enemy_glb.py` from the branch state of commit 5b05aea0. All moderation Approved (creator 12232298137). Loaded in a Studio edit view (static). Wired behind switch `EldoriaEnemyRigs` (default off). Studio playtest in a throwaway place 2026-12-29: 4 goblins and 2 kobolds spawned rigged with weapons, walked and attacked (not all presets, not the Warlord).
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| goblin_common | 95744244694459 | c68c77c3d2122929 |
+| goblin_uncommon | 130083377113143 | 411e699c9319385e |
+| goblin_rare | 131669437214177 | 543ecfe814e135fb |
+| goblin_legendary | 74377981577928 | febb5a0d4ba8a0d2 |
+| kobold_common | 123646921859503 | 8c5cf8a1c005f1d3 |
+| kobold_uncommon | 133165049341989 | 8340c82bc73adac3 |
+| kobold_rare | 78124868527148 | 628c006ab0019188 |
+| kobold_legendary | 114753523716323 | eaf106f2a8cd33ab |
+
+## Toy zombie and skeleton archer (2026-12-29)
+
+Uploaded only, not wired into the game. Static Models, all moderation Approved (creator 12232298137). Exported with `export_enemy_glb.py`: skeleton archer (GLB v2) from the branch state of commit 5b05aea0, loaded in a Studio edit view (static); zombie (GLB v3) from the branch state of commit eb858129, not loaded or tested in Studio.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| skeleton_archer_common | 113753272991524 | 53c6d737650b6002 |
+| skeleton_archer_uncommon | 72113063888670 | c2fb0d674baa1cb1 |
+| skeleton_archer_rare | 74963091481333 | 7cf1c7bb41ccb8be |
+| skeleton_archer_legendary | 93374587583771 | 976096cffe76986f |
+| zombie_common | 81716981538091 | 6a17c9616978184c |
+| zombie_uncommon | 97816003284733 | b06b885b358f36a3 |
+| zombie_rare | 105811620024786 | 83f92fdd21bd9a44 |
+| zombie_legendary | 92004651791255 | 66dbeffb0879087d |

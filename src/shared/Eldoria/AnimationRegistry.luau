@@ -32,7 +32,8 @@ AnimationRegistry.HARVEST_SEQ_ATTRIBUTE = "EldoriaHarvestSeq"
 AnimationRegistry.HARVEST_FALLBACK = "harvest.gather"
 AnimationRegistry.HARVEST_PRIORITY = 80 -- over the movement poses (50), under melee, bow and throw (100)
 AnimationRegistry.MOVEMENT_PRIORITY = 35 -- lowest layer (MovementClips.ORDER), under the race guard (40)
-AnimationRegistry.COMBAT_PRIORITY = 100 -- the melee layer; MeleeAnimator plays combat.* through CombatClips
+AnimationRegistry.COMBAT_PRIORITY = 100 -- the melee layer; MeleeAnimator plays the KayKit combat.* cuts through CombatClips
+-- combat.sword* and combo.sword (UAL2, sword grip) are data only so far. A combo numbers its markers per damaging strike.
 -- PROVISIONAL: the shield clips are full-body (UAL2), so at the melee layer they would override the whole pose. Real
 -- value and a left-arm-only mask are decided when the shield playback is wired in; nothing plays them yet.
 AnimationRegistry.SHIELD_PRIORITY = 90
@@ -181,6 +182,57 @@ local entries: { [string]: Entry } = {
 		loop = false,
 		markers = { "TrailOn", "Hit", "TrailOff", "End" },
 		category = "combat",
+		weaponType = "sword",
+	},
+	["combat.swordRight"] = {
+		id = "combat.swordRight",
+		clip = "CombatSwordRight",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.COMBAT_PRIORITY,
+		loop = false,
+		markers = { "TrailOn", "Hit", "TrailOff", "End" },
+		category = "combat",
+		weaponType = "sword",
+	},
+	["combat.swordLeft"] = {
+		id = "combat.swordLeft",
+		clip = "CombatSwordLeft",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.COMBAT_PRIORITY,
+		loop = false,
+		markers = { "TrailOn", "Hit", "TrailOff", "End" },
+		category = "combat",
+		weaponType = "sword",
+	},
+	["combat.swordOverhead"] = {
+		id = "combat.swordOverhead",
+		clip = "CombatSwordOverhead",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.COMBAT_PRIORITY,
+		loop = false,
+		markers = { "TrailOn", "Hit", "TrailOff", "End" },
+		category = "combat",
+		weaponType = "sword",
+	},
+	["combo.sword"] = {
+		id = "combo.sword",
+		clip = "ComboSword",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.COMBAT_PRIORITY,
+		loop = false,
+		markers = {
+			"TrailOn1",
+			"Hit1",
+			"TrailOff1",
+			"TrailOn2",
+			"Hit2",
+			"TrailOff2",
+			"TrailOn3",
+			"Hit3",
+			"TrailOff3",
+			"End",
+		},
+		category = "combo",
 		weaponType = "sword",
 	},
 	["shield.idle"] = {

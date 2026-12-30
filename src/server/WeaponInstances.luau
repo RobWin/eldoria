@@ -21,6 +21,18 @@
 	contains the class damage index (WeaponStats; not row.damage, so it is never applied twice). The rows'
 	damageMin/damageMax are not used. Rarity and wear are applied in resolve(), never stored in the roll.
 	A row without `damage` (a shield) has the fixed damageRoll 1 and the effective damage 0.
+
+	Attributes (ADR 0027 slice 4b-1, NOT wired): toAttributes and fromAttributes convert a record to the attributes of
+	an owned entry and back: { rarity, damageRoll, durability, maxDurability, rev, enchant? }. rev is condition.rev.
+	The item id and the identity belong to the entry: its instance id replaces the uid. condition.ops is dropped on
+	purpose, because every repair fills it and the journal owns replay protection. Anything else that the attributes
+	cannot hold is refused, never dropped. attributeRules gives the owner of the entries one rule per row; it knows no
+	catalog numbers, so a changed definition makes no owned item illegal. The converters check the exact ranges.
+
+	normalize (ADR 0027 slice 4b-2 step 4, NOT wired) brings attributes of an older catalog into the ranges of the
+	current one, so that fromAttributes takes them: the durability keeps its share of the maximum, the damage roll is
+	clamped into the current range. The clamp keeps no share: after a large buff every old weapon has the lowest roll,
+	after a large nerf the highest one.
 ]]
 
 export type Record = {
@@ -54,10 +66,14 @@ WeaponInstances.SCHEMA_VERSION = 1
 WeaponInstances.MAX_RECORDS_PER_PLAYER = 64 -- held plus stashed; beyond it no NEW record is rolled
 WeaponInstances.MAX_LOOSE_PER_PLAYER = 64 -- oldest out first
 WeaponInstances.MAX_IMPORT_PER_PLAYER = 128 -- records that already exist elsewhere may exceed the cap
+-- Note: Settlement.MAX_IMPORT_UNITS (shared) mirrors this value as the same cap on marked units entering the chest.
 -- Shields have their own budget for each of the three limits above, so weapons can never use it up: 7 in the grid, 1
 -- worn, 20 in the settlement chest (Settlement.STASH_CAPACITY), plus a margin.
 WeaponInstances.MAX_SHIELD_RECORDS = 32
 WeaponInstances.LOW_DURABILITY = 0.25 -- share of the maximum at which the owner is warned
+-- Bounds of stored attributes, independent of the catalog: the largest base of ItemRules, and that times Legendary.
+WeaponInstances.MAX_DAMAGE_ROLL = 1000000
+WeaponInstances.MAX_DURABILITY = 3000000
 
 local CAP = WeaponInstances.MAX_RECORDS_PER_PLAYER
 local LOOSE_CAP = WeaponInstances.MAX_LOOSE_PER_PLAYER
@@ -75,6 +91,32 @@ end
 
 local function isInt(n: any): boolean
 	return isFinite(n) and n % 1 == 0 and math.abs(n) < 9007199254740992
+end
+
+local function keySet(...: string): { [string]: boolean }
+	local set: { [string]: boolean } = {}
+	for _, key in { ... } do
+		set[key] = true
+	end
+	return set
+end
+
+local RECORD_KEYS = keySet("uid", "itemId", "rarity", "damageRoll", "condition", "rev", "schemaVersion")
+local CONDITION_KEYS = keySet("rarity", "durability", "maxDurability", "enchant", "rev", "ops")
+local ATTRIBUTE_KEYS = keySet("rarity", "damageRoll", "durability", "maxDurability", "rev", "enchant")
+local ENCHANT_KEYS = keySet("element", "charges", "maxCharges")
+
+-- A plain table without any other key.
+local function hasOnly(value: any, allowed: { [string]: boolean }): boolean
+	if type(value) ~= "table" or getmetatable(value) ~= nil then
+		return false
+	end
+	for key in pairs(value) do
+		if not allowed[key] then
+			return false
+		end
+	end
+	return true
 end
 
 local function mul32(a: number, b: number): number
@@ -252,6 +294,171 @@ function WeaponInstances.new(deps: any): (any, { string })
 		return #errors == 0, errors
 	end
 
+	-- The condition that attributes describe, sharing no table with them. Their keys were checked before.
+	local function conditionOf(attributes: any): any
+		return {
+			rarity = attributes.rarity,
+			durability = attributes.durability,
+			maxDurability = attributes.maxDurability,
+			enchant = if attributes.enchant ~= nil then table.clone(attributes.enchant) else nil,
+			rev = attributes.rev,
+			ops = {},
+		}
+	end
+
+	local function attributeRule(row: any): (any) -> (boolean, string?)
+		local highest = if isDamageFree(row) then 1 else WeaponInstances.MAX_DAMAGE_ROLL
+		return function(attributes: any): (boolean, string?)
+			if
+				not hasOnly(attributes, ATTRIBUTE_KEYS)
+				or (attributes.enchant ~= nil and not hasOnly(attributes.enchant, ENCHANT_KEYS))
+			then
+				return false, "unknown-attribute"
+			end
+			local roll = attributes.damageRoll
+			if not isInt(roll) or roll < 1 or roll > highest then
+				return false, "bad-damage-roll"
+			end
+			if
+				not itemRules.validate(conditionOf(attributes))
+				or attributes.maxDurability > WeaponInstances.MAX_DURABILITY
+			then
+				return false, "bad-condition"
+			end
+			return true, nil
+		end
+	end
+
+	local ruleById: { [string]: (any) -> (boolean, string?) } = {}
+	for itemId, row in pairs(rowById) do
+		ruleById[itemId] = attributeRule(row)
+	end
+
+	-- { [itemId] = rule(attributes) -> true | false, code } for every row, as a new table. Pure.
+	function api.attributeRules(): { [string]: (any) -> (boolean, string?) }
+		return table.clone(ruleById)
+	end
+
+	-- The attributes of a record, or nil plus a code (and the problems): unknown-definition, invalid-record,
+	-- unsupported-rev (a record rev other than 1 has no place), unrepresentable (a field the attributes do not know).
+	function api.toAttributes(record: any, def: any): ({ [string]: any }?, string?, string?)
+		if type(record) ~= "table" then
+			return nil, "invalid-record", "record is not a table"
+		end
+		if not hasOnly(record, RECORD_KEYS) then
+			return nil, "unrepresentable", "record"
+		end
+		local rule = if type(record.itemId) == "string" then ruleById[record.itemId] else nil
+		if rule == nil or type(def) ~= "table" then
+			return nil, "unknown-definition", nil
+		end
+		if record.rev ~= 1 then
+			return nil, "unsupported-rev", nil
+		end
+		local ok, errors = api.validate(record, def)
+		if not ok then
+			return nil, "invalid-record", table.concat(errors, "; ")
+		end
+		local condition = record.condition
+		if not hasOnly(condition, CONDITION_KEYS) then
+			return nil, "unrepresentable", "condition"
+		elseif condition.enchant ~= nil and not hasOnly(condition.enchant, ENCHANT_KEYS) then
+			return nil, "unrepresentable", "enchant"
+		end
+		local attributes = {
+			rarity = record.rarity,
+			damageRoll = record.damageRoll,
+			durability = condition.durability,
+			maxDurability = condition.maxDurability,
+			rev = condition.rev,
+			enchant = if condition.enchant ~= nil then table.clone(condition.enchant) else nil,
+		}
+		local fits, code = rule(attributes)
+		if not fits then
+			return nil, "unrepresentable", code
+		end
+		return attributes, nil, nil
+	end
+
+	-- The record of attributes, or nil plus a code (and the problems): unknown-definition, no-attributes (the caller
+	-- decides what a unit without a roll gets), invalid-attributes (the rule refuses them), invalid-record (outside the
+	-- exact ranges of the definition, or a bad uid). `uid` is a fresh uid of this server for this item.
+	function api.fromAttributes(itemId: any, attributes: any, def: any, uid: any): (Record?, string?, string?)
+		local rule = if type(itemId) == "string" then ruleById[itemId] else nil
+		if rule == nil or type(def) ~= "table" then
+			return nil, "unknown-definition", nil
+		end
+		if attributes == nil then
+			return nil, "no-attributes", nil
+		end
+		local fits, code = rule(attributes)
+		if not fits then
+			return nil, "invalid-attributes", code
+		end
+		local record: Record = {
+			uid = uid,
+			itemId = itemId,
+			rarity = attributes.rarity,
+			damageRoll = attributes.damageRoll,
+			condition = conditionOf(attributes),
+			rev = 1,
+			schemaVersion = WeaponInstances.SCHEMA_VERSION,
+		}
+		local ok, errors = api.validate(record, def)
+		if not ok then
+			return nil, "invalid-record", table.concat(errors, "; ")
+		end
+		return record, nil, nil
+	end
+
+	-- Attributes in the ranges of the current definition, as a new table, or nil plus a code: unknown-definition,
+	-- no-attributes, invalid-attributes (damaged, whatever the catalog says), invalid-damage (the definition gives no
+	-- usable result). Pure; normalizing twice changes nothing more.
+	function api.normalize(itemId: any, attributes: any, def: any): ({ [string]: any }?, string?)
+		local row = if type(itemId) == "string" then rowById[itemId] else nil
+		if row == nil or type(def) ~= "table" then
+			return nil, "unknown-definition"
+		end
+		if attributes == nil then
+			return nil, "no-attributes"
+		end
+		-- Not the rule of the row: only its roll limit of 1 (a shield) may judge the result; the global bounds hold for
+		-- input. conditionOf clones the enchantment, so that has to be a table by then.
+		if
+			not hasOnly(attributes, ATTRIBUTE_KEYS)
+			or (attributes.enchant ~= nil and not hasOnly(attributes.enchant, ENCHANT_KEYS))
+			or not isInt(attributes.damageRoll)
+			or attributes.damageRoll < 1
+			or attributes.damageRoll > WeaponInstances.MAX_DAMAGE_ROLL
+			or not itemRules.validate(conditionOf(attributes))
+			or attributes.maxDurability > WeaponInstances.MAX_DURABILITY
+		then
+			return nil, "invalid-attributes"
+		end
+		local low, high = rangeOf(row, def.Damage)
+		if low == nil or high == nil then
+			return nil, "invalid-damage"
+		end
+		local newMax = itemRules.maxDurability(row.baseDurability, attributes.rarity)
+		local durability = attributes.durability
+		if durability > 0 then
+			-- Multiplied first: an unchanged maximum gives the same number. Only a broken weapon is broken.
+			durability = math.max(1, math.floor(durability * newMax / attributes.maxDurability))
+		end
+		local out = {
+			rarity = attributes.rarity,
+			damageRoll = math.clamp(attributes.damageRoll, low, high),
+			durability = durability,
+			maxDurability = newMax,
+			rev = attributes.rev,
+			enchant = if attributes.enchant ~= nil then table.clone(attributes.enchant) else nil,
+		}
+		if not ruleById[itemId](out) then
+			return nil, "invalid-damage"
+		end
+		return out, nil
+	end
+
 	-- The record of unit k; nil plus a reason when the inputs or the definition are unusable.
 	function api.deriveRecord(row: any, def: any, salt: number, userId: number, k: number): (Record?, string?)
 		if type(row) ~= "table" or rowById[row.id] ~= row or type(def) ~= "table" then
@@ -324,6 +531,56 @@ function WeaponInstances.new(deps: any): (any, { string })
 			return a.condition.durability > b.condition.durability
 		end
 		return a.damageRoll > b.damageRoll
+	end
+
+	-- Removal comparator for grid entries (flat attribute fields, see the grid translator): true when `a` goes
+	-- before `b`. Strict. Consistent with takeWorst's `better`: a unit without valid attributes forms one class that
+	-- goes first (the cap leaves such units, see ensureForOwned); entries of an item without a weapon row are equal.
+	-- Ties are left to the caller (quantity, then highest instanceId). Unwired: nothing passes it yet.
+	local function unitOf(entry: any): Record?
+		if type(entry) ~= "table" then
+			return nil
+		end
+		local rule = ruleById[entry.itemId]
+		if rule == nil then
+			return nil
+		end
+		local attributes: any = {}
+		for key in pairs(ATTRIBUTE_KEYS) do
+			attributes[key] = entry[key]
+		end
+		if attributes.enchant ~= nil and type(attributes.enchant) ~= "table" then
+			return nil
+		end
+		local ok, fits = pcall(rule, attributes)
+		if not ok or not fits then
+			return nil
+		end
+		return {
+			uid = "",
+			itemId = entry.itemId,
+			rarity = attributes.rarity,
+			damageRoll = attributes.damageRoll,
+			condition = conditionOf(attributes),
+			rev = 1,
+			schemaVersion = WeaponInstances.SCHEMA_VERSION,
+		}
+	end
+
+	function api.worse(a: any, b: any): boolean
+		if
+			type(a) ~= "table"
+			or type(b) ~= "table"
+			or ruleById[a.itemId] == nil
+			or ruleById[b.itemId] == nil
+		then
+			return false
+		end
+		local ua, ub = unitOf(a), unitOf(b)
+		if ua == nil or ub == nil then
+			return ua == nil and ub ~= nil
+		end
+		return a.itemId == b.itemId and better(ub, ua)
 	end
 
 	-- The first of equals wins, so a k-ordered array prefers the lower k.

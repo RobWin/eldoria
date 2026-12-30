@@ -1,0 +1,32 @@
+{
+  "id": "env-toyorc-hall-in-door-frame",
+  "summary": "Inside face of the great hall entrance, two cells wide: round stone arch of big voussoirs in a timber frame with iron plates, two curved ivory horns over the beam, sloped stone footings and two lanterns on brackets; passage 12.4 wide, 12.2 high.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "arch",
+    "door",
+    "hall",
+    "horn",
+    "interior",
+    "lantern",
+    "modular",
+    "orc",
+    "outer-zone",
+    "toy",
+    "tusk"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat paving, entrance side of the hall, front (-Y) to the room",
+    "maxSlopeDeg": 2,
+    "goesWith": [
+      "env-toyorc-hall-in-panel-stone",
+      "env-toyorc-hall-in-panel-banner",
+      "env-toyorc-hall-in-post-beam"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-hall-in-door-frame.json. Kit rules, composition and review record: docs/TOY-ORC-HALL.md. Built only: not uploaded, not imported, not placed, not walk-tested. No owner approval of the design is recorded. Interior of the great hall, part of the outer orc zone set; replaces no old model."
+}

@@ -1,0 +1,350 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_zombie.py --write-data (tables NOTES / BUILDERS there)",
+ "kit": "robelior-enemies",
+ "maxTriangles": 16000,
+ "owners": [
+  "enemies"
+ ],
+ "ownerSessions": {
+  "enemies": "enemy session (tools/gen/characters/enemy_zombie.py, preset file assets/characters/robelior-zombie.presets.json)"
+ },
+ "states": {
+  "blender": [
+   "none",
+   "in-progress",
+   "done"
+  ],
+  "uploaded": [
+   "none",
+   "done"
+  ],
+  "usable": [
+   "none",
+   "done"
+  ]
+ },
+ "parts": [
+  {
+   "id": "body.zombie_body",
+   "slot": "body",
+   "fits": [
+    "zombie"
+   ],
+   "fitting": {
+    "zombie": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-zombie-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Blocky R15 body: dark under layer, bare pale green arms, block fists and legs, olive hips.",
+   "owner": "enemies",
+   "meshes": [
+    "body__zombie_body__LeftFoot__fixed",
+    "body__zombie_body__LeftHand__fixed",
+    "body__zombie_body__LeftLowerArm__fixed",
+    "body__zombie_body__LeftLowerLeg__fixed",
+    "body__zombie_body__LeftUpperArm__fixed",
+    "body__zombie_body__LeftUpperLeg__fixed",
+    "body__zombie_body__LowerTorso__fixed",
+    "body__zombie_body__RightFoot__fixed",
+    "body__zombie_body__RightHand__fixed",
+    "body__zombie_body__RightLowerArm__fixed",
+    "body__zombie_body__RightLowerLeg__fixed",
+    "body__zombie_body__RightUpperArm__fixed",
+    "body__zombie_body__RightUpperLeg__fixed",
+    "body__zombie_body__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-zombie-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-29 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "head.zombie_head",
+   "slot": "head",
+   "fits": [
+    "zombie"
+   ],
+   "fitting": {
+    "zombie": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-zombie-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Pale green head in the shape of the player head (shared Robelior form).",
+   "owner": "enemies",
+   "meshes": [
+    "head__zombie_head__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-zombie-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-29 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "eyes.zombie_ink",
+   "slot": "eyes",
+   "fits": [
+    "zombie"
+   ],
+   "fitting": {
+    "zombie": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-zombie-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Black oval eyes.",
+   "owner": "enemies",
+   "meshes": [
+    "eyes__zombie_ink__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-zombie-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-29 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "face.zombie_scarred",
+   "slot": "face",
+   "fits": [
+    "zombie"
+   ],
+   "fitting": {
+    "zombie": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-zombie-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Angry brows, smirk, stitched scar on the cheek and on the back of the head.",
+   "owner": "enemies",
+   "meshes": [
+    "face__zombie_scarred__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-zombie-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-29 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "torso.zombie_rags",
+   "slot": "torso",
+   "fits": [
+    "zombie"
+   ],
+   "fitting": {
+    "zombie": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-zombie-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Brown vest with a strap from the left shoulder to the right hip and cross stitches down the back.",
+   "owner": "enemies",
+   "meshes": [
+    "torso__zombie_rags__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-zombie-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-29 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "mantle.zombie_hide",
+   "slot": "mantle",
+   "fits": [
+    "zombie"
+   ],
+   "fitting": {
+    "zombie": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-zombie-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Torn hide mantle over the shoulders with ragged edges.",
+   "owner": "enemies",
+   "meshes": [
+    "mantle__zombie_hide__LeftUpperArm__fixed",
+    "mantle__zombie_hide__RightUpperArm__fixed",
+    "mantle__zombie_hide__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-zombie-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-29 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "accessory.zombie_stitches",
+   "slot": "accessory",
+   "fits": [
+    "zombie"
+   ],
+   "fitting": {
+    "zombie": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-zombie-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Stitched scars on both arms.",
+   "owner": "enemies",
+   "meshes": [
+    "accessory__zombie_stitches__LeftLowerArm__fixed",
+    "accessory__zombie_stitches__LeftUpperArm__fixed",
+    "accessory__zombie_stitches__RightLowerArm__fixed",
+    "accessory__zombie_stitches__RightUpperArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-zombie-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-29 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "belt.zombie_buckle",
+   "slot": "belt",
+   "fits": [
+    "zombie"
+   ],
+   "fitting": {
+    "zombie": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-zombie-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Broad belt with square gold buckle.",
+   "owner": "enemies",
+   "meshes": [
+    "belt__zombie_buckle__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-zombie-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-29 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "tasset.zombie_torn",
+   "slot": "tasset",
+   "fits": [
+    "zombie"
+   ],
+   "fitting": {
+    "zombie": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-zombie-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Ragged tunic skirt over the thighs with red stains (front left, rear right) and a cross stitch on the back.",
+   "owner": "enemies",
+   "meshes": [
+    "tasset__zombie_torn__LeftUpperLeg__fixed",
+    "tasset__zombie_torn__RightUpperLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-zombie-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-29 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "boots.zombie_boots",
+   "slot": "boots",
+   "fits": [
+    "zombie"
+   ],
+   "fitting": {
+    "zombie": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-zombie-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Big brown boots with cuffs and dark soles.",
+   "owner": "enemies",
+   "meshes": [
+    "boots__zombie_boots__LeftFoot__fixed",
+    "boots__zombie_boots__LeftLowerLeg__fixed",
+    "boots__zombie_boots__RightFoot__fixed",
+    "boots__zombie_boots__RightLowerLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-zombie-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "done",
+     "evidence": "Uploaded 2026-12-29 (moderation Approved) inside the static preset Models of this enemy, see assets/catalog/roblox-asset-ids.md."
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+  "id": "enemy-kobold-v1",
+  "summary": "Enemy Kobold in the blocky toy style of the owner's enemy overview sheet: orange head shaped like the player head with wide pointed ears, headband with side flaps and goggles on the forehead, brown leather vest with diagonal strap, belt with square gold buckle, two pouches and a wrench, split leather skirt, bracers, orange block fists, dark trousers, big brown boots and a backpack with a bedroll. 15 rigid R15 parts plus separate gear meshes; head part top 5.0 studs; hands empty.",
+  "category": "character-body",
+  "realms": [],
+  "tags": [
+    "enemy",
+    "kobold",
+    "r15"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "123646921859503",
+      "state": "current",
+      "name": "kobold_common"
+    },
+    {
+      "type": "Model",
+      "id": "133165049341989",
+      "state": "current",
+      "name": "kobold_uncommon"
+    },
+    {
+      "type": "Model",
+      "id": "78124868527148",
+      "state": "current",
+      "name": "kobold_rare"
+    },
+    {
+      "type": "Model",
+      "id": "114753523716323",
+      "state": "current",
+      "name": "kobold_legendary"
+    }
+  ],
+  "usage": {
+    "characters": [
+      "enemy-kobold"
+    ]
+  },
+  "notes": "Uploaded 2026-12-29 (moderation Approved) as static v2 Models, loaded in a Studio edit view (static). The uploaded ids are the previous head version (coarser head mesh); the current meshes are built and rendered only, not uploaded. Wired behind switch EldoriaEnemyRigs (default off) through src/server/EnemyRigData.luau; Studio playtest in a throwaway place 2026-12-29: 4 goblins and 2 kobolds spawned rigged with weapons, walked and attacked (not all presets, not the Warlord). PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-toy.test.mjs. Head part top 5.0 studs; figure top 5.058 studs. Triangles: common 17372, uncommon 17372, rare 17804, legendary 17804 against a cap of 19000. Head: the common head of the player races (robelior_head.Form of commit f27af97b, plain widths) with the player brows and smirk, in the smooth head mesh of the player; lighter eyes and neck than the player head.  Only the default preset is in the .blend. Hands empty: the game attaches weapons at runtime (src/server/EnemyWeapons.luau, template Kobold); attached to the rig at runtime (seen in that playtest). Gaps against the sheet: simpler backpack, bedroll ends and wrench, no buckles on the shoulder straps; goggles smaller than painted; the face sits slightly lower than on the player head so the goggles clear the brows; the headband side flaps are plain strips; the pouch at his left sits on the front of the hip, not on its side. Flat vertex colours, no wear texture. Body, hands and gear stay as before (rounded blocks, block fists, as on the player figures). Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-29 (not reviewed by the owner).",
+  "parts": "assets/characters/robelior-kobold.parts.json"
+}

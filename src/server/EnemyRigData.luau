@@ -86,9 +86,9 @@ return {
 			},
 		},
 		presets = {
-			{ id = "orc_warrior_common", assetId = 101740304507239, meshCount = 38 },
-			{ id = "orc_warrior_rare", assetId = 97349662982492, meshCount = 38 },
-			{ id = "orc_raider_light", assetId = 138826422996702, meshCount = 37 },
+			{ id = "orc_warrior_common", assetId = 73949395468578, meshCount = 38 },
+			{ id = "orc_warrior_rare", assetId = 137211204509314, meshCount = 38 },
+			{ id = "orc_raider_light", assetId = 99857538161772, meshCount = 37 },
 		},
 	},
 	{
@@ -175,10 +175,10 @@ return {
 			},
 		},
 		presets = {
-			{ id = "skeleton_warrior_common", assetId = 71987929023874, meshCount = 33 },
-			{ id = "skeleton_warrior_uncommon", assetId = 132746075766364, meshCount = 35 },
-			{ id = "skeleton_warrior_rare", assetId = 130906289356708, meshCount = 35 },
-			{ id = "skeleton_warrior_legendary", assetId = 94095695732453, meshCount = 36 },
+			{ id = "skeleton_warrior_common", assetId = 113034952722734, meshCount = 33 },
+			{ id = "skeleton_warrior_uncommon", assetId = 115128357887852, meshCount = 35 },
+			{ id = "skeleton_warrior_rare", assetId = 73386239428231, meshCount = 35 },
+			{ id = "skeleton_warrior_legendary", assetId = 88850982380041, meshCount = 36 },
 		},
 	},
 	{
@@ -265,7 +265,7 @@ return {
 			},
 		},
 		presets = {
-			{ id = "minotaur_brute_uncommon", assetId = 100216422187464, meshCount = 37 },
+			{ id = "minotaur_brute_uncommon", assetId = 118553456968865, meshCount = 37 },
 		},
 	},
 	{
@@ -352,7 +352,187 @@ return {
 			},
 		},
 		presets = {
-			{ id = "cave_troll_common", assetId = 72747322969387, meshCount = 38 },
+			{ id = "cave_troll_common", assetId = 86169978859342, meshCount = 38 },
+		},
+	},
+	{
+		template = "Goblin",
+		label = "Goblin",
+		hipHeight = 1.6744,
+		parts = {
+			Head = {
+				centre = { 0, 4.3182, 0 },
+				pivot = { 0, 3.6537, 0 },
+				size = { 1.3328, 1.3636, 1.2771 },
+			},
+			UpperTorso = {
+				centre = { 0, 2.8446, 0 },
+				pivot = { 0, 2.0355, 0 },
+				size = { 1.6516, 1.6182, 0.9036 },
+			},
+			LowerTorso = {
+				centre = { 0, 1.855, 0 },
+				pivot = { 0, 1.6744, 0 },
+				size = { 1.7919, 0.362, 0.9036 },
+			},
+			LeftUpperArm = {
+				centre = { -1.2521, 3.0362, 0 },
+				pivot = { -0.8262, 3.4145, 0 },
+				size = { 0.8508, 1.1213, 0.8517 },
+			},
+			LeftLowerArm = {
+				centre = { -1.2521, 2.4812, 0 },
+				pivot = { -1.2521, 2.7157, 0 },
+				size = { 0.8508, 0.9533, 0.8517 },
+			},
+			LeftHand = {
+				centre = { -1.2521, 1.8158, 0 },
+				pivot = { -1.2521, 2.0276, 0 },
+				size = { 0.8364, 0.5072, 0.8738 },
+				grip = { 0, -0.2536, 0 },
+			},
+			LeftUpperLeg = {
+				centre = { -0.4482, 1.3673, 0 },
+				pivot = { -0.4482, 1.6744, 0 },
+				size = { 0.8937, 0.8887, 0.8757 },
+			},
+			LeftLowerLeg = {
+				centre = { -0.4482, 0.7638, 0 },
+				pivot = { -0.4482, 1.0745, 0 },
+				size = { 0.8937, 0.9788, 0.8757 },
+			},
+			LeftFoot = {
+				centre = { -0.4482, 0.1878, 0 },
+				pivot = { -0.4482, 0.3154, 0 },
+				size = { 0.9585, 0.3756, 1.001 },
+			},
+			RightUpperArm = {
+				centre = { 1.2521, 3.0362, 0 },
+				pivot = { 0.8262, 3.4145, 0 },
+				size = { 0.8508, 1.1213, 0.8517 },
+			},
+			RightLowerArm = {
+				centre = { 1.2521, 2.4812, 0 },
+				pivot = { 1.2521, 2.7157, 0 },
+				size = { 0.8508, 0.9533, 0.8517 },
+			},
+			RightHand = {
+				centre = { 1.2521, 1.8158, 0 },
+				pivot = { 1.2521, 2.0276, 0 },
+				size = { 0.8364, 0.5072, 0.8738 },
+				grip = { 0, -0.2536, 0 },
+			},
+			RightUpperLeg = {
+				centre = { 0.4482, 1.3673, 0 },
+				pivot = { 0.4482, 1.6744, 0 },
+				size = { 0.8937, 0.8887, 0.8757 },
+			},
+			RightLowerLeg = {
+				centre = { 0.4482, 0.7638, 0 },
+				pivot = { 0.4482, 1.0745, 0 },
+				size = { 0.8937, 0.9788, 0.8757 },
+			},
+			RightFoot = {
+				centre = { 0.4482, 0.1878, 0 },
+				pivot = { 0.4482, 0.3154, 0 },
+				size = { 0.9585, 0.3756, 1.001 },
+			},
+		},
+		presets = {
+			{ id = "goblin_common", assetId = 95744244694459, meshCount = 28 },
+			{ id = "goblin_uncommon", assetId = 130083377113143, meshCount = 28 },
+			{ id = "goblin_rare", assetId = 131669437214177, meshCount = 30 },
+			{ id = "goblin_legendary", assetId = 74377981577928, meshCount = 30 },
+		},
+	},
+	{
+		template = "Kobold",
+		label = "Kobold",
+		hipHeight = 1.6744,
+		parts = {
+			Head = {
+				centre = { 0, 4.3182, 0 },
+				pivot = { 0, 3.6537, 0 },
+				size = { 1.3328, 1.3636, 1.2771 },
+			},
+			UpperTorso = {
+				centre = { 0, 2.8446, 0 },
+				pivot = { 0, 2.0355, 0 },
+				size = { 1.6516, 1.6182, 0.9036 },
+			},
+			LowerTorso = {
+				centre = { 0, 1.855, 0 },
+				pivot = { 0, 1.6744, 0 },
+				size = { 1.7919, 0.362, 0.9036 },
+			},
+			LeftUpperArm = {
+				centre = { -1.2521, 3.0362, 0 },
+				pivot = { -0.8262, 3.4145, 0 },
+				size = { 0.8508, 1.1213, 0.8517 },
+			},
+			LeftLowerArm = {
+				centre = { -1.2521, 2.4812, 0 },
+				pivot = { -1.2521, 2.7157, 0 },
+				size = { 0.8508, 0.9533, 0.8517 },
+			},
+			LeftHand = {
+				centre = { -1.2521, 1.8158, 0 },
+				pivot = { -1.2521, 2.0276, 0 },
+				size = { 0.8364, 0.5072, 0.8738 },
+				grip = { 0, -0.2536, 0 },
+			},
+			LeftUpperLeg = {
+				centre = { -0.4482, 1.3673, 0 },
+				pivot = { -0.4482, 1.6744, 0 },
+				size = { 0.8937, 0.8887, 0.8757 },
+			},
+			LeftLowerLeg = {
+				centre = { -0.4482, 0.7638, 0 },
+				pivot = { -0.4482, 1.0745, 0 },
+				size = { 0.8937, 0.9788, 0.8757 },
+			},
+			LeftFoot = {
+				centre = { -0.4482, 0.1878, 0 },
+				pivot = { -0.4482, 0.3154, 0 },
+				size = { 0.9585, 0.3756, 1.001 },
+			},
+			RightUpperArm = {
+				centre = { 1.2521, 3.0362, 0 },
+				pivot = { 0.8262, 3.4145, 0 },
+				size = { 0.8508, 1.1213, 0.8517 },
+			},
+			RightLowerArm = {
+				centre = { 1.2521, 2.4812, 0 },
+				pivot = { 1.2521, 2.7157, 0 },
+				size = { 0.8508, 0.9533, 0.8517 },
+			},
+			RightHand = {
+				centre = { 1.2521, 1.8158, 0 },
+				pivot = { 1.2521, 2.0276, 0 },
+				size = { 0.8364, 0.5072, 0.8738 },
+				grip = { 0, -0.2536, 0 },
+			},
+			RightUpperLeg = {
+				centre = { 0.4482, 1.3673, 0 },
+				pivot = { 0.4482, 1.6744, 0 },
+				size = { 0.8937, 0.8887, 0.8757 },
+			},
+			RightLowerLeg = {
+				centre = { 0.4482, 0.7638, 0 },
+				pivot = { 0.4482, 1.0745, 0 },
+				size = { 0.8937, 0.9788, 0.8757 },
+			},
+			RightFoot = {
+				centre = { 0.4482, 0.1878, 0 },
+				pivot = { 0.4482, 0.3154, 0 },
+				size = { 0.9585, 0.3756, 1.001 },
+			},
+		},
+		presets = {
+			{ id = "kobold_common", assetId = 123646921859503, meshCount = 30 },
+			{ id = "kobold_uncommon", assetId = 133165049341989, meshCount = 30 },
+			{ id = "kobold_rare", assetId = 78124868527148, meshCount = 32 },
+			{ id = "kobold_legendary", assetId = 114753523716323, meshCount = 32 },
 		},
 	},
 }

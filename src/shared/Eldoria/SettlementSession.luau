@@ -21,6 +21,9 @@
 	  importWeapons(player, weapons), exportWeapons(player), clearWeapons(player) (optional)
 	                                                the weapon records of the chest (the wiring's deposit and
 	                                                withdraw move them with the units)
+	  unitAttributes(itemId, raw) -> attributes or nil (optional, ADR 0027 slice 4b-2; no wiring passes it yet)
+	                                                turns one arriving weapon record into the attributes of a chest
+	                                                entry. With it importWeapons is not called, see "Weapon records"
 	  stackIds(player) -> { [itemId] = { stackId } } (optional)
 	                                                inventory cells of the items whose units each have an own rarity;
 	                                                display only, for the inventory list of the panel
@@ -29,7 +32,8 @@
 	  worn(player) -> { [slot] = itemId } or nil when unknown, detachWorn(player), equipArrived(player, slot, itemId)
 	                                                (optional, all three or none) worn equipment, which the
 	                                                projection does not show; detachWorn puts it into the chest
-	  stash.entries(player) -> { { instanceId, itemId, quantity } } or nil while the player has no item record
+	  stash.entries(player) -> { { instanceId, itemId, quantity, attributes? } } or nil while the player has no item
+	                                                record
 	  stash.deposit(player, itemId, n, change), stash.withdraw(player, itemId, n, change) -> (ok, code)
 	                                                n units between inventory and chest; change = Settlement.changeOf,
 	                                                what happens to the entries
@@ -67,6 +71,12 @@
 	given up; the end of the session ends it like the chest. Items this version does not know and malformed counts are
 	the exception: they are reported and left out at once, or the import could never succeed. testSnapshot is nil
 	while an import waits.
+
+	Weapon records of an import, with port.unitAttributes: they become attributes of their units in the SAME commit as
+	the units. Only items with maxStack 1 take them. A record that cannot be converted is dropped with one warning per
+	import; its unit arrives without attributes. With more records than units the newest (last) ones stay, in their
+	order. The chest takes new ones up to Settlement.MAX_IMPORT_UNITS entries with attributes, items in alphabetical
+	order; the other units arrive without. extras.weapons stays as it came, because a waiting import may travel on.
 
 	Travel (ADR 0024): freeze(player) first packs everything carried beyond keep(itemId) into the chest (one commit
 	per item), then hands out a copy of the content with { loadout, weapons, equipped } and refuses every request until
@@ -979,6 +989,79 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return out
 	end
 
+	-- One unit per entry and a size the ledger can check: only such an entry may carry attributes. Anything else would
+	-- make the ledger refuse the whole import for ever.
+	local function takesAttributes(itemId: string): boolean
+		local def = getItem(itemId)
+		return type(def) == "table"
+			and def.maxStack == 1
+			and validInteger(def.width, 1, 1e9)
+			and validInteger(def.height, 1, 1e9)
+	end
+
+	-- The weapon records of an import as attributes { [itemId] = { attributes } }, in their order. Converted once per
+	-- entry, so a retry does not warn again.
+	local function convertedUnits(entry: any): { [string]: { any } }
+		if entry.units ~= nil then
+			return entry.units
+		end
+		local units: { [string]: { any } } = {}
+		local dropped: { string } = {}
+		for itemId, list in pairs(entry.extras.weapons) do
+			if type(list) ~= "table" or entry.stash[itemId] == nil or not takesAttributes(itemId) then
+				continue
+			end
+			local good, bad = {}, 0
+			for _, raw in ipairs(list) do
+				local ok, attributes = pcall(port.unitAttributes, itemId, raw)
+				if ok and type(attributes) == "table" and next(attributes) ~= nil then
+					table.insert(good, attributes)
+				else
+					bad += 1
+				end
+			end
+			units[itemId] = good
+			if bad > 0 then
+				table.insert(dropped, bad .. "x " .. itemId)
+			end
+		end
+		if #dropped > 0 then
+			table.sort(dropped)
+			warnText("import without unusable weapon records: " .. table.concat(dropped, ", "))
+		end
+		entry.units = units
+		return units
+	end
+
+	-- Which of them the chest takes now (see the header), or nil without the port function or without records.
+	local function importUnits(entry: any, held: { any }): { [string]: { any } }?
+		if port.unitAttributes == nil or entry.extras == nil or type(entry.extras.weapons) ~= "table" then
+			return nil
+		end
+		local converted = convertedUnits(entry)
+		local room = settlement.MAX_IMPORT_UNITS
+		for _, stack in ipairs(held) do
+			if stack.attributes ~= nil then
+				room -= 1
+			end
+		end
+		local ids: { string } = {}
+		for itemId in pairs(converted) do
+			table.insert(ids, itemId)
+		end
+		table.sort(ids)
+		local out: { [string]: { any } } = {}
+		for _, itemId in ipairs(ids) do
+			local list = converted[itemId]
+			local n = math.min(#list, entry.stash[itemId], room)
+			if n > 0 then
+				out[itemId] = table.move(list, #list - n + 1, #list, 1, {})
+				room -= n
+			end
+		end
+		return out
+	end
+
 	-- Stores one arrived stash in one commit. false = it has to wait, nothing was changed.
 	local function storeImport(player: any, record: any, entry: any): boolean
 		local held = readChest(player)
@@ -986,7 +1069,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			return false -- no item record yet
 		end
 		local base = settlement.withContent(record.section, held)
-		local plan = settlement.import(base, entry.stash, entry.id, getItem)
+		local plan = settlement.import(base, entry.stash, entry.id, getItem, importUnits(entry, held))
 		local reason = plan.reason
 		if plan.ok and not plan.replayed and next(entry.stash) ~= nil then
 			local change = settlement.changeOf(base.stash.instances, plan.section.stash.instances)
@@ -1019,7 +1102,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		record.imported[entry.id] = true
 		local extras = entry.extras
 		if extras and not plan.replayed then
-			if extras.weapons and port.importWeapons then
+			if extras.weapons and port.importWeapons and port.unitAttributes == nil then
 				local ok, err = pcall(port.importWeapons, player, extras.weapons)
 				if not ok then
 					warnText("weapon records not imported: " .. tostring(err))

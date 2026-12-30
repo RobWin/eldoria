@@ -1,0 +1,34 @@
+{
+  "id": "env-toyorc-hut-round-thatch",
+  "summary": "Round orc hut, enterable: eight-sided timber drum on boulders, layered straw thatch with a red cloth patch, horn finial, amber windows and an open doorway 4.6 wide.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "enterable",
+    "house",
+    "hut",
+    "orc",
+    "outer-zone",
+    "thatch",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "133575316845100",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground, front (-Y) to the path",
+    "maxSlopeDeg": 3,
+    "goesWith": [
+      "env-toyorc-ground-dirt",
+      "env-toyorc-banner-tall",
+      "env-toyorc-fire-plinth"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-hut-round-thatch.json. Kit rules, compositions and review record: docs/TOY-ORC-GATE.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone set; replaces no old model."
+}

@@ -213,7 +213,7 @@ def save_blend(d, root_name, rig, meshes, path, skin_rgb=(255, 255, 255), hair_h
 
 
 # ---------------------------------------------------------------- pictures
-VIEWS = {"front": (0, 5), "left": (90, 5), "right": (-90, 5), "back": (180, 5), "three-quarter": (-36, 8)}
+VIEWS = {"front": (0, 5), "left": (90, 5), "right": (-90, 5), "back": (180, 5), "three-quarter": (-36, 8), "top": (0, 89)}
 
 
 def render(d, rig, meshes, names, out, views, res, samples, stand_pose, skin_rgb=(255, 255, 255), hair_hex="#3a363c", top_pad=.6):

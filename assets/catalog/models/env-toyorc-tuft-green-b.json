@@ -1,0 +1,33 @@
+{
+  "id": "env-toyorc-tuft-green-b",
+  "summary": "Three small olive green blade tufts.",
+  "category": "vegetation",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "grass",
+    "orc",
+    "outer-zone",
+    "toy",
+    "tuft"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "126086218266196",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "path edge, foot of rocks",
+    "maxSlopeDeg": 25,
+    "density": {
+      "per100x100": 12
+    },
+    "goesWith": [
+      "env-toyorc-ground-dirt-edge"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-tuft-green-b.json. Kit rules, compositions and review record: docs/TOY-ORC-GATE.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone set; replaces no old model."
+}

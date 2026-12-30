@@ -1,12 +1,12 @@
 # Elf realm landscape kit (`env-elfland-*`)
 
-Status 2026-12-28: **Blender only. Not uploaded, not imported, not placed, not walk-tested in Studio; nothing is swapped in Studio.** 55 modules: the 43 of batch 1 plus 12 of batch 2 (gate-arch, hollow-door, moon-ruin-arch, moon-shrine, spirit-totem, fairy-ring, statue-warden, garden-bed, bridge-portal, stair-landing-end, hanger, mound). The renders were reviewed by the implementing agent; owner review is pending.
+Status 2026-12-28: **Uploaded and test-placed 2026-12-29 (see "Studio pack and test city"); nothing is swapped or published.** 55 uploaded modules (the frozen list `UPLOADED`): the 43 of batch 1 plus 12 of batch 2 (gate-arch, hollow-door, moon-ruin-arch, moon-shrine, spirit-totem, fairy-ring, statue-warden, garden-bed, bridge-portal, stair-landing-end, hanger, mound). The renders were reviewed by the implementing agent; owner review is pending. Added 2026-12-29: 10 [scene modules](#scene-modules), uploaded as a second pack (95194269317258) and checked in a local Studio test place; not in a game map.
 
-Chunky blocky toy look (flat bright vertex colours, no texture), the elf counterpart of the human toy nature kit. Elves live only in giant trees: this kit has the trees, the platforms, walkways, stairs, roots, water and glow plants of an elf settlement, and no houses, walls, fences, furniture or normal trees (other teams). Mood: lively sunlit giant-tree forest; no film or book assets or names.
+Chunky blocky toy look (flat bright vertex colours, no texture), the elf counterpart of the human toy nature kit. Elves live only in giant trees: this kit has the trees, the platforms, walkways, stairs, roots, water and glow plants of an elf settlement, and since the scene modules also a ground path, a wooden bridge, a rail fence, a shrine stone, two blossom trees and a waterfall rim. It has no houses, walls, furniture or other normal trees (other teams). Mood: lively sunlit giant-tree forest; no film or book assets or names.
 
 ## Files
 
-- `tools/gen/elfland_geo.py` primitives and writers (adapted from `toy_nature.py` of `origin/claude/toy-nature-kit` ba51198c; replace with `toy_common` once merged), `tools/gen/elfland_kit.py` builders, constants and the `ASSETS` table, `tools/gen/elfland_walkcheck.py` (walking surfaces), `tools/gen/elfland_facecheck.py` (flipped and overlapping faces), `tools/gen/elfland_scene.py` (sample settlement), `tools/gen/elfland_render.py` and `elfland_preview.py` (coloured previews), `tools/gen/elfland_layout.json` (the sample layout as data), `tools/gen/elfland_city.py` with `elfland_city_baum1.json` and `elfland_city_baum2.json` (two tree cities, see [Tree cities](#tree-cities)), `tests/elfland.test.mjs`.
+- `tools/gen/elfland_geo.py` primitives and writers (adapted from `toy_nature.py` of `origin/claude/toy-nature-kit` ba51198c; replace with `toy_common` once merged), `tools/gen/elfland_kit.py` builders, constants and the `ASSETS` table, `tools/gen/elfland_walkcheck.py` (walking surfaces), `tools/gen/elfland_facecheck.py` (flipped and overlapping faces), `tools/gen/elfland_scene.py` (sample settlement), `tools/gen/elfland_glade.py` with `elfland_layout_shrine.json` (composed scene modules), `tools/gen/elfland_render.py` and `elfland_preview.py` (coloured previews), `tools/gen/elfland_layout.json` (the sample layout as data), `tools/gen/elfland_city.py` with `elfland_city_baum1.json` and `elfland_city_baum2.json` (two tree cities, see [Tree cities](#tree-cities)), `tests/elfland.test.mjs`.
 - Per id: `assets/source/<id>.blend`, `assets/specs/<id>.json` (sockets, light sockets, walk paths, collision proxies), `assets/catalog/models/<id>.json`; ignored by Git: `assets/export/<id>.glb`, `assets/previews/<id>/`.
 - Design picture crops: `assets/catalog/catalog-pictures.json` (`design` entries; the sheet itself stays private in `Documents\EldoriaBackup\robelior-design\kit-elf-silverwood.webp`).
 
@@ -117,9 +117,32 @@ Bark rule (polish 2): the bark of trunks, fork, limbs and root base must read as
 
 Triangle budgets are unchanged (trunks 836/900, fork 1024/1200, limbs 386 and 376, root 1322+24, crowns 1452/1500, blossom 1740/1800, lobes 864/900 and 960/1000). Weak points: bark grooves are shallow (<= 1.5 studs) and read mainly through colour; the crowns are still cube piles; owner review of the look against the design sheet is pending.
 
+## Scene modules
+
+Added 2026-12-29 for a path-bridge-shrine scene (look reference: private atmosphere mockups, nothing traced or committed; shapes follow the Part builders of a look-dev scene). **Uploaded 2026-12-29 as the scene pack 95194269317258** (moderation Approved; `elfland_pack.py --pack scene`; ids in [roblox-elfland-asset-ids.md](../assets/catalog/roblox-elfland-asset-ids.md)). Checked in a local throwaway place: 12 meshes, offsets and 180 degree yaw, a composed scene, and a walk in Play without jumping over the bridge (deck about 3.7 studs above its ends), across the plaza and along the path bend. Not placed in a game map, not published; water, falls and phones not checked. Owner review is pending.
+
+| Id | Triangles | Size x, y, z | Sockets | What |
+| --- | --- | --- | ---: | --- |
+| `env-elfland-bridge-wood-arched-32` | 1224 | 13.3 x 32.1 x 11.2 | 2 | Arched bridge of brown timber, 32 studs long and 10 wide: plank deck, two thick curved parapet humps on each side with gold-capped knots, arch beams below. |
+| `env-elfland-fence-rail-8` | 72 | 8.0 x 1.8 x 5.1 | 2 | Wooden rail fence segment, 8 studs long: two rails between a half post at each end, gold caps; two neighbours make one whole post. |
+| `env-elfland-lantern-post-wood` | 216+12 | 6.4 x 3.5 x 14.1 | 0 | Wooden post on a pale stone foot with a braced arm and a hanging warm lantern, 14 studs high. |
+| `env-elfland-path-curve-90` | 312 | 22.0 x 22.0 x 0.6 | 2 | Flagstone path bend of 90 degrees, 12 wide, centre line radius 16. |
+| `env-elfland-path-plaza-24` | 488 | 24.0 x 24.0 x 0.6 | 4 | Square flagstone plaza, 24 x 24, with an ivory diamond and a gold leaf sprig in the middle; path ends on all four sides. |
+| `env-elfland-path-straight-16` | 192 | 12.5 x 16.0 x 0.6 | 2 | Straight flagstone path, 16 long and 12 wide: irregular pale grey slabs on a dark joint bed. |
+| `env-elfland-shrine-stone` | 612+36 | 13.6 x 5.4 x 13.3 | 0 | Wayside shrine stone, 13 studs high: pale pointed slab with a gold outline, a gold three-leaf emblem over a faceted blue gem, two side pillars with teal banners on a low step. |
+| `env-elfland-tree-blossom-a` | 3964 | 22.4 x 17.6 x 22.2 | 0 | Broad pink blossom tree, about 22 studs high: leaning gnarled trunk, four branches and clouds of five-petal flowers. |
+| `env-elfland-tree-blossom-b` | 2942 | 14.7 x 10.1 x 18.2 | 0 | Smaller lilac-pink blossom tree, about 18 studs high: two twisting stems under a tall flower crown. |
+| `env-elfland-waterfall-rim` | 588 | 28.4 x 21.3 x 14.7 | 0 | Stepped grey rock frame for a two-step waterfall with mossy flanks and a low pool kerb; rim only, no water. |
+
+- **Joining**: path pieces, plaza and wooden bridge use `walk-end` sockets, walking surface z = 0; under a path piece, cut the ground out or lift the piece about 0.08 studs (ground coplanar with z = 0 hides the path). `fence-rail-8` has two `fence-end` sockets (new type, mates itself); its half posts make one whole post between neighbours, a run ends at a `lantern-post-wood`.
+- **Composed test**: `tools/gen/elfland_layout_shrine.json` (walk check with `--layout`), rendered by `tools/gen/elfland_glade.py` to `modules-*.png` in the preview folder. Grass, gorge, water and falls in those pictures are render stand-ins.
+- **Water**: `waterfall-rim` is rim only; lips, feet and pool are in the spec field `water`.
+- **Reuse check** (model catalogue, 2026-12-29): `env-elfland-bridge-arched-32` (ivory, not brown timber), `env-elfland-lantern-post` (ivory, lantern on top, not hanging), `env-toy-elf-blossom-tree-a` and `env-toy-elf-lumen-blossom-tree-a` (block crowns on straight trunks, no flowers), `env-toy-paving-flagstone` (8 x 8 tile, no sockets, no bend; it can still fill large areas), `ENV-608`/`ENV-625` (have their own water meshes) and the Greenvale and crown fences (picket fences and walls of other realms) did not fit. The shrine stone is a different piece from `env-elfland-moon-shrine`.
+- **Weak points**: parapet and rock collision is coarse boxes; the fence has no corner or slope piece; the path has one bend and no junction smaller than the plaza; blossom flowers are flat plates and use most of the triangle budget of the trees; the rim needs a slope or cliff behind it.
+
 ## Old models and their replacements
 
-Nothing is uploaded or swapped in Studio; this table only says which new module could replace an old id once the owner approves. Old models are not deleted. The mapping is by what the old model is, one row per old id, and not checked piece by piece against Studio.
+The modules are uploaded (2026-12-29) but nothing is swapped in Studio; this table only says which new module could replace an old id once the owner approves. Old models are not deleted. The mapping is by what the old model is, one row per old id, and not checked piece by piece against Studio.
 
 | Old id | Replacement | Reason / owner |
 | --- | --- | --- |
@@ -206,7 +229,7 @@ Without a folder or file the script prints a warning and skips those pieces; all
 
 ## Tree cities
 
-Status 2026-12-28: **two layouts as data plus Blender previews. Not placed, not imported, not walk-tested in Studio.** They use only the 55 existing modules; elves have no ground houses here. `tools/gen/elfland_city.py` (plain Python, deterministic) writes them for the zones `z_elf_baum1` and `z_elf_baum2` of the [master plan](maps/masterplan/README.md); position, size and reserve are read from `overlay.json`.
+Status 2026-12-28: **two layouts as data plus Blender previews.** City `baum2` was placed once on a test stage on 2026-12-29 and one stair walked (see below); `baum1` is not placed; neither is placed on real terrain or published. They use only the 55 existing modules; elves have no ground houses here. `tools/gen/elfland_city.py` (plain Python, deterministic) writes them for the zones `z_elf_baum1` and `z_elf_baum2` of the [master plan](maps/masterplan/README.md); position, size and reserve are read from `overlay.json`.
 
 | | `elfland_city_baum1.json` | `elfland_city_baum2.json` |
 | --- | --- | --- |
@@ -232,6 +255,38 @@ Previews: `elfland_scene.py --layout FILE --render top,plan,oblique,ground,canop
 
 Weak points: ring platforms open only every 90 degrees, so both cities follow a rectangular grid in plan; junction decks (`deck-16`) between trees hang without a support module; the lanes from the entries to the stairs follow the planned slope and are not checked for steepness; the walk check does not cover the ground between the trees; three trees of city 1 (heart, east, west) are about 242 studs tall, above the 150 to 220 of a normal giant tree, because they carry the top level; and there is no exit marker, the exits belong to the master plan.
 
+## Studio pack and test city
+
+Status 2026-12-29: uploaded as pack 106184607872081 and placed once on a test stage (Y 230, `ground="stage"`, `anchorY=230`) in the Vier Reiche draft v191, because the terrain there spans 87 to 210 studs; one spiral stair walked in Play. Not published. Ids: [roblox-elfland-asset-ids.md](../assets/catalog/roblox-elfland-asset-ids.md). `tools/gen/elfland_pack.py` joins the 55 exported GLBs into one pack without re-encoding them (all 73 meshes at the origin) and writes the numbers for `tools/studio/elfland_place.luau`: city `baum2`, plus one row with the 16 modules that city does not use. Everything goes to `builds/elfland-pack/` (ignored by Git); the format and the axes are described at the top of the script.
+
+```powershell
+py -I tools/gen/elfland_pack.py                # pack, manifest.json, data.txt, chunks/ (--data-only: without the GLBs)
+py -I tools/gen/elfland_pack.py --pack scene   # the ten scene modules in one row, no city -> builds/elfland-scene-pack/
+node --test tests/elfland-pack.test.mjs        # the pack test needs the GLBs, the Studio tool test needs lune; both skip without
+```
+
+Run the snippets `chunks/01` to `11-install` in Studio in that order (or `http.luau`, only where HttpEnabled is already on), then one step per call: `probe`, `prepare(assetId)`, `test`, `place`, `remove`. Calls and options are at the top of the Luau file. The city stands at layout z = 0 on the highest measured ground; every pad gets a solid round plinth down to its lowest ground.
+
+- **Collision** comes from the proxies in the specs. Round hulls are cylinders; the walkable mound is four flat cylinders. Railings have no collision, so a player can walk off every platform and bridge. Ground tiles have none either: feet sink 0.5 stud into them.
+- **Water**: the basins stay dry; terrain water is a separate step (see [Water rule](#water-rule)).
+- **Access**: the plinths of `a1` and `b1` are 16 and 8 studs high in the draft and have no way up, so the stair of `a4` is the only access from the ground. Its plinth is level with the highest ground and can stand above lower ground around it: compare the pad lines of `probe`.
+- `elfland_walkcheck.py` walks on the visible meshes and does not check these collision shapes.
+
+## Look-dev scene "elf glade"
+
+Status 2026-12-29: **look development only, not game evidence.** Built in a local, unpublished place to study mood (light, water, blossoms, stone path). The owner liked the first version ("keep building in this style"); the second version below has no owner review yet, and nothing is placed in a game map. `tools/studio/elf_glade.luau` rebuilds it in any empty place from uploaded models (this pack and `env-toy-*`): `build(origin)`, `remove()`, and separately `mood()` / `unmood()` for the global settings (Lighting, Atmosphere, Sky, effects, clouds, terrain colours, water look). Usage is at the top of the file.
+
+- **First clearing**: flagstone path of Parts to a giant tree with a ring at 8, spiral stairs and decks up to 32, stream and pond of terrain water, arched bridge, three waterfalls (Beams with the `water_streaks` texture plus foam particles), 17 blossom trees, closed forest, two more giant trees. No ground houses.
+- **Second clearing** behind the root arch: moon pool with terrain water, ring path, `moon-shrine`, two `statue-warden`, `spirit-totem`, `fairy-ring`, five `rune-stone`, a fourth waterfall with a pond, lilac blossom trees, glowing mushrooms and a treasure spot. The chest is made of Parts and is look only: it does not open and holds nothing.
+- **Far mountains**: wedge pyramids roughly 850 to 1,100 studs away (main peaks 860 to 1,000), outside the terrain box, without collision.
+- **In a real map**: `build` overwrites all terrain in a box of 440 x 120 x 500 studs and adds a neutral SpawnLocation. `remove` pastes the saved copy back, so terrain edits made in the box after `build` are lost; it also deletes the loaded templates. `build` stops before any change when a saved copy from another origin or with another box size exists.
+- **Moon pool**: `env-elfland-moon-pool` is NOT used, because its floor is part of the mesh, 1.1 studs below the water line, so nobody could swim in it. The scene has its own rim of Parts (inner radius about 12) around a carved terrain basin, with two ramps; without a ramp a swimmer did not get over the rim.
+- **Reuse notes**: loaded pack meshes need 180 degrees of yaw; terrain shows a full voxel half a voxel above its top, so solid heights are written 2 studs lower (water is not); a Beam without FaceCamera is wide along the Y axis of its attachments; `platform-*` and `stair-*` are tinted darker here to read as wood; blossom crowns are balls covered with tinted `elf-petal-litter-a` patches.
+- **Checked** in one local Play test of this version, by script and without a jump: path, bridge, root arch, ring path, shrine, chest dais, back again and up the spiral to the 32 deck; into the pool and out over both ramps. 13,471 instances, 50 to 60 frames per second on the development PC. In Edit mode: `remove` restored the terrain cell count, and `build` refused a saved copy from another origin.
+- **Open**: no performance budget, no test on phones, railings still have no collision, the decks of the other two trees were not walked, the plunge pond of the fourth waterfall was not swum.
+- **Shrine station** (added 2026-12-29, look study only, no owner review): the path leaves the first clearing towards +Z, crosses a gorge of terrain water with three falls on an arched bridge of brown wood and ends at a shrine stone (gold leaf emblem, blue gem) with lantern posts, rail fences and blossom trees. All of it is Parts plus the toy meshes and crown helpers of the script; the ivory `bridge-arched-32` is not used here (wrong colour, no parapet collision). The bridge parapets are solid. Stone steps beside the shrine-side abutment lead out of the water. It has its own random sequence and terrain pass, runs after the glade and takes away the 260 old parts in its footprint. The terrain box grew to 440 x 120 x 500 studs (Z up to 240); a saved copy with another size is refused. `camera(nil, "shrine")` gives the viewpoint.
+- **Shrine station checked** in the local look-dev place: 2,898 instances in the station (16,109 in all). Compared with a build of the previous script, inside the old box (Z up to 160) no part and no terrain column outside the station footprint differs (one column at -50, 66 may change its material only); the strip beyond Z 160 is new terrain and forest. `remove` gave back every terrain column of the enlarged box. In Play, by script and without a jump: from the first clearing over the bridge to the shrine, and out of the water over the steps from four starting points (the routes steer round the rocks in the gorge). Not checked: frame rate, phones, a swim by hand.
+
 ## Checks
 
 - `elfland_walkcheck.py` casts rays on the walking surfaces of every module and, with `--layout`, of the assembled settlement: gaps, rise per step, ramp slope, deck flatness, headroom, walk-under clearance. All rays use one merged tree in world space. `--self-test` must reject a too high riser, a missing tread, low ceilings and a moved stair whose world matrix is ignored.
@@ -241,11 +296,11 @@ Weak points: ring platforms open only every 90 degrees, so both cities follow a 
 
 Owner rule: ponds and falls must be real, enterable, animated water; no solid water plates. `env-elfland-moon-pool` and `env-elfland-spring-spout` therefore have no `_Water` mesh and no stream mesh: rim and basin floor only. Their spec field `water` holds the basin volume (octagon: centre, circumradius, yaw, floor z, surface z, depth; z relative to the pivot) and, for the spout, the fall (start and end point, half widths); the sidecar only points to it. Collision is the floor (0.3 high) plus eight rim boxes, so the basin interior is open. `elfland_scene.py` draws a scene-only placeholder slab from the spec volume (not part of any module, not exported). Building the real water in Studio is not done; the `_Water` convention stays in `elfland_geo.py` for future modules.
 
-UNVERIFIED in Studio: whether Terrain water fits (voxels are 4 studs, the pool is about 1.1 studs deep, the basin 1.2 studs and the spout rim 1.2 studs wide). It may need a water part, a deeper basin or a different approach.
+The look-dev scene (above) solves it with its own rim and a deeper basin instead of this module. UNVERIFIED in Studio for the modules themselves: whether Terrain water fits (voxels are 4 studs, the pool is about 1.1 studs deep, the basin 1.2 studs and the spout rim 1.2 studs wide). It may need a water part, a deeper basin or a different approach.
 
 ## Pending and decisions
 
-- Pending: upload, Studio import, vertex-colour check in Studio (COLOR_0), placement, walk test, collision parts built in Studio, owner review of renders. Nothing here is uploaded; every upload still needs the owner's yes.
+- Done 2026-12-29: upload (pack), import, one test placement with colliders, one stair walked. Pending: a full walk test, placement on real terrain, water, railing collision, owner review. Every further upload needs the owner's yes.
 - Assigned draft area: Vier Reiche draft, X = -6000, Z = 1500. At placement time the new modules replace the old `env-elfkit-*` pieces (see ELF-KIT.md) in that area.
 - Reuse decision: own bmesh generator with the toy_nature technique (no new dependency). The mountains kit supplies cliffs and waterfalls (this kit has none); `elfland_geo.py` is to be replaced by `toy_common` once the toy nature kit is merged.
 
@@ -259,4 +314,5 @@ UNVERIFIED in Studio: whether Terrain water fits (voxels are 4 studs, the pool i
 - Ring platforms stay open between 30 and 60 degrees. Openings without a bridge or walkway need `platform-railing-gate`, which is an OPEN gate and does not stop a fall.
 - Leaf masses, roots and bark are plain blocks; the design sheet shows rounder leaves and finer ornaments (curved arches, crescent moon).
 - The forest between the giant trees uses only two normal tree models, and both come from another kit. The huts are placeholders.
-- Vertex colours, `_Neon` materials and scale are unverified in Studio.
+- Vertex colours, `_Neon` materials and scale looked right in the one test placement; no systematic check of every module.
+- The collision of the fence, the lantern post, the shrine stone and the blossom trees was not tested in Studio by walking into them.

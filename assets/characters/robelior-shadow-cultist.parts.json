@@ -1,0 +1,401 @@
+{
+ "generatedBy": "tools/gen/characters/enemy_shadow_cultist.py --write-data (tables NOTES / BUILDERS there)",
+ "kit": "robelior-enemies",
+ "maxTriangles": 21000,
+ "owners": [
+  "enemies"
+ ],
+ "ownerSessions": {
+  "enemies": "enemy session (tools/gen/characters/enemy_shadow_cultist.py, preset file assets/characters/robelior-shadow-cultist.presets.json)"
+ },
+ "states": {
+  "blender": [
+   "none",
+   "in-progress",
+   "done"
+  ],
+  "uploaded": [
+   "none",
+   "done"
+  ],
+  "usable": [
+   "none",
+   "done"
+  ]
+ },
+ "parts": [
+  {
+   "id": "body.cultist_body",
+   "slot": "body",
+   "fits": [
+    "shadow_cultist"
+   ],
+   "fitting": {
+    "shadow_cultist": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-shadow-cultist-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Blocky R15 body: dark purple arms and legs, dark gloved block fists.",
+   "owner": "enemies",
+   "meshes": [
+    "body__cultist_body__LeftFoot__fixed",
+    "body__cultist_body__LeftHand__fixed",
+    "body__cultist_body__LeftLowerArm__fixed",
+    "body__cultist_body__LeftLowerLeg__fixed",
+    "body__cultist_body__LeftUpperArm__fixed",
+    "body__cultist_body__LeftUpperLeg__fixed",
+    "body__cultist_body__LowerTorso__fixed",
+    "body__cultist_body__RightFoot__fixed",
+    "body__cultist_body__RightHand__fixed",
+    "body__cultist_body__RightLowerArm__fixed",
+    "body__cultist_body__RightLowerLeg__fixed",
+    "body__cultist_body__RightUpperArm__fixed",
+    "body__cultist_body__RightUpperLeg__fixed",
+    "body__cultist_body__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-shadow-cultist-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "head.cultist_head",
+   "slot": "head",
+   "fits": [
+    "shadow_cultist"
+   ],
+   "fitting": {
+    "shadow_cultist": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-shadow-cultist-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Black head in the shape of the player head (shared Robelior form).",
+   "owner": "enemies",
+   "meshes": [
+    "head__cultist_head__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-shadow-cultist-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "eyes.cultist_glow",
+   "slot": "eyes",
+   "fits": [
+    "shadow_cultist"
+   ],
+   "fitting": {
+    "shadow_cultist": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-shadow-cultist-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Glowing purple upright eyes without glint (Neon in the game by the mesh name).",
+   "owner": "enemies",
+   "meshes": [
+    "eyes__cultist_glow__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-shadow-cultist-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "face.cultist_void",
+   "slot": "face",
+   "fits": [
+    "shadow_cultist"
+   ],
+   "fitting": {
+    "shadow_cultist": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-shadow-cultist-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Flat black face plate.",
+   "owner": "enemies",
+   "meshes": [
+    "face__cultist_void__Head__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-shadow-cultist-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "hood.cultist_hood",
+   "slot": "hood",
+   "fits": [
+    "shadow_cultist"
+   ],
+   "fitting": {
+    "shadow_cultist": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-shadow-cultist-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Purple hood with gold face trim, back seam and collar.",
+   "owner": "enemies",
+   "meshes": [
+    "hood__cultist_hood__Head__fixed",
+    "hood__cultist_hood__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-shadow-cultist-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "torso.cultist_robe",
+   "slot": "torso",
+   "fits": [
+    "shadow_cultist"
+   ],
+   "fitting": {
+    "shadow_cultist": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-shadow-cultist-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Purple robe top with two gold stripes.",
+   "owner": "enemies",
+   "meshes": [
+    "torso__cultist_robe__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-shadow-cultist-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "mantle.cultist_capelet",
+   "slot": "mantle",
+   "fits": [
+    "shadow_cultist"
+   ],
+   "fitting": {
+    "shadow_cultist": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-shadow-cultist-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Pointed collar capelet front and back with gold edge and a gem on the chest.",
+   "owner": "enemies",
+   "meshes": [
+    "mantle__cultist_capelet__UpperTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-shadow-cultist-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "shoulders.cultist_pads",
+   "slot": "shoulders",
+   "fits": [
+    "shadow_cultist"
+   ],
+   "fitting": {
+    "shadow_cultist": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-shadow-cultist-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Layered shoulder pads with gold rims.",
+   "owner": "enemies",
+   "meshes": [
+    "shoulders__cultist_pads__LeftUpperArm__fixed",
+    "shoulders__cultist_pads__RightUpperArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-shadow-cultist-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "bracers.cultist_sleeves",
+   "slot": "bracers",
+   "fits": [
+    "shadow_cultist"
+   ],
+   "fitting": {
+    "shadow_cultist": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-shadow-cultist-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Wide sleeves with gold cuffs.",
+   "owner": "enemies",
+   "meshes": [
+    "bracers__cultist_sleeves__LeftLowerArm__fixed",
+    "bracers__cultist_sleeves__LeftUpperArm__fixed",
+    "bracers__cultist_sleeves__RightLowerArm__fixed",
+    "bracers__cultist_sleeves__RightUpperArm__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-shadow-cultist-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "belt.cultist_gem",
+   "slot": "belt",
+   "fits": [
+    "shadow_cultist"
+   ],
+   "fitting": {
+    "shadow_cultist": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-shadow-cultist-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Broad belt with a gold buckle and a gem.",
+   "owner": "enemies",
+   "meshes": [
+    "belt__cultist_gem__LowerTorso__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-shadow-cultist-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "tasset.cultist_skirt",
+   "slot": "tasset",
+   "fits": [
+    "shadow_cultist"
+   ],
+   "fitting": {
+    "shadow_cultist": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-shadow-cultist-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Long flared robe: a hip piece and one shell per leg part, so it moves with the legs, tabard with gold edge and flame emblem front and back.",
+   "owner": "enemies",
+   "meshes": [
+    "tasset__cultist_skirt__LeftLowerLeg__fixed",
+    "tasset__cultist_skirt__LeftUpperLeg__fixed",
+    "tasset__cultist_skirt__LowerTorso__fixed",
+    "tasset__cultist_skirt__RightLowerLeg__fixed",
+    "tasset__cultist_skirt__RightUpperLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-shadow-cultist-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  },
+  {
+   "id": "boots.cultist_boots",
+   "slot": "boots",
+   "fits": [
+    "shadow_cultist"
+   ],
+   "fitting": {
+    "shadow_cultist": "Own R15 rig R.Rig(SCALES) with the head part top at 5.3 studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/enemy-shadow-cultist-v1.json."
+   },
+   "sheet": "enemy-humanoids-20261229",
+   "note": "Dark boots with cuffs.",
+   "owner": "enemies",
+   "meshes": [
+    "boots__cultist_boots__LeftFoot__fixed",
+    "boots__cultist_boots__LeftLowerLeg__fixed",
+    "boots__cultist_boots__RightFoot__fixed",
+    "boots__cultist_boots__RightLowerLeg__fixed"
+   ],
+   "states": {
+    "blender": {
+     "state": "done",
+     "blend": "assets/source/enemy-shadow-cultist-v1.blend",
+     "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."
+    },
+    "uploaded": {
+     "state": "none"
+    },
+    "usable": {
+     "state": "none"
+    }
+   }
+  }
+ ]
+}

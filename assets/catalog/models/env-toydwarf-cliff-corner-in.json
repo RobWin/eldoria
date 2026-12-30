@@ -1,0 +1,29 @@
+{
+  "id": "env-toydwarf-cliff-corner-in",
+  "summary": "Toy dwarf inner cliff corner: module for a concave 90 degree turn, a diagonal corner pillar with gold bands, a glowing rune panel and a lantern; joins a wall on its left and a wall turned by -90 degrees in front of it.",
+  "category": "terrain",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy",
+    "dwarf",
+    "cliff",
+    "corner",
+    "granite",
+    "masonry",
+    "modular",
+    "lantern"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or on top of another cliff level",
+    "maxSlopeDeg": 0,
+    "clearanceStuds": 0,
+    "goesWith": [
+      "env-toydwarf-cliff-wall-a",
+      "env-toydwarf-cliff-cap-snow"
+    ]
+  },
+  "notes": "Own work (procedural, tools/gen/toy_dwarf_landscape.py; look, fit and collision in the spec, rules in docs/TOY-DWARF-LANDSCAPE-KIT.md). Renders (front, side, rear, three-quarter, coloured with the vertex colours) reviewed by the implementing agent on 2026-12-28; owner review pending. Uploaded in bundle 125069674205374 (2026-12-28, approved), not placed, not verified in Studio."
+}

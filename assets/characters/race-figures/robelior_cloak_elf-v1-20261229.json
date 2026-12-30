@@ -1,0 +1,179 @@
+{
+ "id": "robelior_cloak_elf-v1-20261229",
+ "race": "elf_m",
+ "kind": "cloak",
+ "hostPart": "UpperTorso",
+ "glb": "robelior_cloak_elf-v1-20261229.glb",
+ "meshName": "flex_cloak",
+ "triangles": 13516,
+ "vertices": 6816,
+ "units": "studs; Roblox axes (X wide, character-left = -X, Y up, Z depth) in figure space, Y=0 on the floor of the full figure",
+ "sizeStuds": [
+  3.5713,
+  3.7966,
+  0.8706
+ ],
+ "centreStuds": [
+  -0.0,
+  2.4183,
+  1.0859
+ ],
+ "offsetFromUpperTorsoCentreStuds": [
+  0.0,
+  -1.2863,
+  1.0859
+ ],
+ "boneHeadsRelativeToMeshCentreStuds": {
+  "CloakRoot": [
+   0.0,
+   1.8983,
+   -0.3069
+  ],
+  "Cloak_L1": [
+   -0.9,
+   1.8983,
+   -0.326
+  ],
+  "Cloak_L2": [
+   -0.9,
+   0.6327,
+   -0.1046
+  ],
+  "Cloak_L3": [
+   -0.9,
+   -0.6328,
+   0.1961
+  ],
+  "Cloak_M1": [
+   0.0,
+   1.8983,
+   -0.3069
+  ],
+  "Cloak_M2": [
+   0.0,
+   0.6327,
+   0.0042
+  ],
+  "Cloak_M3": [
+   0.0,
+   -0.6328,
+   0.1866
+  ],
+  "Cloak_R1": [
+   0.9,
+   1.8983,
+   -0.326
+  ],
+  "Cloak_R2": [
+   0.9,
+   0.6327,
+   -0.1046
+  ],
+  "Cloak_R3": [
+   0.9,
+   -0.6328,
+   0.1961
+  ]
+ },
+ "boneHeadsRelativeToUpperTorsoCentreStuds": {
+  "CloakRoot": [
+   0.0,
+   0.612,
+   0.779
+  ],
+  "Cloak_L1": [
+   -0.9,
+   0.612,
+   0.7599
+  ],
+  "Cloak_L2": [
+   -0.9,
+   -0.6536,
+   0.9813
+  ],
+  "Cloak_L3": [
+   -0.9,
+   -1.9191,
+   1.282
+  ],
+  "Cloak_M1": [
+   0.0,
+   0.612,
+   0.779
+  ],
+  "Cloak_M2": [
+   0.0,
+   -0.6536,
+   1.0901
+  ],
+  "Cloak_M3": [
+   0.0,
+   -1.9191,
+   1.2725
+  ],
+  "Cloak_R1": [
+   0.9,
+   0.612,
+   0.7599
+  ],
+  "Cloak_R2": [
+   0.9,
+   -0.6536,
+   0.9813
+  ],
+  "Cloak_R3": [
+   0.9,
+   -1.9191,
+   1.282
+  ]
+ },
+ "bones": {
+  "root": "CloakRoot",
+  "chains": {
+   "L": [
+    "Cloak_L1",
+    "Cloak_L2",
+    "Cloak_L3"
+   ],
+   "M": [
+    "Cloak_M1",
+    "Cloak_M2",
+    "Cloak_M3"
+   ],
+   "R": [
+    "Cloak_R1",
+    "Cloak_R2",
+    "Cloak_R3"
+   ]
+  },
+  "left": "L = character's left = -X Roblox = +x Blender"
+ },
+ "weights": "smooth in (x, z); max 4 influences; top edge fully CloakRoot",
+ "glbCheck": {
+  "attributes": [
+   "COLOR_0",
+   "JOINTS_0",
+   "NORMAL",
+   "POSITION",
+   "WEIGHTS_0"
+  ],
+  "skins": 1,
+  "joints": [
+   "CloakRoot",
+   "Cloak_L1",
+   "Cloak_L2",
+   "Cloak_L3",
+   "Cloak_M1",
+   "Cloak_M2",
+   "Cloak_M3",
+   "Cloak_R1",
+   "Cloak_R2",
+   "Cloak_R3"
+  ],
+  "meshNames": [
+   "flex_cloak"
+  ]
+ },
+ "glbAxes": "glTF Y up, 1 unit = 1 stud (not metres), front +Z, vertex positions in figure space; never resize the imported part",
+ "fileBytes": 621372
+}

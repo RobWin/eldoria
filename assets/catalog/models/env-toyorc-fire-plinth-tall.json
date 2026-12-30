@@ -1,0 +1,34 @@
+{
+  "id": "env-toyorc-fire-plinth-tall",
+  "summary": "Timber-stave fire basket on a tall two-step stone plinth that leans against the gate pier (separate glow mesh).",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "basket",
+    "fire",
+    "gate",
+    "light",
+    "orc",
+    "outer-zone",
+    "stone",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "74088923064420",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "path, gate or door side",
+    "maxSlopeDeg": 4,
+    "goesWith": [
+      "env-toyorc-gate-tusk",
+      "env-toyorc-banner-tall"
+    ]
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-fire-plinth-tall.json. Kit rules, compositions and review record: docs/TOY-ORC-GATE.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. Part of the outer orc zone set; replaces no old model."
+}

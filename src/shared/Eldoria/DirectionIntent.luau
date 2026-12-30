@@ -1,37 +1,28 @@
 --!strict
 --[[
-	DirectionIntent — pure clock-based sampler that turns mouse movement into one of three attack/guard directions.
+	DirectionIntent - pure rules that turn input into one of three attack/guard directions ("left", "right", "middle").
 	No requires, no services; time is injected.
 
-	Input convention (Roblox mouse delta): dx > 0 = right, dy > 0 = DOWN (screen space, Y grows downwards).
-	  dominant axis of the delta summed over the last WINDOW seconds:
-	    horizontal: dx < 0 -> "left", dx > 0 -> "right";  vertical, up or down -> "middle"
-	  DEAD_ZONE: the winning axis needs at least this many pixels in the window, else the last direction is kept.
-	  HYSTERESIS: to leave the axis of the last direction, the other axis must beat it by this factor.
-	  Initial direction "right". NaN/inf input is ignored.
+	KEYBOARD (keyboard and mouse; WASD instead of mouse movement). a, d, w = the key is held; S is ignored.
+	  attackFromKeys(a, d, w) -> direction   A -> "left", D -> "right", W -> "middle" (overhead), no key -> "right";
+	                                         W+A -> "left", W+D -> "right"; A+D together -> W ? "middle" : "right"
+	  guardFromKeys(a, d, w) -> direction?   the same, but nil without a direction key and for A+D without W: the
+	                                         caller guards "front" then, exactly as on the gamepad
 
-	new() -> sampler
-	add(sampler, dx, dy, now) -> direction     records a delta and returns the current direction
-	current(sampler, now) -> direction         re-evaluates at `now` (old samples drop out; nothing recent keeps the last)
-	recent(sampler, now) -> direction?         the same, but nil when the window holds no movement beyond DEAD_ZONE
-	reset(sampler)                             forget samples, direction back to "right"
-
-	EXPLICIT DIRECTION (gamepad stick, touch swipe; no mouse movement, no cursor lock needed)
-	  set(sampler, direction, now, keep?)      a chosen direction, kept `keep` seconds (default KEEP, math.huge = until
-	                                           clearExplicit/reset). Invalid direction or time: nothing changes.
-	  explicit(sampler, now) -> direction?     the chosen direction while it is kept, else nil
-	  clearExplicit(sampler)
-	  stick(x, y) -> direction?                left stick (y up = positive): beyond STICK_THRESHOLD, left -> "left",
-	                                           right -> "right", up -> "middle"; down or inside the threshold -> nil
-	  swipe(dx, dy) -> direction?              finger offset in pixels (y down): beyond SWIPE_THRESHOLD the dominant axis
-	                                           decides, horizontal -> left/right, vertical -> "middle"; else nil
+	EXPLICIT DIRECTION (gamepad stick, touch swipe; no cursor lock needed)
+	  new() -> sampler                       holds the chosen direction; initial direction "right"
+	  set(sampler, direction, now, keep?)    a chosen direction, kept `keep` seconds (default KEEP, math.huge = until
+	                                         clearExplicit/reset). Invalid direction or time: nothing changes.
+	  explicit(sampler, now) -> direction?   the chosen direction while it is kept, else nil
+	  clearExplicit(sampler), reset(sampler)
+	  stick(x, y) -> direction?              left stick (y up = positive): beyond STICK_THRESHOLD, left -> "left",
+	                                         right -> "right", up -> "middle"; down or inside the threshold -> nil
+	  swipe(dx, dy) -> direction?            finger offset in pixels (y down): beyond SWIPE_THRESHOLD the dominant axis
+	                                         decides, horizontal -> left/right, vertical -> "middle"; else nil
 ]]
 
 local DirectionIntent = {}
 
-DirectionIntent.WINDOW = 0.15
-DirectionIntent.DEAD_ZONE = 6
-DirectionIntent.HYSTERESIS = 1.25
 DirectionIntent.INITIAL = "right"
 DirectionIntent.PAD_DEFAULT = "middle" -- gamepad and touch attack without a chosen direction
 DirectionIntent.KEEP = 0.4 -- seconds a stick direction stays after the stick returned
@@ -39,7 +30,6 @@ DirectionIntent.STICK_THRESHOLD = 0.5
 DirectionIntent.SWIPE_THRESHOLD = 20
 
 export type Sampler = {
-	samples: { { t: number, dx: number, dy: number } },
 	last: string,
 	setUntil: number?,
 }
@@ -49,11 +39,10 @@ local function isFinite(value: any): boolean
 end
 
 function DirectionIntent.new(): Sampler
-	return { samples = {}, last = DirectionIntent.INITIAL }
+	return { last = DirectionIntent.INITIAL }
 end
 
 function DirectionIntent.reset(sampler: Sampler)
-	table.clear(sampler.samples)
 	sampler.last = DirectionIntent.INITIAL
 	sampler.setUntil = nil
 end
@@ -117,69 +106,26 @@ function DirectionIntent.swipe(dx: number, dy: number): string?
 	return "middle"
 end
 
-function DirectionIntent.current(sampler: Sampler, now: number): string
-	if not isFinite(now) then
-		return sampler.last
+-- Keys held at this moment (a = A, d = D, w = W); S never counts. nil = no direction key decides.
+local function fromKeys(a: boolean, d: boolean, w: boolean): string?
+	if a and d then
+		return if w then "middle" else nil
+	elseif a then
+		return "left"
+	elseif d then
+		return "right"
+	elseif w then
+		return "middle"
 	end
-	local kept = {}
-	local sumX, sumY = 0, 0
-	for _, sample in ipairs(sampler.samples) do
-		if sample.t > now - DirectionIntent.WINDOW and sample.t <= now then
-			table.insert(kept, sample)
-			sumX += sample.dx
-			sumY += sample.dy
-		end
-	end
-	sampler.samples = kept
-	local ax, ay = math.abs(sumX), math.abs(sumY)
-	local lastHorizontal = sampler.last == "left" or sampler.last == "right"
-	local chosenHorizontal: boolean?
-	if lastHorizontal then
-		if ay > ax * DirectionIntent.HYSTERESIS and ay >= DirectionIntent.DEAD_ZONE then
-			chosenHorizontal = false
-		elseif ax >= DirectionIntent.DEAD_ZONE and ax >= ay then
-			chosenHorizontal = true
-		end
-	else
-		if ax > ay * DirectionIntent.HYSTERESIS and ax >= DirectionIntent.DEAD_ZONE then
-			chosenHorizontal = true
-		elseif ay >= DirectionIntent.DEAD_ZONE and ay >= ax then
-			chosenHorizontal = false
-		end
-	end
-	if chosenHorizontal == true then
-		sampler.last = if sumX < 0 then "left" else "right"
-	elseif chosenHorizontal == false then
-		sampler.last = "middle"
-	end
-	return sampler.last
+	return nil
 end
 
-function DirectionIntent.recent(sampler: Sampler, now: number): string?
-	if not isFinite(now) then
-		return nil
-	end
-	local direction = DirectionIntent.current(sampler, now) -- also drops the old samples
-	local sumX, sumY = 0, 0
-	for _, sample in ipairs(sampler.samples) do
-		sumX += sample.dx
-		sumY += sample.dy
-	end
-	local moved = math.max(math.abs(sumX), math.abs(sumY)) >= DirectionIntent.DEAD_ZONE
-	return if moved then direction else nil
+function DirectionIntent.attackFromKeys(a: boolean, d: boolean, w: boolean): string
+	return fromKeys(a == true, d == true, w == true) or DirectionIntent.INITIAL
 end
 
-function DirectionIntent.add(sampler: Sampler, dx: number, dy: number, now: number): string
-	if not isFinite(dx) or not isFinite(dy) or not isFinite(now) then
-		return sampler.last
-	end
-	local samples = sampler.samples
-	local newest = samples[#samples]
-	if newest ~= nil and now < newest.t then
-		return sampler.last -- time went backwards: ignore the sample
-	end
-	table.insert(samples, { t = now, dx = dx, dy = dy })
-	return DirectionIntent.current(sampler, now)
+function DirectionIntent.guardFromKeys(a: boolean, d: boolean, w: boolean): string?
+	return fromKeys(a == true, d == true, w == true)
 end
 
 return DirectionIntent

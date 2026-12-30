@@ -1,0 +1,32 @@
+{
+  "id": "env-dwarf-prop-table",
+  "summary": "Dwarf table: heavy three-plank timber top with iron end bands and a gold edge line on four stout legs with iron caps and stone feet, stretchers below, a blue runner, a gold goblet, a clay pot with a gold lid, a loaf and an ore chunk on top.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "blue",
+    "decoration",
+    "dwarf",
+    "furniture",
+    "gold",
+    "interior",
+    "iron",
+    "prop",
+    "table",
+    "toy",
+    "wood"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor in a dwarf dwelling or hall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2.5,
+    "goesWith": [
+      "env-dwarf-prop-chair",
+      "env-dwarf-prop-oven"
+    ]
+  },
+  "notes": "Pivot, front, collision stand-ins and Studio wiring: assets/specs/env-dwarf-prop-table.json (key `wiring`), tools/studio/race_props_data.luau, tools/studio/wire_race_props.luau. Notes: docs/RACE-PROPS.md. Decoration only (no container, no loot, stand-in collision only). Built only: not uploaded, not imported into Studio, not placed, not walk-tested. The Studio front (-Z) is UNVERIFIED until one imported prop is measured. No approval of the design is recorded. Nothing is removed or replaced."
+}

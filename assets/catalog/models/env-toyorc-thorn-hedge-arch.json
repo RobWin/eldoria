@@ -1,0 +1,38 @@
+{
+  "id": "env-toyorc-thorn-hedge-arch",
+  "summary": "Passage through the thorn hedge: the briars sweep up and over an opening 8 wide and 9.5 high with a horned skull at the crest.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "arch",
+    "gate",
+    "hedge",
+    "modular",
+    "orc",
+    "plants",
+    "skull",
+    "thorn",
+    "toy"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "132408201732628",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground, fence line on the 16 stud grid",
+    "maxSlopeDeg": 4,
+    "goesWith": [
+      "env-toyorc-thorn-hedge-straight",
+      "env-toyorc-thorn-hedge-corner",
+      "env-toyorc-thorn-hedge-end",
+      "env-toyorc-palisade-straight"
+    ],
+    "clearanceStuds": 6
+  },
+  "notes": "Pivot, front, sockets and collision: assets/specs/env-toyorc-thorn-hedge-arch.json. Kit rules, sample scene and review record: docs/TOY-ORC-PLANTS.md. Uploaded 2026-12-29 (moderation Approved); placed in a local test place, not walk-tested. No owner approval of the design is recorded. New piece; replaces no old model."
+}

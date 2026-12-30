@@ -94,6 +94,16 @@ def _grass(rng):
     return f
 
 
+def _snow(rng):
+    """Same random draws as _grass (so the geometry and every later draw stay identical), white snow instead of grass."""
+    def f(n, _c):
+        if n.z > 0.45:
+            i = RR.GRASS_TOP.index(rng.choice(RR.GRASS_TOP))
+            return RR.ramp(RR.SNOW, 0.62 + 0.12 * i + 0.1 * rng.random())
+        return RR.ramp(RR.SNOW, _lum(n, rng, 0.12))
+    return f
+
+
 def crag(m, F, s, t, rs, rt, h, top=0.72, lean=0.0, cover=None, zsnow=None, bevel=0.55, z0=0.0, tilt=0.12, pal=None):
     """Upright angular rock: many-sided plan, steep lower wall, one shoulder, tilted top. `lean` moves the top towards the crest.
     cover = 'grass' or 'ash' puts a thin overhanging slab with the outline of the top on it."""
@@ -128,9 +138,9 @@ def crag(m, F, s, t, rs, rt, h, top=0.72, lean=0.0, cover=None, zsnow=None, beve
     if cover:
         ring = rings[2]
         mid = sum(ring, Vector()) / len(ring)
-        th = 1.5 if cover == "grass" else 0.8
+        th = 1.5 if cover in ("grass", "snow") else 0.8
         pts = [mid + (p - mid) * g + Vector((0, 0, dz)) for p in ring for g, dz in ((1.10, -0.7), (1.13, th * 0.45), (0.94, th))]
-        P.add_bm(RR.hull_bm(pts), _grass(rng) if cover == "grass" else _colour(rng, ASH, None))
+        P.add_bm(RR.hull_bm(pts), _grass(rng) if cover == "grass" else _snow(rng) if cover == "snow" else _colour(rng, ASH, None))
 
 
 def rubble(m, F, spots):
@@ -283,31 +293,54 @@ _T = [  # key, name, nominal, tags, fn, summary, ground rule
 ]
 KEYS = [p + t[0] for p in ("", "basalt_") for t in _T]
 IDS = {k: f"ENV-{FIRST_ID + i}" for i, k in enumerate(KEYS)}
+SNOW_FIRST_ID = 706                       # ENV-706..709: snow-ledge variants of the grey ENV-684..687 (same geometry and collision)
+SNOW_KEYS = ["snow_" + t[0] for t in _T]
+for _i, _k in enumerate(SNOW_KEYS):
+    IDS[_k] = f"ENV-{SNOW_FIRST_ID + _i}"
 
 
 def entries(rr):
     """Module table entries appended to robelior_rock.MODULES."""
     global RR
     RR = rr
-    rr.NO_FIT.update(KEYS)
-    rr.FIXED_XY.update(KEYS)
+    rr.NO_FIT.update(KEYS + SNOW_KEYS)
+    rr.FIXED_XY.update(KEYS + SNOW_KEYS)
     out = []
-    for pre, grey in (("", True), ("basalt_", False)):
+    for pre, grey in (("", True), ("basalt_", False), ("snow_", True)):
         for key, name, nominal, tags, fn, summary, ground in _T:
             k = pre + key
+            snow = pre == "snow_"
 
-            def build(m, fn=fn, ground=ground, grey=grey, k=k, pre=pre):
+            def build(m, fn=fn, ground=ground, grey=grey, k=k, pre=pre, snow=snow, key=key):
                 m.tri_limit = rr.TRI_LIMIT_MESH                     # whole module, not only each mesh
-                m.grey, m.stone, m.cover = grey, (STONE if grey else DARK), ("grass" if grey else "ash")
+                m.grey, m.stone, m.cover = grey, (STONE if grey else DARK), ("snow" if snow else "grass" if grey else "ash")
+                if snow:                                            # same random stream as the grass original: identical geometry and collision
+                    m.rng = rr.random.Random(rr.zlib.crc32(f"{rr.KIT}:{key}".encode()))
                 m.sockets = sockets(k)
                 m.grid_note = "joint profile 56 wide; joint planes 48 apart" if "bend" not in k else "joint profile 56 wide; 24 degree arc of 40"
                 fn(m)
                 rr.req(not getattr(m.part(), "skipped", 0), f"{m.id}: chunk skipped")
                 near = [IDS[pre + t[0]] for t in _T if pre + t[0] != k] + (["ENV-622"] if grey and "straight" in k else [])
                 m.placement = {"ground": ground, "maxSlopeDeg": 10, "clearanceStuds": 0, "goesWith": near}
-                m.built_note = ("Built 2026-12-28 by the robelior-mountains session (Claude). Front, side, rear and three-quarter renders reviewed 2026-12-28 "
+                day = "2026-12-29" if snow else "2026-12-28"
+                variant = f"Snow-ledge variant of {IDS[key]} (same geometry and collision, white snow instead of grass on the ledges). " if snow else ""
+                m.built_note = (f"Built {day} by the robelior-mountains session (Claude). {variant}Front, side, rear and three-quarter renders reviewed {day} "
                                 "by agent only, no owner sign-off. Chain along X, sides -Y and +Y, pivot = middle of the footprint on the underside.")
-            head = "Grey stone" if grey else "Basalt"
+            head = "Grey stone with snow on the ledges instead of grass" if snow else "Grey stone" if grey else "Basalt"
             out.append((IDS[k], k, f"Robelior {pre.replace('_', ' ')}{name}", nominal, f"{head}: {summary[0].lower()}{summary[1:]}", "rock",
                         (["mountain", "snow"] if grey else ["volcano", "basalt"]) + tags, build))
     return out
+
+
+def check_snow(specs):
+    """Generator assertion: ENV-706..709 have exactly the vertices, faces and collision proxies of ENV-684..687."""
+    by = {m.key: m for m, _r in specs}
+    for key in SNOW_KEYS:
+        a, b = by[key], by[key[len("snow_"):]]
+        assert a.geom_hash == b.geom_hash, f"{a.id} geometry differs from {b.id}"
+        assert a.parts.keys() == b.parts.keys(), (a.id, b.id)
+        for role in a.parts:
+            pa, pb = a.parts[role], b.parts[role]
+            assert [tuple(v) for v in pa.V] == [tuple(v) for v in pb.V] and [tuple(t) for t in pa.T] == [tuple(t) for t in pb.T], f"{a.id} {role}: vertices or faces differ from {b.id}"
+        assert [(n, [tuple(q) for q in pts], k) for n, pts, k in a.proxies] == [(n, [tuple(q) for q in pts], k) for n, pts, k in b.proxies], f"{a.id} collision differs from {b.id}"
+    print("SNOW OK: ENV-706..709 equal ENV-684..687 in vertices, faces, collision proxies")

@@ -28,6 +28,8 @@ local testSaveActive = StudioTestSave.isActive(game:GetService("RunService"):IsS
 -- Figure enemies and people: creates the Creatures folder now, loads the assets in the background.
 local FigureLibrary = require(script.Parent.FigureLibrary)
 FigureLibrary.start()
+-- Exchangeable mouths of the player figures, loaded in the background.
+require(script.Parent.MouthLibrary).start()
 local EnemyRigBuilder = require(script.Parent.EnemyRigBuilder)
 -- Switch of the jointed enemy models and the camps that use them (default off), read once at boot.
 local enemyRigs = ServerStorage:GetAttribute("EldoriaEnemyRigs") == true
@@ -1499,6 +1501,8 @@ local function attachFigureWeapon(model, config, position)
 	holder.Parent = model
 end
 
+local campGroupOf: { [Model]: number } = {} -- the camp enemies in the world; entries end with the model
+
 -- post: the camp post of a realm enemy (RealmEnemies.roster); nil = it guards its own spawn point.
 local function makeEnemy(config, position, post)
 	-- No Terrain under the spawn: skip this round (third result) instead of dropping the enemy
@@ -1806,6 +1810,16 @@ local function makeEnemy(config, position, post)
 			end
 			TelemetryHub.enemyKilled(killer, config.Template or config.Name)
 		end
+		-- Before Dead: the client reads both together (taunt of the own character, presentation only).
+		local livingGroups = {}
+		for other, group in campGroupOf do
+			local otherHumanoid = other ~= model and other.Parent and other:FindFirstChildOfClass("Humanoid")
+			if otherHumanoid and otherHumanoid.Health > 0 then
+				table.insert(livingGroups, group)
+			end
+		end
+		local RealmEnemies = require(script.Parent.RealmEnemies)
+		model:SetAttribute("CampCleared", RealmEnemies.campCleared(post, livingGroups))
 		model:SetAttribute("Dead", true)
 		task.delay(3, function()
 			model:Destroy()
@@ -1820,6 +1834,12 @@ local function makeEnemy(config, position, post)
 	if not SurvivorCorePort.adoptEnemy(model, config, post) then
 		model:Destroy()
 		return nil, true
+	end
+	if post then
+		campGroupOf[model] = post.group
+		model.Destroying:Once(function()
+			campGroupOf[model] = nil
+		end)
 	end
 	return model
 end
@@ -2199,6 +2219,20 @@ if game:GetService("RunService"):IsStudio() then
 	dummyConfig.Damage = 0
 	dummyConfig.AggroRange = 0
 	local testEnemies = {}
+	local testArchetypes = {
+		Goblin = GOBLIN,
+		Kobold = KOBOLD,
+		Bandit = BANDIT,
+		Wolf = WOLF,
+		WildBoar = WILDBOAR,
+		Skeleton = SKELETON,
+		GiantRat = GIANTRAT,
+		OrcRaider = ORCRAIDER,
+		DwarfOutlaw = DWARFOUTLAW,
+		ElfRogue = ELFROGUE,
+		CaveTroll = CAVETROLL,
+		Minotaur = MINOTAUR,
+	}
 	-- A function, not an event: the picker tells the player the answer (a code of TestPicker.CODES).
 	local spawnFunction = Instance.new("BindableFunction")
 	spawnFunction.Name = "EldoriaTestSpawnEnemy"
@@ -2211,7 +2245,9 @@ if game:GetService("RunService"):IsStudio() then
 				table.remove(testEnemies, i)
 			end
 		end
-		if action ~= "dummy" and action ~= "attacker" then
+		-- An archetype named by the combat test corner (EldoriaArenaServer); the allowlist is this table, nothing else is spawned.
+		local archetype = if type(action) == "string" then testArchetypes[action] else nil
+		if action ~= "dummy" and action ~= "attacker" and not archetype then
 			return "requested"
 		end
 		local character = player.Character
@@ -2235,7 +2271,12 @@ if game:GetService("RunService"):IsStudio() then
 		end
 		params.FilterDescendantsInstances = ignored
 		local hit = workspace:Raycast(position + Vector3.new(0, 6, 0), Vector3.new(0, -60, 0), params)
-		local config = table.clone(if action == "dummy" then dummyConfig else BANDIT)
+		local config = table.clone(if action == "dummy" then dummyConfig else (archetype or BANDIT))
+		-- Figures and rigs that are still loading would spawn a fallback look (as in the normal spawn loop).
+		if not (FigureLibrary.settled(config.Template) and EnemyRigBuilder.settled(config.Template)) then
+			notify(player, "Enemy models are still loading, try again in a moment", "yellow")
+			return "refused"
+		end
 		config.FloorY = hit and hit.Position.Y -- nil = the Terrain below
 		local model = makeEnemy(config, position)
 		if not model then

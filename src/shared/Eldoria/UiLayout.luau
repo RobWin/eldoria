@@ -112,6 +112,7 @@ UiLayout.STAMINA_GAP = 4 -- between the Hunger/Thirst block and the stamina bar
 UiLayout.STAMINA_BAR_HEIGHT = 12
 UiLayout.ICON_COL = 24 -- icon column left of every vitals bar (heart, foot, ...)
 UiLayout.HEALTH_BAR_HEIGHT = 16
+UiLayout.AIR_BAR_HEIGHT = 12 -- above the health bar, only while the air is not full
 UiLayout.HEALTH_GAP = 6 -- between the stamina bar and the health bar above it
 
 export type Block = { left: number, right: number, bottom: number, top: number }
@@ -141,6 +142,7 @@ function UiLayout.hud(
 	needsHeight: number,
 	staminaBottom: number,
 	healthBottom: number,
+	airBottom: number,
 	blocks: { [string]: Block },
 }
 	local n = math.max(1, math.floor(if finite(count) then count else 1))
@@ -201,6 +203,7 @@ function UiLayout.hud(
 		needsHeight = needsHeight,
 		staminaBottom = staminaBottom,
 		healthBottom = healthBottom,
+		airBottom = healthBottom + UiLayout.HEALTH_BAR_HEIGHT + UiLayout.HEALTH_GAP,
 		blocks = blocks,
 	}
 end
@@ -1684,6 +1687,7 @@ function UiLayout.touchHud(viewW: any, viewH: any): TouchHud
 		stamina = { x = panelX + 5, y = vitals.y + 20, w = panelW - 10, h = 10 },
 		healingUse = above(buttonY - 4 - 18, 18),
 		spellName = above(buttonY - 4 - 18 - 4 - 24, 24),
+		air = above(buttonY - 4 - 18 - 4 - 24 - 4 - 12, 12),
 		objective = { x = 8, y = UiLayout.TOUCH_TOP, w = math.max(120, math.min(170, thumbW - 16)), h = 36 },
 		menu = { x = w - 8 - menuW, y = 8, w = menuW, h = least },
 		-- Studio test shop buttons (DevShopView): a row under the compass, right of the Menu button's column.

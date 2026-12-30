@@ -1,0 +1,146 @@
+{
+  "id": "env-toydwarf-rock-snow-small",
+  "category": "environment",
+  "subcategory": "rock",
+  "realm": "dwarf",
+  "description": "Toy small snowy rock: one granite block with three smaller pieces, a snow blanket on top.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh (task brief); larger assets are split into meshes with one common origin",
+  "dimensions": [
+    6.145,
+    4.356,
+    3.987
+  ],
+  "boundsStuds": {
+    "min": [
+      -3.159,
+      -2.391,
+      0.0
+    ],
+    "max": [
+      2.986,
+      1.965,
+      3.987
+    ]
+  },
+  "units": "studs (1 Blender unit = 1 stud; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud.",
+  "scale": {
+    "authoredIn": "studs",
+    "scaledByOnSave": 1.0
+  },
+  "pivot": "bottom centre of the footprint (x = 0, y = 0, z = 0)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "fit": {
+    "grid": "free placement"
+  },
+  "modules": [
+    {
+      "name": "env-toydwarf-rock-snow-small",
+      "role": "visual",
+      "triangles": 358,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Toy | flat colour"
+      ],
+      "note": "same origin as the other meshes of the asset",
+      "extentStuds": [
+        6.145,
+        4.356,
+        3.987
+      ]
+    }
+  ],
+  "collision": {
+    "export": null,
+    "proxies": [
+      {
+        "name": "COL rock",
+        "module": "mesh",
+        "fidelity": "Hull",
+        "sizeStuds": [
+          5.4,
+          3.2,
+          3.1
+        ],
+        "centerStuds": [
+          -0.1,
+          0.2,
+          1.55
+        ],
+        "verticesStuds": [
+          [
+            -2.8,
+            -1.0,
+            0
+          ],
+          [
+            2.6,
+            -1.4,
+            0
+          ],
+          [
+            1.8,
+            1.8,
+            0
+          ],
+          [
+            -1.6,
+            1.8,
+            0
+          ],
+          [
+            -1.0,
+            -0.6,
+            3.0
+          ],
+          [
+            1.4,
+            -0.6,
+            3.1
+          ],
+          [
+            1.0,
+            1.2,
+            3.1
+          ],
+          [
+            -0.8,
+            1.2,
+            3.0
+          ]
+        ]
+      }
+    ],
+    "note": "one hull; proxies are to be built in Studio, no collision GLB is exported"
+  },
+  "lights": [],
+  "materials": [
+    "Toy | flat colour"
+  ],
+  "textures": {
+    "convention": "none: white material, colour as the vertex attribute Col (sRGB, written as COLOR_0)",
+    "vertexColour": "Col (corner domain): palette colour x baked light from the face normal x stone tint, plus a baked warm tint next to lanterns and fires",
+    "alpha": "none",
+    "provenance": "procedural: tools/gen/toy_dwarf_landscape.py from fixed seeds; the private design pictures were looked at only, nothing traced, copied or embedded",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "uploaded in bundle, not placed; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-toydwarf-rock-snow-small.blend",
+  "generator": "tools/gen/toy_dwarf_landscape.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "reuseDecision": "geometry helpers and the vertex-colour technique of tools/gen/toy_common.py are imported; no external asset or dependency",
+  "approval": "uploaded in bundle, not placed - not checked in Roblox Studio",
+  "notes": "For the owner's design review."
+}
