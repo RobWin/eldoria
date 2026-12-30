@@ -214,11 +214,11 @@ stance; while walking they stay with the walk cycle.
 Not played yet. `CombatClips.getDirectional` retimes the gripped UAL2 cuts for the directional one-handed sword (weapon type
 `swordDirectional`): step 1 CombatSwordRight, 2 CombatSwordLeft, 3 CombatSwordOverhead. The thrust (step 4) has no clip; lookup,
 markers and revision fall back to `DirectionalPoseData`. `MeleePoseDriver` knows them as the variant `directionalLibrary`
-(`directionalLibraryVariant`, `poseRev(weaponType, variant, stepIndex)` = 102). `MeleeAnimator` does not select it, and the
+(`directionalLibraryVariant`, `poseRev(weaponType, variant, stepIndex)` = 103). `MeleeAnimator` does not select it, and the
 attribute `EldoriaLibraryCombat` has nothing to do with it.
 
 Hit lies exactly on `DirectionalMeleeRules.WINDUP`. TrailOn and TrailOff keep their distance to Hit from the clip, so the strike
-runs at source speed. Before it the wind-up is stretched, after it the follow-through of left and overhead is shortened. The clips
+runs at source speed. Before it the wind-up of right and left is stretched, after it the follow-through of left and overhead is shortened. The clips
 start and end turned (pelvis up to 117 degrees), so each has a long blend from and to the pose below. Times in seconds after the
 start of the swing:
 
@@ -226,7 +226,26 @@ start of the swing:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 right | CombatSwordRight | 0.2 | 0.5333 | 0.6 | 0.6333 | 0.67 | 0.87 |
 | 2 left | CombatSwordLeft | 0.2 | 0.5333 | 0.6 | 0.6333 | 0.71 | 0.87 |
-| 3 overhead | CombatSwordOverhead | 0.2 | 0.5 | 0.6 | 0.6333 | 0.71 | 0.87 |
+| 3 overhead | CombatSwordOverhead | 0.32 | 0.5 | 0.6 | 0.6333 | 0.71 | 0.87 |
+
+The overhead clip starts later because its first pose is furthest from the guard: with 0.2 s the tip moved at up to 201
+(Human), 192 (Elf), 245 (Dwarf) and 132 studs/s (Orc) on the way there, now 119, 107, 145 and 79. Its wind-up up to TrailOn runs at 1.5 times the source speed instead.
+
+Corrections: `CombatClips.correct` turns single joints on top of the retimed poses (`DIRECTIONAL[step].corrections`: per time and
+part `{ rx, ry, rz }`, joint-local degrees, linear in between, held outside). It writes a key of every corrected part at every
+key time. `CombatClips.retime` alone still equals the source, and the KayKit cuts are not corrected. The clips needed it because
+standing in the stance the sword went through the ground (right, overhead) and through head, torso and left arm (left).
+Smallest distance of the sword in studs from 0.2 to 0.71 s, over all races and 22 block and measured bodies, before and after:
+
+| step | ground | trunk and legs | head | left arm | largest joint turn | blade at Hit moved |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 right | -0.07 / 0.47 | -0.15 / 0.36 | -0.24 / 0.39 | 0.56 / 0.70 | 17 deg | 1 deg |
+| 2 left | 1.11 / 1.70 | -0.29 / 0.79 | -0.48 / 0.34 | -0.53 / 0.36 | 41 deg | 1 deg |
+| 3 overhead | -1.65 / 0.40 | 0.76 / 0.38 | 0.11 / 0.38 | 1.61 / 1.23 | 31 deg | 8 deg |
+
+The left cut needs more than 30 degrees in shoulder, elbow and wrist between 0.42 and 0.57 s, because its source lays the blade
+over the shoulder. The tests hold 0.3 studs on a block and a measured body per race, the blade direction at Hit, the pop limits of
+the swings (joint 60, roll 45, total 90 degrees per frame) and the wrist bend.
 
 ## Library movement
 
@@ -284,8 +303,8 @@ cache-free tests ran.
   name was not tried (verified bytes came from a local archive).
 - Library sword cuts were played in Lune with fake characters only (`tests/shared/CombatClipsCases.luau`): the look, the very short
   wind-up, blade against floor and body, and the race grips were not seen in Studio.
-- Directional library cuts: not played yet, checked as numbers only (`tests/shared/CombatClipsCases.luau`). Not checked: blade against
-  floor and body, reach, the race grips, and the turned pelvis when the legs stay with the stance or the walk cycle.
+- Directional library cuts: not played yet, checked as numbers only (`tests/shared/CombatClipsCases.luau`), and the corrected
+  poses were not looked at. Not checked: the sword against floor and body while walking, sneaking or with a shield, reach, the race grips, and the turned pelvis when the legs stay with the stance or the walk cycle.
 - Combat clips: wrist bend reaches 62 to 71 degrees (hand against lower arm); not judged on real avatars. The cuts are 2 to 5
   samples long, so trails and hit timing were not seen in motion. sliceHorizontal does not end in its start pose.
 - Foot slide/centre drift (0.1-0.2 studs) is measured, not corrected. The mine clip keeps the source hold after the hit.

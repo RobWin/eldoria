@@ -941,6 +941,12 @@ case(
 )
 
 local exported: any = cases
-exported.kit = { armed = armed, bodiesOf = bodiesOf, swordOf = swordOf }
+exported.kit = { -- also for CombatClipsCases
+	armed = armed,
+	animatorOf = animatorOf,
+	bodiesOf = bodiesOf,
+	clearance = clearance,
+	swordOf = swordOf,
+}
 
 return exported

@@ -24,7 +24,8 @@
 --   * abort (realm only): a channel of ABORT_CHANNEL_SECONDS that damage, death, a cancel or a leave
 --     ends. It is refused while extracting, with a grant pending or shortly after damage, and it
 --     blocks extraction. The commit is ONE non-yielding step: re-check, mark the run Dead, discard it.
---     Nothing reaches the stash; the caller destroys what is still carried.
+--     The run's ledger never reaches the stash; the caller packs what is worn (by the run id of the notice)
+--     and destroys what is still carried.
 --   * leaving: timers are cancelled and the run and the stash entry are dropped (memory only).
 -- Results are described as "test stash" only; nothing here is saved, durable or exactly-once.
 --
@@ -318,7 +319,7 @@ function RunController.new(deps: any): Controller
 			return
 		end
 		discard(player)
-		notify(player, "aborted", nil)
+		notify(player, "aborted", { runId = pr.runId })
 	end
 
 	local self: Controller = {} :: any
@@ -492,7 +493,7 @@ function RunController.new(deps: any): Controller
 		end
 		discard(player)
 		if not res.replayed then
-			notify(player, "dead", { runId = pr.runId })
+			notify(player, "dead", { runId = pr.runId, timedOut = pr.expired })
 		end
 		return OK
 	end

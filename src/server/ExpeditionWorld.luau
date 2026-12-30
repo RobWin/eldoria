@@ -21,7 +21,10 @@
 -- Nothing is saved: the stash is server memory and is lost when the player leaves. In a realm it goes
 -- back to the hub with the player once the run has ended (RealmReturn, Transit, ADR 0024). The death path
 -- is unchanged: the existing death hook drains the inventory into a ground bag and only then calls
--- handle.markDead. In the normal mode the drain leaves worn gear on; in a realm it then goes home in the stash. The 60-minute timeout kills the character so that the same path runs.
+-- handle.markDead. In the normal mode the drain leaves worn gear on. After a death
+-- in a realm the player respawns there with it and RealmEntry starts the next run, so the bag can be fetched. The
+-- 60-minute timeout kills the character so that the same path runs, but then the player returns to the hub.
+-- Timeout, abort and "Return to hub" send the worn gear home in the stash (normal mode only).
 --
 -- deps (all supplied by EldoriaServer):
 --   role -> "hub" | "realm" | "sandbox"            PlaceConfig role of this place
@@ -41,7 +44,7 @@
 --   notify(player, message, color?) -> ()   message: a string, or { key, args } of the Loc catalog
 --   transit -> Transit instance, realm only
 --   grant(player, itemId, count)           realm: loadout from the travelling stash into the backpack; also the
---                                          bandages of the run (RealmRation)
+--                                          bandages of the visit (RealmRation)
 --   order(basket) -> ids                   realm: delivery order of the loadout
 --   importWeapons, exportWeapons, clearWeapons   realm: the weapon records of that stash
 --   firstSuccess?  { bind, onRunStarted, onRunEnded, onLeave, extractPoint }   the starter mission (FirstSuccessWorld);
@@ -274,7 +277,7 @@ function ExpeditionWorld.start(deps: any): Handle
 			tell = deps.notify,
 		})
 	end
-	-- Bandages of a run, after the carried gear so that it counts.
+	-- Bandages of a visit, after the carried gear so that it counts.
 	local ration: any = if returns
 		then RealmRation.new(HealingUse, {
 			runId = function(player: any): string?
@@ -362,7 +365,10 @@ function ExpeditionWorld.start(deps: any): Handle
 					controller:cancelAbort(player)
 				end
 			end,
-			goHome = returns.runEnded,
+			goHome = function(player: any)
+				-- No stash (a realm without markers): nothing was handed out, so there is nothing to pack.
+				returns.runEnded(player, if stash then HttpService:GenerateGUID(false) else nil)
+			end,
 			refused = tellRefusal,
 		}, Config.REQUEST_COOLDOWN_SECONDS)
 		local remote = Instance.new("RemoteEvent")
@@ -574,6 +580,12 @@ function ExpeditionWorld.start(deps: any): Handle
 		deps.notify(player, message, color)
 	end
 
+	-- For the texts only. A throw here must not skip the return at the end of a run.
+	local function wornStays(): boolean
+		local ok, mode = pcall(deps.mode)
+		return ok and mode == "normal"
+	end
+
 	controller = RunController.new({
 		ExpeditionRun = ExpeditionRun,
 		stash = stash,
@@ -655,12 +667,10 @@ function ExpeditionWorld.start(deps: any): Handle
 					deps.resync(player)
 				elseif kind == "dead" then
 					local ending = "run.dead"
-					if returns then
-						ending = "run.dead_lost"
-						local _, mode = pcall(deps.mode) -- a throw here would skip the return below
-						if mode == "normal" then
-							ending = "run.dead_lost_worn_kept"
-						end
+					if returns and data.timedOut then
+						ending = if wornStays() then "run.timeout_lost_worn_kept" else "run.timeout_lost"
+					elseif returns then
+						ending = if wornStays() then "run.dead_lost_worn_kept" else "run.dead_lost"
 					end
 					text(player, { key = ending }, "red")
 				elseif kind == "abort_started" then
@@ -672,7 +682,7 @@ function ExpeditionWorld.start(deps: any): Handle
 						args = { reason = { key = ABORT_CANCEL_KEY[reason] or "cancel.retry" } },
 					}, "yellow")
 				elseif kind == "aborted" then
-					text(player, { key = "run.aborted" }, "red")
+					text(player, { key = if wornStays() then "run.aborted" else "run.aborted_lost" }, "red")
 				elseif kind == "timeout_kill_failed" then
 					warn("[Expedition] timeout kill failed for " .. player.Name .. "; retrying")
 				end
@@ -681,11 +691,13 @@ function ExpeditionWorld.start(deps: any): Handle
 					local lots = if kind == "extracted" and type(data) == "table" then data.lots else nil
 					mission(deps, "onRunEnded", player, kind, lots)
 				end
-				if returns and (kind == "extracted" or kind == "dead" or kind == "aborted") then
-					returns.runEnded(player, if kind == "dead" then data.runId else nil)
+				-- A death stays in the realm: the respawned character gets the next run (RealmEntry).
+				local timedOut = kind == "dead" and data.timedOut
+				if returns and (kind == "extracted" or kind == "aborted" or timedOut) then
+					returns.runEnded(player, if kind == "extracted" then nil else data.runId)
 				end
 				if kind == "aborted" then
-					-- After runEnded, so a failure here cannot stop the return.
+					-- After runEnded: the worn gear is packed, and a failure here cannot stop the return.
 					deps.discardCarried(player)
 				end
 			end,
