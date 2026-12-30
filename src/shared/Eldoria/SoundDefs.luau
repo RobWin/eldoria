@@ -300,16 +300,56 @@ function SoundDefs.content(): any
 				"rbxassetid://9116452741",
 				"rbxassetid://9116452853",
 			}),
-			-- Spoken taunts, one voice per race. Silent until the owner uploaded the recordings (docs/AUDIO.md); a laugh
-			-- plays instead.
-			hero("heroTauntHumanEnglish", 0.7, 60, 1, {}),
-			hero("heroTauntHumanGerman", 0.7, 60, 1, {}),
-			hero("heroTauntElfEnglish", 0.7, 60, 1, {}),
-			hero("heroTauntElfGerman", 0.7, 60, 1, {}),
-			hero("heroTauntDwarfEnglish", 0.7, 60, 1, {}),
-			hero("heroTauntDwarfGerman", 0.7, 60, 1, {}),
-			hero("heroTauntOrcEnglish", 0.7, 60, 1, {}),
-			hero("heroTauntOrcGerman", 0.7, 60, 1, {}),
+			-- Spoken taunts, one voice per race. Own recordings (docs/AUDIO.md), in the order of the
+			-- lines there.
+			hero("heroTauntHumanEnglish", 0.7, 60, 1, {
+				"rbxassetid://110745696198886",
+				"rbxassetid://104781035439608",
+				"rbxassetid://121316900578812",
+				"rbxassetid://102744614473869",
+			}),
+			hero("heroTauntHumanGerman", 0.7, 60, 1, {
+				"rbxassetid://109256837702365",
+				"rbxassetid://137752033217529",
+				"rbxassetid://137589617594185",
+				"rbxassetid://137207521515590",
+			}),
+			hero("heroTauntElfEnglish", 0.7, 60, 1, {
+				"rbxassetid://131044502578074",
+				"rbxassetid://125762595231253",
+				"rbxassetid://81805874006074",
+				"rbxassetid://71334337875311",
+			}),
+			hero("heroTauntElfGerman", 0.7, 60, 1, {
+				"rbxassetid://93573842290567",
+				"rbxassetid://100459127611859",
+				"rbxassetid://136835161362715",
+				"rbxassetid://126626904567257",
+			}),
+			hero("heroTauntDwarfEnglish", 0.7, 60, 1, {
+				"rbxassetid://108126947249372",
+				"rbxassetid://84273140834352",
+				"rbxassetid://76318663656007",
+				"rbxassetid://84229462927224",
+			}),
+			hero("heroTauntDwarfGerman", 0.7, 60, 1, {
+				"rbxassetid://128487179176964",
+				"rbxassetid://95249625919011",
+				"rbxassetid://93295958441611",
+				"rbxassetid://95662338866892",
+			}),
+			hero("heroTauntOrcEnglish", 0.7, 60, 1, {
+				"rbxassetid://139903847529552",
+				"rbxassetid://96025658781804",
+				"rbxassetid://85486292238208",
+				"rbxassetid://124634052784230",
+			}),
+			hero("heroTauntOrcGerman", 0.7, 60, 1, {
+				"rbxassetid://74908060752328",
+				"rbxassetid://96156893729407",
+				"rbxassetid://93587080911848",
+				"rbxassetid://91043480178589",
+			}),
 			nature("raven", 1.2, {
 				"rbxassetid://9118065645",
 				"rbxassetid://9118067222",

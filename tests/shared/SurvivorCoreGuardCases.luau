@@ -2287,7 +2287,8 @@ local cases: { Case } = {
 			local files = io.listAll("src")
 			assert(#files >= 100, "asset walk visited only " .. #files .. " files")
 			local seen = {}
-			-- Sound ids live only in SoundDefs; SoundCases checks source, author and licence of each catalog row.
+			-- Sound ids live only in SoundDefs, and MouthTracks maps the recorded voices among them to their mouth line;
+			-- SoundCases checks source, author and licence of each catalog row.
 			local audioCatalog = io.read("assets/catalog/roblox-audio-asset-ids.md")
 			-- Item icon image ids live only in ItemIconImages; each must be a row of the "Item icon images" catalog table.
 			local assetCatalog = io.read("assets/catalog/roblox-asset-ids.md")
@@ -2295,14 +2296,15 @@ local cases: { Case } = {
 			local raceCatalog = io.read("assets/catalog/ui-race-asset-ids.md")
 			for _, path in ipairs(files) do
 				seen[path] = true
-				local isSoundDefs = path == "src/shared/Eldoria/SoundDefs.luau"
+				local isSoundFile = path == "src/shared/Eldoria/SoundDefs.luau"
+					or path == "src/shared/Eldoria/MouthTracks.luau"
 				local isItemIconImages = path == "src/shared/Eldoria/ItemIconImages.luau"
 				local isUiFrameImages = path == "src/shared/Eldoria/UiFrameImages.luau"
 				local isHudIconAtlas = path == "src/shared/Eldoria/HudIconAtlas.luau"
 				local isUiRaceImages = path == "src/shared/Eldoria/UiRaceFrameImages.luau"
 				for _, id in ipairs(scanAssetIds(io.read(path))) do
 					local catalogued = (
-						isSoundDefs
+						isSoundFile
 						and string.find(audioCatalog, "`rbxassetid://" .. id .. "`", 1, true) ~= nil
 					)
 						or (isItemIconImages and string.find(
