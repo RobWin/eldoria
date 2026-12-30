@@ -1484,8 +1484,17 @@ local raceSelectLayout = luau.load(fs.readFile("src/shared/Eldoria/RaceSelectLay
 	debugName = "RaceSelectLayout",
 	injectGlobals = true,
 })()
+local function raceSelectData(name: string): any
+	return luau.load(fs.readFile(`src/server/{name}.luau`), { debugName = name, injectGlobals = true })()
+end
+local raceSelectSubject = {
+	layout = raceSelectLayout,
+	read = fs.readFile,
+	figures = raceSelectData("RobeliorRaceFigureManifest"),
+	human = raceSelectData("KitManifestRobeliorHumanM"),
+}
 for _, case in ipairs(require("./shared/RaceSelectLayoutCases")) do
-	table.insert(suites, { case = case, subject = { layout = raceSelectLayout, read = fs.readFile } })
+	table.insert(suites, { case = case, subject = raceSelectSubject })
 end
 
 -- Avatar portrait: pure placement (UiLayout.portraitRect) and source guards.

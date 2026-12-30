@@ -10,6 +10,7 @@
 	* navigation(mode, closable) -> the explicit gamepad neighbours (NextSelectionUp/Down/Left/Right).
 	* confirm(role, current, pick) -> what "Continue" does: "send" (fire SelectRace once), "close" (hub, the pick
 	  is the race the player already has: nothing is sent, the screen just closes) or "nothing".
+	* portraitFit(...) -> the camera of a card portrait that keeps the whole head in the picture, with perspective.
 	* figureCamera(...) -> how far and where the hall camera stands so that the figure fills its region.
 ]]
 
@@ -261,6 +262,107 @@ function RaceSelectLayout.navigation(mode: any, closable: any): { [string]: Neig
 		end
 	end
 	return nav
+end
+
+---------------------------------------------------------------------------------------------------
+-- Card portraits: head and shoulders, the whole head in the picture
+---------------------------------------------------------------------------------------------------
+
+-- The narrowest width / height a card's picture has in compute() (less the frame around it).
+RaceSelectLayout.MIN_PORTRAIT_ASPECT = 1.18
+local PORTRAIT_MARGIN = 1.06
+
+export type Point = { x: number, y: number, z: number }
+export type PortraitHead = { x: number, y: number, z: number, h: number } -- centre and height of the skull
+export type PortraitCamera = { position: Point, target: Point }
+
+-- A mesh of a published figure that sits on the head: "Skin_Head", "Skin_Head__2" or a kit's "Skin_..__Head__..".
+function RaceSelectLayout.isHeadMesh(name: any): boolean
+	if type(name) ~= "string" then
+		return false
+	end
+	return name == "Skin_Head"
+		or string.find(name, "^Skin_Head__%d+$") ~= nil
+		or string.find(name, "^Skin_.+__Head__") ~= nil
+end
+
+-- For the generated rig, which has no head meshes: does a loose part (hat, hair, horn, ear, eye) belong to the head?
+-- Its centre is above the chin and near the head's axis, and it is not large. Quivers, weapons and packs are not.
+function RaceSelectLayout.isHeadPiece(head: PortraitHead, centre: Point, largest: number): boolean
+	return centre.y > head.y - head.h / 2
+		and math.abs(centre.x - head.x) <= head.h * 1.5
+		and math.abs(centre.z - head.z) <= head.h * 1.5
+		and largest <= head.h * 3
+end
+
+-- The camera of a card portrait. boxes: the 8 world corners of every mesh on the head (front is -Z); figureTop: the
+-- highest point of the figure; fov: vertical, in degrees; aspect: width / height of the picture.
+-- The picture reaches from the upper chest to 1.1 head heights above the skull's centre (or the figure's top), and
+-- every corner of every box is inside it as projected, so that pieces nearer than the head are not cut. What hangs
+-- below the chin (long beards, braids) does not move the camera back: a box wholly below it is ignored, others are
+-- cut off at the chin.
+function RaceSelectLayout.portraitFit(
+	head: PortraitHead,
+	boxes: { { Point } },
+	figureTop: number?,
+	fov: number,
+	aspect: number
+): PortraitCamera
+	-- The look direction, its right and its up, as CFrame.lookAt builds them.
+	local length = math.sqrt(0.08 ^ 2 + 0.02 ^ 2 + 1)
+	local fx, fy, fz = -0.08 / length, -0.02 / length, 1 / length
+	local flat = math.sqrt(fx * fx + fz * fz)
+	local rx, rz = -fz / flat, fx / flat
+	local ux, uy, uz = -rz * fy, rz * fx - rx * fz, rx * fy
+
+	local top = head.y + head.h * 1.1
+	if figureTop then
+		top = math.min(top, figureTop)
+	end
+	local chin = head.y - head.h / 2
+	local points: { Point } = {
+		{ x = head.x, y = top, z = head.z },
+		{ x = head.x, y = head.y - head.h * 1.45, z = head.z },
+	}
+	for _, box in boxes do
+		local highest = -math.huge
+		for _, p in box do
+			highest = math.max(highest, p.y)
+		end
+		if highest > chin then
+			for _, p in box do
+				table.insert(points, { x = p.x, y = math.max(p.y, chin), z = p.z })
+			end
+		end
+	end
+
+	-- A point is inside when |up| <= v * depth and |right| <= v * aspect * depth. With the target raised by t above
+	-- the skull's centre and the camera `distance` behind it, every bound is linear in t and distance.
+	local v = math.tan(math.rad(fov) / 2) / PORTRAIT_MARGIN
+	local above, below = -math.huge, -math.huge
+	for _, p in points do
+		local x, y, z = p.x - head.x, p.y - head.y, p.z - head.z
+		local up, forward = x * ux + y * uy + z * uz, x * fx + y * fy + z * fz
+		above = math.max(above, up / v - forward)
+		below = math.max(below, -up / v - forward)
+	end
+	local slopeAbove, slopeBelow = uy / v - fy, uy / v + fy
+	local t = (above - below) / (slopeAbove + slopeBelow)
+	local distance = above - t * slopeAbove
+	for _, p in points do
+		local x, y, z = p.x - head.x, p.y - head.y, p.z - head.z
+		local right, forward = x * rx + z * rz, x * fx + y * fy + z * fz
+		distance = math.max(distance, math.abs(right) / (v * aspect) - forward + t * fy)
+	end
+	local target = { x = head.x, y = head.y + t, z = head.z }
+	return {
+		target = target,
+		position = {
+			x = target.x - fx * distance,
+			y = target.y - fy * distance,
+			z = target.z - fz * distance,
+		},
+	}
 end
 
 RaceSelectLayout.PORTRAIT_PITCH_DEGREES = 8

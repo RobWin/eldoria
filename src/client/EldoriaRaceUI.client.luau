@@ -1160,27 +1160,71 @@ closeButton.Activated:Connect(closeScreen)
 -- Previews: one dressed rig per race, built once; the portrait and the large figure are clones of it.
 ---------------------------------------------------------------------------------------------------
 
+-- The 8 world corners of a part's (rotated) box.
+local function corners(part: BasePart): { RaceSelectLayout.Point }
+	local points = {}
+	local half = part.Size / 2
+	for _, x in { -1, 1 } do
+		for _, y in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				local p = part.CFrame:PointToWorldSpace(Vector3.new(x * half.X, y * half.Y, z * half.Z))
+				table.insert(points, { x = p.X, y = p.Y, z = p.Z })
+			end
+		end
+	end
+	return points
+end
+
 -- Head and shoulders of a rig standing at the origin, framed from the head's own size so that every race fills its
--- card the same way, however tall the rig is (a short dwarf, a big orc): from just above the head down to the upper
--- chest. Hair, horns or hats above the head are cut off at 1.1 head heights above its centre. A published figure has an
--- invisible Head of the size of its skull for this, so ears, beards and helmets do not change the framing.
+-- card the same way, however tall the rig is (a short dwarf, a big orc), and with the whole head in the picture
+-- (RaceSelectLayout.portraitFit). A published figure has an invisible Head of the size of its skull and its head
+-- meshes; the generated rig has loose parts and accessories instead.
 local function framePortrait(card, rig: Model)
 	rig:PivotTo(CFrame.new(0, 0, 0))
 	local head = rig:FindFirstChild("Head")
 	local bounds, size = rig:GetBoundingBox()
-	local headY, headH, headX
+	local skull: RaceSelectLayout.PortraitHead
 	if head and head:IsA("BasePart") then
-		headY, headH, headX = head.Position.Y, math.max(head.Size.Y, 0.2), head.Position.X
+		local p = head.Position
+		skull = { x = p.X, y = p.Y, z = p.Z, h = math.max(head.Size.Y, 0.2) }
 	else
-		headY, headH, headX = bounds.Position.Y + size.Y * 0.4, size.Y * 0.18, bounds.Position.X
+		local p = bounds.Position
+		skull = { x = p.X, y = p.Y + size.Y * 0.4, z = p.Z, h = size.Y * 0.18 }
 	end
-	local top = math.min(bounds.Position.Y + size.Y / 2, headY + headH * 1.1)
-	local bottom = headY - headH * 1.45
-	local visible = (top - bottom) * 1.06
-	local distance = (visible / 2) / math.tan(math.rad(card.portraitCamera.FieldOfView) / 2)
-	local target = Vector3.new(headX, (top + bottom) / 2, bounds.Position.Z)
-	card.portraitCamera.CFrame =
-		CFrame.lookAt(target + Vector3.new(distance * 0.08, distance * 0.02, -distance), target)
+	local boxes = {}
+	for _, child in rig:GetChildren() do
+		if child:IsA("BasePart") and RaceSelectLayout.isHeadMesh(child.Name) then
+			table.insert(boxes, corners(child))
+		end
+	end
+	if #boxes == 0 then
+		for _, part in rig:GetDescendants() do
+			if part:IsA("BasePart") and part.Transparency < 1 then
+				local p, s = part.Position, part.Size
+				if
+					part == head
+					or RaceSelectLayout.isHeadPiece(
+						skull,
+						{ x = p.X, y = p.Y, z = p.Z },
+						math.max(s.X, s.Y, s.Z)
+					)
+				then
+					table.insert(boxes, corners(part))
+				end
+			end
+		end
+	end
+	local fit = RaceSelectLayout.portraitFit(
+		skull,
+		boxes,
+		bounds.Position.Y + size.Y / 2,
+		card.portraitCamera.FieldOfView,
+		RaceSelectLayout.MIN_PORTRAIT_ASPECT
+	)
+	card.portraitCamera.CFrame = CFrame.lookAt(
+		Vector3.new(fit.position.x, fit.position.y, fit.position.z),
+		Vector3.new(fit.target.x, fit.target.y, fit.target.z)
+	)
 end
 
 -- Toy face from small flat parts in front of the head (front is -Z). A MeshPart head maps a Decal
