@@ -90,8 +90,10 @@ end)
 add("tracks: every recorded taunt moves the mouth with its own line", function(s)
 	local source = s.read("src/shared/Eldoria/SoundDefs.luau")
 	local count = 0
-	for race, people in { Human = "mensch", Elf = "elf", Dwarf = "zwerg", Orc = "ork" } do
-		for language, short in { German = "de", English = "en" } do
+	local peoples: { [string]: string } = { Human = "mensch", Elf = "elf", Dwarf = "zwerg", Orc = "ork" }
+	local languages: { [string]: string } = { German = "de", English = "en" }
+	for race, people in peoples do
+		for language, short in languages do
 			local block = string.match(source, `"heroTaunt{race}{language}"[^\{]*\{(.-)\}`)
 			assert(block, race .. language)
 			local line = 0

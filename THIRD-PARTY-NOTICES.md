@@ -53,6 +53,8 @@ Product owner approved building it in only (2026-12-23, chat); not rights cleara
 
 - Sounds and music are Roblox Creator Store assets by Pro Sound Effects and APM Music, referenced by id only; no audio
   file is in this repository. Titles, authors and links: `assets/catalog/roblox-audio-asset-ids.md`.
+- The 32 spoken taunts are this project's own recordings (licence `Own`), generated with Qwen3-TTS VoiceDesign
+  (Apache-2.0) and the voice conversion of Chatterbox (MIT); same catalog.
 
 ## Eldoria wildlife models
 
