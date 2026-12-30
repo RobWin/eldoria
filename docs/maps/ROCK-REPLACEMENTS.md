@@ -144,9 +144,7 @@ Die env-veg-Sidecars haben leere `realms`; das Volk ergibt sich aus Name und Spe
 
 ### Gebaute Teile (2026-12-29, Aussehen ueberarbeitet 2026-12-30)
 
-Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..813 sind vergeben, weitere ab ENV-814. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: hochgeladen, nicht platziert. Sichtbare Netze und Kollisions-GLB sind nach Roblox hochgeladen (Ids: `assets/catalog/roblox-rock-successor-asset-ids.md`; ENV-793, 796-798 und 808-810 haben keine Kollision); Ladeprobe der hochgeladenen Fassungen in Studio (2026-12-29): alle 44 sichtbaren Netze und alle 37 Kollisionen laden, sichtbare Masse wie in der damaligen Spec, Kollisionsgrenzen passen; nicht begangen. Die alten Module sind weiter im Einsatz.
-
-Achtung: Der Quellstand vom 2026-12-30 ist neuer als die hochgeladenen Dateien. Er behebt die in Studio gesehenen Schwaechen (Liste unten) und ist noch nicht hochgeladen; Studio-Nachpruefung steht aus.
+Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..813 sind vergeben, weitere ab ENV-814. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: hochgeladen, nicht platziert. Sichtbare Netze und Kollisions-GLB sind nach Roblox hochgeladen (Ids: `assets/catalog/roblox-rock-successor-asset-ids.md`; ENV-793, 796-798 und 808-810 haben keine Kollision). Am 2026-12-30 wurden alle 44 sichtbaren Netze und die 7 geaenderten Kollisionen (ENV-770, 788, 789, 801, 802, 811, 812) unter denselben Ids auf den Quellstand dieses Tages ueberschrieben. Ladeprobe dieser Fassungen in Studio (2026-12-30, neues unveroeffentlichtes Baseplate, `InsertService:LoadAsset`): alle 44 sichtbaren Netze und alle 37 Kollisionen laden, Masse wie in der Spec; nicht platziert, nicht begangen. Die alten Module sind weiter im Einsatz.
 
 | Form | gebaute ID | Teil | offen |
 | --- | --- | --- | --- |
@@ -203,9 +201,9 @@ Felsnadel: alle Teile auf derselben Achse (0, 0) mit gleicher Drehung setzen, Fu
 
 Die Saeulen des Schafts laufen ueber die Fuge auf 80 in die Spitze weiter: ENV-802 und ENV-803 benutzen dort dieselben sechs Umrisse (`seat_columns()` im Generator). Deshalb beide nur zusammen aendern und nie gegeneinander drehen.
 
-Aenderungen vom 2026-12-30 (nur Quelle und lokale GLB, nicht hochgeladen):
+Aenderungen vom 2026-12-30 (seit demselben Tag auch in den hochgeladenen Fassungen):
 
-- Alle Teile: Die Eckenfarben werden als sRGB geschrieben. Die hochgeladenen Fassungen enthalten lineare Werte, die Roblox viel zu dunkel zeigt; das war die Hauptursache fuer den fast schwarzen Basalt.
+- Alle Teile: Die Eckenfarben werden als sRGB geschrieben. Die ersten hochgeladenen Fassungen (2026-12-29) enthielten lineare Werte, die Roblox viel zu dunkel zeigt; das war die Hauptursache fuer den fast schwarzen Basalt.
 - Basalt und Obsidian: eine Farbe je Facette, deutlichere Unterschiede, helle Fasen. Lava-Risse breiter und heller (ENV-789, 797, 798, 801, 802).
 - ENV-770: Die lose Saeulentrommel liegt jetzt an den Saeulen an.
 - ENV-773..786: Die Kappenstuecke sind entlang gemeinsamer Linien geteilt, statt ineinander zu stecken; an den Ecken treffen sie sich auf Gehrung.
@@ -214,11 +212,12 @@ Aenderungen vom 2026-12-30 (nur Quelle und lokale GLB, nicht hochgeladen):
 - ENV-804: drei klare Farbtoene je Lavaschicht, Wellen im Relief, drei Krustenfloesse statt fuenf Platten, Ufersteine.
 - ENV-811 / ENV-812: neu als durchgehende Felsbank mit gegliederter Rueckseite. ENV-813: Schnee statt Gras.
 
-Bekannte Schwaechen (Stand 2026-12-30, neue Fassungen nur an Blender-Bildern beurteilt):
+Bekannte Schwaechen (Stand 2026-12-30, Blender-Bilder und Studio-Bilder ohne Platzierung im Spiel):
 
 - Die alte Schmiedekrone `env-toyorc-spire-crown` ist lila, mit hellem Holz; das beisst sich mit dem neuen dunklen Basalt. Unter ihr bleibt ausserdem der ebene Sitz von ENV-802 als Kante sichtbar (Sitz 10,4 breit, Hals 7,2). Sie braucht eine Umfaerbung oder einen Nachfolger im neuen Stil; bis dahin passt nur die Spitze ENV-803 sauber.
 - Der Sitz von ENV-801 besteht aus sieben Saeulen, den Verlaengerungen der sieben Seitenfelsen des Schafts; an der Fuge auf 32 bleibt aus der Naehe eine haarfeine waagrechte Linie. Aendert sich ENV-802, muss ENV-801 mit gebaut werden, sein Umriss kommt von dort.
 - Die Risse zwischen den Lagen von ENV-811/812 wiederholen sich alle 96 Studs; an einem freien Ende ist die schmalere Zunge zu sehen.
+- Mit Material Neon und weisser Teilfarbe wirken die schmalen Glutrisse (ENV-789, 797, 798, 801, 802) und die Schwefelkruste in Studio gelb statt glutorange; beim Platzieren die Farbe der `_Neon`-Teile pruefen.
 - Die Lava von ENV-804 ist im Modell unbewegt; Bewegung kommt nur ueber die Effektmarken.
 - Die Schwefelkruste von ENV-788 hat keine eigene Kollision; die Huelle umfasst nur den Felsring. Sie ist geschlossen, das Loch ist also optisch offen, aber nicht betretbar.
 
@@ -250,7 +249,7 @@ Stand 2026-12-30, kurz fuer den Eigentuemer. Welche neue ID welches alte Modul e
 | Farbvarianten vom Kit | offen, Aufgabe der Kit-Sitzung: Aschefels (613 in Basalt), grosser Schneefels, graue Massivteile, Hoehle in Schnee/Eis; Liste im Abschnitt davor |
 | Montagen aus Kit-Teilen (Kulissen, Flanken, Schulter, Talus) | offen, kein Testaufbau gemacht |
 | Freigabe der neuen Teile durch den Eigentuemer | offen |
-| Hochladen nach Roblox | sichtbare Netze und Kollisions-GLB der neuen Teile hochgeladen (Stand 2026-12-29), nicht platziert; Ladeprobe in Studio fuer alle 44 Netze und 37 Kollisionen bestanden, nicht begangen. Ueberarbeitete Fassung vom 2026-12-30 noch nicht hochgeladen, Studio-Nachpruefung steht aus |
+| Hochladen nach Roblox | sichtbare Netze und Kollisions-GLB der neuen Teile hochgeladen (2026-12-29) und am 2026-12-30 mit der ueberarbeiteten Fassung unter denselben Ids ueberschrieben; Ladeprobe in Studio am 2026-12-30 fuer alle 44 Netze und 37 Kollisionen bestanden; nicht platziert, nicht begangen |
 | Tausch in den Places und in den Studio-Listen | offen, die alten Module sind weiter im Einsatz |
 | Schmuck an den alten Modulen (Mauerwerk, Runen, Laternen, Tuerrahmen, Schmiedeherd, Ketten) | faellt weg, noch kein Nachfolger als eigenes Prop |
 

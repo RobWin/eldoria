@@ -1737,14 +1737,17 @@ COLLISION_IDS = {
     "ENV-807": "120164171729721", "ENV-811": "121586004490841", "ENV-812": "121749071083536",
     "ENV-813": "95243014156091",
 }
-STATUS = ("hochgeladen, nicht platziert: visual mesh and, where the module has collision, collision GLB uploaded to Roblox 2026-12-29 and load-checked in Studio, not placed, not walk-tested in Roblox. "
-          f"The uploaded assets are older than this source: look fixes built {BUILT} are not uploaded, Studio recheck pending.")
+CHECKED = "2026-12-30"                                       # uploaded assets updated in place and load-checked in Studio
+UPDATED_COLLISION = ("ENV-770", "ENV-788", "ENV-789", "ENV-801", "ENV-802", "ENV-811", "ENV-812")
+STATUS = ("hochgeladen, nicht platziert: visual mesh and, where the module has collision, collision GLB uploaded to Roblox 2026-12-29, "
+          f"visual meshes and the changed collision assets updated in place {CHECKED} (same asset ids), load-checked and measured in Studio {CHECKED}, not placed, not walk-tested in Roblox.")
 
 
 def status(mid):
     what = "visual mesh and collision GLB uploaded to Roblox" if mid in COLLISION_IDS else "visual mesh uploaded to Roblox, collision none"
-    return (f"hochgeladen, nicht platziert: {what}, not placed, not walk-tested in Roblox. The uploaded version was load-checked in Studio on 2026-12-29 (loads, size as in the spec of that version). "
-            f"The uploaded assets are older than the local source: look fixes built {BUILT} are not uploaded, Studio recheck pending.")
+    col = "" if mid not in COLLISION_IDS else " and collision asset" if mid in UPDATED_COLLISION else " (collision asset unchanged since 2026-12-29)"
+    return (f"hochgeladen, nicht platziert: {what}, not placed, not walk-tested in Roblox. Visual asset{col} updated in place {CHECKED} (same asset id). "
+            f"Load check {CHECKED}: InsertService:LoadAsset in a new unpublished Baseplate, loads and measures as in the spec.")
 
 
 NOT_UPLOADED = "Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."

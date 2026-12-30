@@ -86,6 +86,8 @@ const COLLISION_IDS = {
   'ENV-807': '120164171729721', 'ENV-811': '121586004490841', 'ENV-812': '121749071083536',
   'ENV-813': '95243014156091',
 };
+// collision assets overwritten together with all visual meshes on 2026-12-30
+const UPDATED_COLLISION = ['ENV-770', 'ENV-788', 'ENV-789', 'ENV-801', 'ENV-802', 'ENV-811', 'ENV-812'];
 const NO_COLLISION = ['ENV-793', 'ENV-796', 'ENV-797', 'ENV-798', 'ENV-808', 'ENV-809', 'ENV-810'];
 
 test('sidecars are valid, name the people and record exactly the uploaded assets', () => {
@@ -105,11 +107,33 @@ test('sidecars are valid, name the people and record exactly the uploaded assets
       ...(collision ? [{type: 'Model', id: collision, state: 'current', name: 'collision'}] : [])]);
     assert.match(s.notes, collision ? /hochgeladen, nicht platziert: visual mesh and collision GLB uploaded to Roblox, not placed/
       : /hochgeladen, nicht platziert: visual mesh uploaded to Roblox, collision none, not placed/);
-    assert.match(s.notes, /uploaded assets are older than the local source: .* Studio recheck pending/, id);
+    assert.match(s.notes, UPDATED_COLLISION.includes(id) ? /Visual asset and collision asset updated in place 2026-12-30/
+      : collision ? /Visual asset \(collision asset unchanged since 2026-12-29\) updated in place 2026-12-30/ : /Visual asset updated in place 2026-12-30/, id);
+    assert.match(s.notes, /Load check 2026-12-30: InsertService:LoadAsset/, id);
+    assert.doesNotMatch(s.notes, /older than|recheck pending/, id);
     const own = rows.filter(r => r[1] === id && r.length === 9);
     assert.equal(own.length, 1, `${id}: rows in the id table`);
-    assert.deepEqual(own[0].slice(3, 7), [ASSET_IDS[id], 'Approved', collision ?? 'none', collision ? 'Approved' : '-'], id);
+    assert.deepEqual(own[0].slice(3, 8), [ASSET_IDS[id], 'Approved', collision ?? 'none', collision ? 'Approved' : '-', 'yes (2026-12-30, current version)'], id);
     assert.ok(s.summary && s.placement.ground && s.tags.length);
+  }
+});
+
+test('the upload record has a file hash and a revision for every current asset', () => {
+  const rows = text('assets/catalog/roblox-rock-successor-asset-ids.md').split(/\r?\n/).map(l => l.split('|').slice(1, -1).map(c => c.trim()));
+  const hashes = rows.filter(r => r.length === 2 && /\.glb$/.test(r[0]));
+  const files = IDS.flatMap(id => [`${id}-visual`, ...(NO_COLLISION.includes(id) ? [] : [`${id}-collision`])]);
+  assert.deepEqual(hashes.map(r => `${r[0].slice(0, 7)}-${r[0].endsWith('-collision.glb') ? 'collision' : 'visual'}`), files);
+  assert.ok(hashes.every(r => /^[0-9a-f]{64}$/.test(r[1])));
+  assert.equal(new Set(hashes.map(r => r[1])).size, files.length);
+  const revisions = rows.filter(r => r.length === 5 && ['visual', 'collision'].includes(r[1]));
+  assert.deepEqual(revisions.map(r => `${r[0]}-${r[1]}`), files);
+  for (const [id, part, revision, operation, version] of revisions) {
+    const updated = part === 'visual' || UPDATED_COLLISION.includes(id);
+    assert.equal(revision, updated ? '2' : '1', `${id} ${part}`);
+    if (!updated) assert.equal(operation, 'not updated', id);
+    else if (id === 'ENV-801' && part === 'visual') assert.equal(operation, 'not returned');
+    else assert.match(operation, /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, `${id} ${part}`);
+    assert.match(version, /^\d+$/, `${id} ${part}`);
   }
 });
 
