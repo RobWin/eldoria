@@ -115,10 +115,11 @@ Walk test (Claude buildings session, 2026-12-27, default-size character): tower 
 
 ```
 mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_wall.py -- --replace
-mise exec -- node tools/assets.mjs prepare env-crownwall-<wall|corner|gate|stair|tower-base|tower-mid|tower-crown|tower-roof|round-base|round-mid|round-crown|round-roof|keep-base|keep-mid|keep-crown|keep-turret>
+mise exec -- node tools/assets.mjs prepare env-crownwall-<wall|corner|gate|stair|tower-base|tower-mid|tower-crown|tower-roof|round-base|round-mid|round-crown|round-roof|keep-base|keep-mid|keep-crown|keep-turret|keep-plinth|keep-stair|keep-front-turret>
 py -I tools/gen/crown_wall_layout.py --check | --selftest | --write | --check-data
 mise exec -- blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_wall_preview.py -- --views front,threequarter,rear,ring,inside,gate,walk,parts --out DIR
-                                                                 (round towers: --views round,round-front,round-inside,round-corner,round-gate,round-room,round-deck,round-top,round-parts; keep: --views castle,castle-front,castle-rear,castle-court,keep,keep-front,keep-side,keep-rear,keep-door,keep-hall,keep-stair,keep-top,keep-parts)
+                                                                 (round towers: --views round,round-front,round-inside,round-corner,round-gate,round-room,round-deck,round-top,round-parts; keep: --views castle,castle-front,castle-rear,castle-court,keep,keep-front,keep-side,keep-rear,keep-door,keep-hall,keep-stair,keep-top,keep-parts;
+                                                                 raised keep: --views raised,raised-front,raised-side,raised-rear,raised-stair,raised-eye,raised-top,raised-roof,court,court-side)
 mise exec -- blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_wall_preview.py -- --modules   # after prepare: coloured views per module (the prepare renders ignore the vertex colour)
 ```
 
@@ -190,12 +191,35 @@ Free-standing main tower (Bergfried) on 2 x 2 cells of the same grid: `keep-base
 - **House.** `keep-base` is a House (`floor`, five `wall*` boxes, `chestSpot`). `CrownWallCases` runs `HouseLayout.plan` over 24 seeds: three containers every time, none on the stair, at its foot (`nocontainer_stair`) or in the entrance, no shelf or cupboard in front of a window or the hall banner (`nocontainer_window ...`, `nocontainer_banner`; markers without collision). The upper storeys are no Houses and get no containers.
 - **Stair.** No ladder. One straight flight per storey against the +X wall, 4 wide, from y -9.5 (foot, front) to 7.5, slope 43.3 degrees, one thin tilted box (0.5) without supports, so the flight below stays open. It is on the same side in every storey: you arrive at the back, walk forward beside the stairwell and turn into the next flight. The box ends about 0.5 below the deck (one small step). Lowest headroom 7.47, at the edge of the stairwell. Banister and deck rail have collision.
 - **Windows.** Arched, 2.8 wide, real openings with clear panes in the two glass tones, no glow; `glassParts` as for the round towers. Collision is the solid wall box.
-- **Free-standing.** The keep has no walkway edges; a wall walk or a round tower side flagged `wall` that meets it is an error. There is no podium and no outer stair yet.
+- **Free-standing.** The keep has no walkway edges; a wall walk or a round tower side flagged `wall` that meets it is an error. It stands on the ground or, with podium and outer stair, 6 studs higher (see Raised front).
 - **Checks** (`keep_door_errors`, `keep_walk_errors`, `keep_stack_errors`; each with a negative selftest): slope, headroom 7, gaps and steps of every flight, arrival, lane beside the stairwell and way to the next foot solid and free (with the turrets in place), doorway, leaves (names, outward, fill the opening, no fixed leaf), chest spot, marker, box names, no ladder, stack grammar, turret corners, neighbours. One, two and three mids at all four yaws are checked.
-- **Example** `castle`: the ring with round towers, 8 x 8 cells, with a keep of two mids (roof deck at 48) on the axis of the gate.
+- **Example** `castle`: the ring with round towers, 8 x 8 cells, with a raised keep of two mids (roof deck at 54) and the central front turret on the axis of the gate.
 
-Review record: Claude worker, 2026-12-29, two passes on offline renders (kept outside git). Opened and looked at: front, side, rear and three-quarter of all four modules, the assembled keep from the same four sides, portal, hall, stair in the middle storey, roof, and the castle from the front, outside, behind and the courtyard. Fixed on the way: black strips on the wall tops of the roof (faces in one plane), a black rail post, the upper banner behind the corbels, gaps between the closed leaves and the arch. The interior views have a fill light. Differences to the picture: one square body instead of a stepped front with a central turret, no outer stair, no ivy, no lanterns, windows clear instead of lit.
+Review record: Claude worker, 2026-12-29, two passes on offline renders (kept outside git). Opened and looked at: front, side, rear and three-quarter of all four modules, the assembled keep from the same four sides, portal, hall, stair in the middle storey, roof, and the castle from the front, outside, behind and the courtyard. Fixed on the way: black strips on the wall tops of the roof (faces in one plane), a black rail post, the upper banner behind the corbels, gaps between the closed leaves and the arch. The interior views have a fill light. Differences to the picture (before the raised front below was added): one square body instead of a stepped front with a central turret, no outer stair, no ivy, no lanterns, windows clear instead of lit.
 Open: door swing through the game's openable system, loot in Studio (only the Lune test), Orc size, camera, streaming, hall light (dark without fill light in Blender; in Studio it was readable in daylight), placement in a real map.
+
+#### Raised front (keep-plinth, keep-stair, keep-front-turret)
+
+Podium, outer stair and central turret for the same keep, after the private courtyard picture (nothing copied). The four keep modules above are unchanged; a keep without these parts is valid as before.
+**State: built and checked offline 2026-12-29, uploaded 2026-12-29 (moderation Approved). Tried in a scratch Studio scene 2026-12-29 with the default R15 avatar and the generated collision boxes: walked on foot from the courtyard up the front stair through the portal (leaves posed open by the test script) into the hall, up the first hall flight, and from the hall back down to the courtyard, without jumping; the roof deck was not walked on the raised keep. Not placed in a real map.**
+
+| Id | Cells | Content |
+| --- | --- | --- |
+| `env-crownwall-keep-plinth` | 2 x 2 | solid podium 32 x 32 x 6; foot course and cap band stand out up to 0.75 (visual) |
+| `env-crownwall-keep-stair` | 2 along x, 1 deep | run 10 deep rising 6 (31.0 degrees), 16 wide, eight steps over one ramp collider; landing 6 deep; cheek walls 2.2 wide and 2.2 above the ramp; foot piers with a lantern (iron, clear panes in `glassParts`, no light); two tall stepped buttresses beside the portal, two low ones at the corners |
+| `env-crownwall-keep-front-turret` | 2 x 2 (pivot of the keep) | turret over the middle of the front parapet, 8.5 wide, body 15 high, cone to 26.5, pennant to about 33, lion banner; decorative, not enterable |
+
+- **Together or not at all.** A raised keep needs `keep-plinth` (cell and yaw of the keep) **and** `keep-stair` (exactly the two cells in front of the portal, same yaw). Either one alone, or both at a keep on the ground, is an error.
+- **Lift.** Every storey and every turret of a raised keep is placed 6 higher. The placement list says so with `lift = 6`; `position` already contains it (`position.y = level * 16 + lift`). Only 0 and 6 are accepted, the same for the whole stack; no other module can be raised.
+- **Cells.** The two cells in front of the portal must stay empty except for that stair, and the two cells in front of the stair foot must stay empty too.
+- **Leaf swing.** The arc of both leaves is tested every 2 degrees (0.1 margin) against the colliders of all other placements. The open leaves reach 4.47 onto the landing: 1.53 stays free in front of them, 1.40 beside them to the buttresses.
+- **Way up.** `keep_front_errors` walks from the ground over run and landing to the sill of the portal: slope, headroom 7, no gap, no step above 0.75. The sill is one step of 0.6, as on the ground.
+- **Front turret.** Optional, at most one, yaw, level and lift of the crown. Its mesh swallows the middle merlon of the front; its collider stays behind the parapet up to the merlon tops (5.6) and is a full octagon only above them, so it never overlaps the crown. The walk check of the keep includes it.
+- **Flight foot.** The cut end of the hall flight sinks 0.4 below the floor (into the ground, or into the podium); this one pair of boxes is exempt from the overlap test.
+- **House.** `CrownWallCases` runs the container layout of the hall a second time with the podium and stair boxes of the `castle` example around it: three containers for all 24 seeds.
+
+Review record: Claude worker, 2026-12-29, on offline renders (kept outside git): front, side, rear and three-quarter of the three modules and of the assembled raised keep, stair close-up, roof, and the castle courtyard. Differences to the picture: the keep keeps its narrow square body (no wide wings and no stepped upper block), the lanterns are unlit and stand only on the foot piers, no ivy, planters or trees.
+Open: door swing via the openable system, loot in Studio, roof walk on the raised keep, Orc size, camera, real map. Visual parts need a 180 degree turn at placement.
 
 ## Fences and walls (env-crownfence-*)
 

@@ -1030,6 +1030,161 @@ def make_keep_turret():
     return [st, trim, tiles, gold, ban], "octagonal body of four crossed boxes and two smaller stacks inside the cone; not enterable; corbel, finial and pennant never collide"
 
 
+# ================================================================ raised front of the keep (podium, outer stair, central turret)
+def side_blocks(p, rng, xa, xb, outline, h):
+    """Facing stones of a side wall that runs along y: courses clipped to a convex (y, z) outline (counter-clockwise), over a dark backing."""
+    ys, zs = [q[0] for q in outline], [q[1] for q in outline]
+    cy, cz = sum(ys) / len(ys), sum(zs) / len(zs)
+    n = round((max(zs) - min(zs)) / h)
+    h = (max(zs) - min(zs)) / n
+    with p.at(Rz(90)):                                                      # local x = y of the module, local y = -x
+        p.extrude([(cy + (y - cy) * 0.97, cz + (z - cz) * 0.97) for y, z in outline], -xb + 0.15, -xa - 0.15, "stone dark")
+        for r in range(n):
+            z0 = min(zs) + r * h
+            for a, b in split(min(ys), max(ys), rng):
+                rect = [(a + 0.04, z0 + 0.03), (b - 0.04, z0 + 0.03), (b - 0.04, z0 + h - 0.03), (a + 0.04, z0 + h - 0.03)]
+                q = rect
+                for (y0, za), (y1, zb) in zip(outline, outline[1:] + outline[:1]):
+                    q = q and keep(q, lambda y, z: (y1 - y0) * (z - za) - (zb - za) * (y - y0))
+                cell, tint = rng.choice(STONES), gray(rng)
+                if q and abs(area(q) - area(rect)) < 1e-6:
+                    cbox(p, a + 0.04, b - 0.04, -xb, -xa, z0 + 0.03, z0 + h - 0.03, cell, 0.22, tint)
+                elif q and area(q) > 0.08:
+                    p.extrude(q, -xb + 0.02, -xa - 0.02, cell, tint)
+
+
+def make_keep_plinth():
+    rng = random.Random(181)
+    core, st, trim = CP("core", seed=181), CP("stones", seed=182), CP("trim", seed=183)
+    h = LY.KLIFT
+    core.box(-KH + 0.1, KH - 0.1, -KH + 0.1, KH - 0.1, 0.0, h - 0.06, "stone dark")
+    f = KH + 0.35
+    for side in FACE:
+        full = side in ("front", "back")
+        with st.at(FACE[side]), trim.at(FACE[side]):
+            ashlar(st, -f, f, -f, -KH + 0.4, rng, rows=3, h=h / 3, inset=0 if full else 1)
+            e = KH + 0.75 if full else KH - 0.4
+            plinth(trim, -e, e, -KH - 0.75, -KH + 0.4, rng, 1.5)
+            band(trim, -e, e, -KH - 0.75, -KH + 0.4, rng, h - 0.85, h - 0.04)
+    return [core, st, trim], "one solid box 32 x 32 x 6; the facing stones, the foot course and the cap band stand out up to 0.75 and never collide"
+
+
+def buttress(p, rng, x0, x1, z0, steps):
+    """Stepped buttress against the keep front (y = 8). steps: (depth, top); every step ends in a sloped weathering stone."""
+    for i, (d, top) in enumerate(steps):
+        last = i == len(steps) - 1
+        dn = 0.0 if last else steps[i + 1][0]
+        rise = min(1.5, 0.75 * (d - dn) + 0.45)
+        zt = top - rise if last else top - 0.35
+        n = max(1, round((zt - z0) / 2.1))
+        for k in range(n):
+            za, zb = z0 + (zt - z0) * k / n, z0 + (zt - z0) * (k + 1) / n
+            cbox(p, x0 + 0.02, x1 - 0.02, HC - d, HC + 0.1, za + 0.03, zb - 0.03, "stone light" if (k + i) % 2 else "stone", 0.25, gray(rng, 0.94, 1.08))
+        with p.at(Rz(90)):
+            p.extrude([(HC - d - 0.14, zt), (HC + 0.1, zt), (HC + 0.1, zt + rise + 0.25), (HC - dn, zt + rise + 0.25), (HC - d - 0.14, zt + 0.3)], -x1 + 0.0, -x0 - 0.0, "stone light", gray(rng, 1.0, 1.08))
+        z0 = zt
+
+
+def stair_lantern(p, glass, x, y, z):
+    """Standing lantern on a pier: iron frame, clear panes, a white candle; no light and no glow material."""
+    with p.at(Tr(x, y, z)), glass.at(Tr(x, y, z)):
+        cbox(p, -0.7, 0.7, -0.7, 0.7, 0.0, 0.35, "iron", 0.1)
+        cpost(p, 0, 0, 0.3, 1.1, 0.45, 0.45, "iron", 0.1)
+        cbox(p, -0.75, 0.75, -0.75, 0.75, 1.1, 1.36, "iron", 0.08)
+        cbox(p, -0.75, 0.75, -0.75, 0.75, 3.1, 3.35, "iron", 0.08)
+        for sx in (-0.62, 0.62):
+            for sy in (-0.62, 0.62):
+                p.box(sx - 0.09, sx + 0.09, sy - 0.09, sy + 0.09, 1.3, 3.15, "iron")
+        p.lathe([(0, 0), (1.2, 0), (0.3, 0.7), (0, 0.78)], 4, "iron", WHITE, Tr(0, 0, 3.35) @ Rz(45))
+        p.lathe([(0, 0), (0.22, 0.1), (0.24, 0.3), (0, 0.5)], 8, "gold dark", WHITE, Tr(0, 0, 4.05))
+        p.lathe([(0, 0), (0.2, 0), (0.2, 0.85), (0, 0.9)], 8, "flower white", WHITE, Tr(0, 0, 1.34))
+        for k in range(4):
+            with glass.at(Rz(90 * k)):
+                pane(glass, -0.55, 0.55, 1.36, 3.1, -0.6)
+
+
+def make_keep_stair():
+    rng = random.Random(191)
+    core, steps, ck, bt, lan, panes = CP("core", seed=191), CP("steps", seed=192), CP("cheeks", seed=193), CP("buttresses", seed=194), CP("lanterns", seed=195), CP("panes", seed=196)
+    panes.ao = False
+    s_, h, b = LY.KSTAIR, LY.KLIFT, LY.KBUTT
+    y0, y1, hw, cw, n = s_["foot"], s_["edge"], s_["half"], s_["cheek"], s_["steps"]
+    core.box(-hw, hw, y1 + 0.1, HC, 0.0, h - 0.45, "stone dark")
+    keep_floor(steps, rng, -hw, hw, y1 - 0.1, HC, 6, 2, h - 0.6, h, ("stone light", "stone"))
+    run = (y1 - y0) / n
+    for k in range(n):                                                       # tread k is centred on the ramp collider: +-half a riser
+        z = (k + 0.5) * h / n
+        for a, c in split(-hw, hw, rng):
+            cbox(steps, a + 0.03, c - 0.03, y0 + run * k, y0 + run * (k + 1) + 0.3, max(0.0, z - 1.5), z, "stone light" if k % 2 else "stone", 0.12, gray(rng, 0.96, 1.08))
+    yp, yl, rail = s_["pier_y"], y1 - 1.0, s_["rail"]
+    for sx in (-1, 1):
+        xa, xb = sorted((sx * hw, sx * (hw + cw)))
+        xm = (xa + xb) / 2
+        za, zb = LY.kstair_z(yp) + rail - 0.5, LY.kstair_z(yl) + rail - 0.5
+        side_blocks(ck, rng, xa, xb, [(yp - 0.1, 0.0), (yl, 0.0), (yl, zb), (yp - 0.1, za)], 1.5)
+        side_blocks(ck, rng, xa, xb, [(yl, 0.0), (HC, 0.0), (HC, h + rail - 0.5), (yl, h + rail - 0.5)], 1.55)
+        cbeam(ck, V((xm, yp - 0.2, za + 0.22)), V((xm, yl + 0.3, zb + 0.3)), cw + 0.4, 0.5, "stone light", 0.14)
+        cbox_y(ck, xa - 0.2, xb + 0.2, yl, HC, h + rail - 0.5, h + rail, "stone light", 0.14)
+        for ya, yb, top, foot in ((y0 + 0.1, yp, s_["pier"], 0.0), (yl - 0.2, yl + 2.0, h + rail + 0.7, h - 2.0)):       # foot pier with the lantern, newel at the landing
+            xs = (xa - 0.2, xb + 0.2)
+            m = max(2, round((top - 0.6 - foot) / 1.5))
+            for k in range(m):
+                e = 0.12 if k == 0 and foot == 0.0 else 0.0
+                cbox(ck, xs[0] - e, xs[1] + e, ya - e, yb + e, foot + (top - 0.6 - foot) * k / m + 0.03, foot + (top - 0.6 - foot) * (k + 1) / m - 0.02, "stone" if k % 2 else "stone light", 0.22, gray(rng, 0.94, 1.08))
+            cbox(ck, xs[0] - 0.2, xs[1] + 0.2, ya - 0.2, yb + 0.2, top - 0.6, top, "stone light", 0.2, gray(rng, 1.0, 1.08))
+        stair_lantern(lan, panes, xm, (y0 + yp) / 2, s_["pier"])
+        ba, bb = sorted((sx * b["x0"], sx * b["x1"]))
+        buttress(bt, rng, ba, bb, h, [(b["d0"], b["mid"]), (b["d1"], b["top"])])
+        ba, bb = sorted((sx * b["cx0"], sx * b["cx1"]))
+        buttress(bt, rng, ba, bb, 0.0, [(b["cd"], b["ctop"])])
+    return [core, steps, ck, bt, lan, panes], "ramp 16 wide under the treads (31 degrees), landing 6 deep at 6, solid cheek walls with foot piers and lantern posts, two tall buttresses beside the portal and two low ones at the corners, all outside the swing of the portal leaves"
+
+
+def make_keep_front_turret():
+    rng = random.Random(201)
+    st, trim, tiles, gold, ban = CP("stones", seed=201), CP("trim", seed=202), CP("tiles", seed=203), CP("finial", seed=204), CP("banners", seed=205)
+    q = LY.KFRONT
+    move, n, rb, rows = Tr(0, q["y"], 0), 12, 4.25, 6
+    tn = math.tan(math.pi / n)
+    with st.at(move), trim.at(move), tiles.at(move), gold.at(move), ban.at(move):
+        for i in range(n):
+            a = 30 * i
+            fr = around(a)
+            with st.at(fr), trim.at(fr):
+                hw = rb * tn
+                for r in range(rows):
+                    z0, z1 = r * q["h"] / rows, (r + 1) * q["h"] / rows
+                    if a in (30, 90, 150, 210, 330) and r == 3:             # dark arched slits beside the banner and towards the roof
+                        st.box(-hw, hw, -rb + 0.3, -2.0, z0, z1, "iron")
+                        for sx in (-1, 1):
+                            lo, hi = sorted((sx * 0.42, sx * hw))
+                            st.box(lo, hi, -rb - 0.1, -2.0, z0, z1, "stone light")
+                        continue
+                    cbox(st, -hw + 0.03, hw - 0.03, -rb, -2.0, z0 + 0.03, z1 - 0.03, rng.choice(STONES), 0.2, gray(rng))
+                st.box(-(rb - 0.2) * tn, (rb - 0.2) * tn, -rb + 0.2, -1.0, 0.0, q["h"], "stone dark", skip=("-z", "+z"))
+                out = a in (240, 270, 300)                                  # over the parapet: stepped corbel down to the wall
+                bands = [(0.0, 0.5, rb + 0.3, "stone light"), (q["h"] - 0.8, q["h"] + 0.1, rb + 0.35, "stone light"), (5.62, 6.1, rb + 0.22, "stone light")]
+                if out:
+                    bands += [(-1.0, 0.0, rb + 0.3, "stone light"), (-2.1, -1.0, rb - 0.25, "stone"), (-3.1, -2.1, rb - 0.85, "stone dark")]
+                for z0, z1, rr, cell in bands:
+                    cbox(trim, -rr * tn, rr * tn, -rr, -2.3, z0, z1, cell, 0.18, gray(rng, 0.98, 1.06))
+        m, E, ze, zp, tt = 12, q["eave"], q["h"] - 0.1, q["z1"], 0.45
+        zt = ze + (zp - ze) * (E - tt) / E
+        nrm, tm = V((0, -(zp - ze), E)).normalized(), math.tan(math.pi / m)
+        for k in range(m):
+            with tiles.at(around(360 / m * k)), trim.at(around(360 / m * k)):
+                h, t = E * tm, tt * tm
+                tile_slab(tiles, V((-h, -E, ze)), V((h, -E, ze)), V((t, -tt, zt)), V((-t, -tt, zt)), 6, 1, nrm, rng, lip=0.5)
+                cbeam(trim, V((-h, -E, ze - 0.05)), V((h, -E, ze - 0.05)), 0.55, 0.55, "oak dark", 0.12, nrm)
+                trim.poly([V((-h, -E + 0.05, ze - 0.1)), V((h, -E + 0.05, ze - 0.1)), V((t, -tt, ze - 0.05)), V((-t, -tt, ze - 0.05))], "plank", -Z)
+                cbeam(trim, V((h, -E - 0.02, ze + 0.1)), V((t, -tt, zt + 0.2)), 0.5, 0.5, "roof blue dark", 0.12, Z)
+        top = Tr(0, 0, zt - 0.2) @ Matrix.Scale(0.8, 4)
+        with gold.at(top), ban.at(top):
+            finial(gold, ban, 0.0, tt)
+        banner(ban, 0.0, -rb - 0.1, 3.9, 8.0, 1.9, 13.4, 0.8, 3.4)
+    return [st, trim, tiles, gold, ban], "one box behind the parapet up to the merlon tops, an octagon of four crossed boxes above it and two smaller stacks inside the cone; the mesh swallows the middle merlon of the front; not enterable; corbel, banner, finial and pennant never collide"
+
+
 # ================================================================ registry
 KIT = {
     "wall": (make_wall, "Crown castle wall, one 16 stud cell: light grey stone blocks, plinth, arrow slit, crenellated front parapet, 9 wide walkway at 16 studs, low rear parapet", ("wall", "battlement")),
@@ -1047,6 +1202,9 @@ KIT = {
     "keep-mid": (make_keep_mid, "Crown castle keep middle storey, 2 x 2 cells, 16 high: plank floor with stairwell and rail, stone stair on the same side in every storey, arched windows with clear panes, two large lion banners", ("keep", "enterable", "stairs", "window")),
     "keep-crown": (make_keep_crown, "Crown castle keep crown: flat walkable stone roof on corbels with parapet and merlons, reached by the stair; the four corners carry keep-turret", ("keep", "battlement")),
     "keep-turret": (make_keep_turret, "Crown castle keep corner turret: small round decorative turret with a blue cone roof, gold finial and blue pennant, one on each corner of the keep crown", ("keep", "turret", "roof", "round")),
+    "keep-plinth": (make_keep_plinth, "Crown castle keep podium, 2 x 2 cells (32 x 32), 6 high: solid stone plinth that raises the whole keep, only together with keep-stair", ("keep", "plinth")),
+    "keep-stair": (make_keep_stair, "Crown castle keep outer stair, 2 x 1 cells: wide stone steps up to the raised portal with a landing, side cheek walls, two lantern posts with clear panes and stepped buttresses, only together with keep-plinth", ("keep", "stairs", "lantern")),
+    "keep-front-turret": (make_keep_front_turret, "Crown castle keep central turret: tall round decorative turret above the front of the keep crown with a blue cone roof, lion banner, gold finial and blue pennant", ("keep", "turret", "roof", "round")),
     "tower-roof": (make_roof, "Crown castle tower roof: steep blue pyramid roof with chunky tiles, gold finial, blue pennant and two hanging lion banners", ("tower", "roof")),
 }
 
@@ -1054,7 +1212,10 @@ KIT = {
 def pivot_text(name):
     if name in LY.KEEP:
         return {"keep-base": "centre of the 2 x 2 occupied cells, ground z = 0; portal and outside at -Y (glTF +Z); the meshes Leaf1 and Leaf2 pivot at their hinge foot",
-                "keep-turret": "centre of the 16 x 16 corner cell of the crown, z = 0 is the deck of the crown; the turret stands over the corner (-X, -Y), so its yaw picks the corner"}.get(
+                "keep-turret": "centre of the 16 x 16 corner cell of the crown, z = 0 is the deck of the crown; the turret stands over the corner (-X, -Y), so its yaw picks the corner",
+                "keep-plinth": "centre of the 2 x 2 cells of the keep, ground z = 0; its top (z = 6) carries the ground of keep-base",
+                "keep-stair": "centre of the two cells in front of the portal, ground z = 0; the keep is at +Y, the foot of the stair and the outside at -Y (glTF +Z)",
+                "keep-front-turret": "centre of the 2 x 2 cells of the keep, z = 0 is the deck of the crown; the turret stands over the front parapet (-Y, glTF +Z), same yaw as the keep"}.get(
             name, "centre of the 2 x 2 occupied cells, z = 0 is the top of the own floor slab; stack at multiples of 16 studs with the yaw of the base; front at -Y (glTF +Z)")
     if name in LY.TOWERS and not name.endswith("base"):
         return "centre of the 16 x 16 cell, z = 0 is the top of the own floor slab (" + ("round-roof: 16 above the deck of the crown" if name in LY.ROUND else "tower-roof: the top of the crown") + "); stack at multiples of 16 studs with the yaw of the base"

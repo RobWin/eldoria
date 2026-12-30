@@ -8,7 +8,7 @@
 Units: studs. Blender frame: x east, y north, z up, front (outside of the castle) = -Y. A module is authored about its PIVOT = centre of the
 bounding rectangle of its occupied 16 x 16 cells, ground z = 0 (tower segments: bottom of the segment, z = 0 is the walking surface of its slab).
 A placement is (module, cell, yaw, level): `cell` is the lowest (x, y) cell of the turned footprint, yaw is 0 / 90 / 180 / 270 counter-clockwise
-seen from above, level counts 16 stud storeys (towers only). Data frame: (x, y, z) -> (x, z, -y); the yaw keeps its sign (CFrame.Angles(0, yaw, 0)).
+seen from above, level counts 16 stud storeys (towers only), lift is the podium height under a raised keep (0 or KLIFT). Data frame: (x, y, z) -> (x, z, -y); the yaw keeps its sign (CFrame.Angles(0, yaw, 0)).
 The generator (crown_wall.py) and the preview import these numbers.
 """
 from __future__ import annotations
@@ -80,7 +80,8 @@ ROUND_LEAF = dict(d0=11.25, d1=17.05, t=0.45, z1=11.4)             # in-asset do
 USES = ("wall", "door", "closed")
 
 # ------------------------------------------------------------------ keep (2 x 2 cells, free-standing; one stair flight per storey, always along the +X wall)
-KEEP = ("keep-base", "keep-mid", "keep-crown", "keep-turret")
+KBODY = ("keep-base", "keep-mid", "keep-crown")                      # the stack itself
+KEEP = KBODY + ("keep-turret", "keep-plinth", "keep-stair", "keep-front-turret")
 SOLO = TOWERS + KEEP                      # modules that are no wall pieces
 KH, KI = CELL, 14.0                       # outer half 16 (32 x 32), clear inner half 14 (28 x 28), walls 2 thick
 KFLIGHT = dict(x0=10.0, x1=KI, y0=-9.5, y1=7.5, t=0.5)               # foot y0, top y1: 16 up over 17
@@ -98,8 +99,13 @@ KWINDOWS = {"front": {"keep-mid": (-9.0, 9.0)}, "back": {"keep-base": (-7.0, 7.0
 KCROWN = dict(half=17.5, t=1.2, rail=3.0, merlon=5.6, par=12.2, pitch=4.8, mw=2.8)      # par: the parapet ends where the turret starts
 KTURRET = dict(c=-6.6, a=2.9, h=9.0, eave=4.1, z1=17.5)              # axis at (c, c) from the cell centre = 14.6 from the axis of the keep; a: apothem of the octagon collider
 KCORNERS = {(0, 0): 0, (1, 0): 90, (1, 1): 180, (0, 1): 270}         # corner cell -> yaw of its turret
+KLIFT = 6.0                               # raised keep: podium height; the whole stack stands this much higher
+KSTAIR = dict(foot=-HC, edge=2.0, half=8.0, steps=8, cheek=2.2, rail=2.2, pier=5.2, pier_y=-5.4)       # outer stair, frame of its two cells (keep at +Y): run foot..edge, landing edge..HC, clear half width
+KBUTT = dict(x0=6.35, x1=8.0, top=19.6, mid=12.6, d0=2.2, d1=1.5, cx0=12.6, cx1=15.4, cd=2.4, ctop=9.4)     # tall pair beside the portal (on the landing) and low corner pair (from the ground)
+KLANTERN = dict(w=1.5, z1=9.6)            # on the foot piers; no light, clear panes
+KFRONT = dict(y=-13.9, a=4.0, low=3.8, h=15.0, eave=5.7, z1=26.5)     # central turret on the front of the crown: axis (0, y), body, cone; below the merlon tops its collider stays behind the parapet
 HOUSES = {"tower-base": "nocontainer_ladder", "keep-base": "nocontainer_stair"}
-N_CELLS = {"gate": 2, "stair": 2, "keep-base": 4, "keep-mid": 4, "keep-crown": 4}
+N_CELLS = {"gate": 2, "stair": 2, "keep-base": 4, "keep-mid": 4, "keep-crown": 4, "keep-plinth": 4, "keep-front-turret": 4, "keep-stair": 2}
 
 
 def A(name, x0, x1, y0, y1, z0, z1, **kw):
@@ -376,7 +382,49 @@ def octagon(name, cx, cy, a, z0, z1):
     return out
 
 
-def keep_modules(flight=None, hole=None):
+def kstair_z(y, st=None):
+    st = st or KSTAIR
+    return KLIFT * (y - st["foot"]) / (st["edge"] - st["foot"])
+
+
+def keep_stair_boxes(st):
+    """Outer stair of the raised keep: ramp under the treads, landing at the podium top, cheek walls, piers with lanterns, buttresses."""
+    y0, y1, hw, ck, bt = st["foot"], st["edge"], st["half"], st["cheek"], KBUTT
+    run = y1 - y0
+    ln = math.hypot(run, KLIFT)
+    d, n = (run / ln, KLIFT / ln), (0.0, -KLIFT / ln, run / ln)
+
+    def slab(name, x0, x1, s0, s1, u0, u1):                             # s along the ramp from its foot, u square to it
+        s_, u = (s0 + s1) / 2, (u0 + u1) / 2
+        return Box(name, "", ((x0 + x1) / 2, y0 + d[0] * s_ + n[1] * u, d[1] * s_ + n[2] * u), (x1 - x0, s1 - s0, u1 - u0), ez=n)
+    out = [slab("ramp", -hw, hw, 0.0, ln, -1.0, 0.0), A("landing", -hw, hw, y1, HC, 0.0, KLIFT)]
+    for k in range(1, 4):                                                 # solid support, always below the ramp surface
+        a = y0 + run * k / 4
+        out.append(A(f"support {k}", -hw - ck, hw + ck, a, a + run / 4, 0.0, kstair_z(a, st)))
+    up = st["rail"] * run / ln
+    for sx, nm in ((-1, "left"), (1, "right")):
+        def bx(name, a, b, *r):
+            lo, hi = sorted((sx * a, sx * b))
+            return A(f"{name} {nm}", lo, hi, *r)
+        lo, hi = sorted((sx * hw, sx * (hw + ck)))
+        lw = KLANTERN["w"] / 2
+        xm = hw + ck / 2
+        out += [slab(f"cheek {nm}", lo, hi, (st["pier_y"] - y0) * ln / run, ln, -1.0, up), bx("cheek landing", hw, hw + ck, y1 - 1.0, HC, 0.0, KLIFT + st["rail"]),
+                bx("pier", hw - 0.2, hw + ck + 0.2, y0, st["pier_y"], 0.0, st["pier"]), bx("lantern", xm - lw, xm + lw, (y0 + st["pier_y"]) / 2 - lw, (y0 + st["pier_y"]) / 2 + lw, st["pier"], KLANTERN["z1"]),
+                bx("buttress low", bt["x0"], bt["x1"], HC - bt["d0"], HC, KLIFT, bt["mid"]), bx("buttress high", bt["x0"], bt["x1"], HC - bt["d1"], HC, bt["mid"], bt["top"]),
+                bx("buttress corner", bt["cx0"], bt["cx1"], HC - bt["cd"], HC, 0.0, bt["ctop"])]
+    return out
+
+
+def keep_front_turret_boxes():
+    """Below the merlon tops only behind the parapet (the mesh swallows the middle merlon), above them the full octagon."""
+    q, z0 = KFRONT, KCROWN["merlon"]
+    mid = (q["h"] + q["z1"]) / 2
+    return [A("turret foot", -q["low"], q["low"], -KCROWN["half"] + KCROWN["t"], q["y"] + q["a"], 0.0, z0)] + octagon("turret", 0.0, q["y"], q["a"], z0, q["h"]) + octagon("cone low", 0.0, q["y"], 3.7, q["h"], mid) \
+        + octagon("cone high", 0.0, q["y"], 1.8, mid, q["z1"] - 1.2)
+
+
+def keep_modules(flight=None, hole=None, stair=None):
     fl, ho = flight or KFLIGHT, hole or KHOLE
     o, i, dw, rl = KH, KI, KDOOR["w"] / 2, KRAIL
     four = [(0, 0), (1, 0), (0, 1), (1, 1)]
@@ -400,6 +448,9 @@ def keep_modules(flight=None, hole=None):
     mid = (q["h"] + q["z1"]) / 2
     m["keep-turret"] = dict(cells=[(0, 0)], aprons=[], over=1.5 + 1e-6, boxes=octagon("turret", q["c"], q["c"], q["a"], 0.0, q["h"]) + octagon("cone low", q["c"], q["c"], 2.6, q["h"], mid)
                             + octagon("cone high", q["c"], q["c"], 1.2, mid, q["z1"] - 1.0))
+    m["keep-plinth"] = dict(cells=four, aprons=[], boxes=[A("podium", -o, o, -o, o, 0.0, KLIFT)])
+    m["keep-stair"] = dict(cells=[(0, 0), (1, 0)], aprons=[(0, -1), (1, -1)], boxes=keep_stair_boxes(stair or KSTAIR))
+    m["keep-front-turret"] = dict(cells=four, aprons=[], over=2.0 + 1e-6, boxes=keep_front_turret_boxes())
     for v in m.values():
         v.update(edges=[], lanes=[])
     return m
@@ -512,8 +563,12 @@ def crown_merlons():
 class P:
     """sides (round-base and round-mid only): side angle 0 / 90 / 180 in the module -> wall, door or closed."""
 
-    def __init__(self, mod, cell, yaw=0, level=0, sides=None):
-        self.mod, self.cell, self.yaw, self.level, self.sides = mod, cell, yaw, level, sides or {}
+    def __init__(self, mod, cell, yaw=0, level=0, sides=None, lift=0.0):
+        self.mod, self.cell, self.yaw, self.level, self.sides, self.lift = mod, cell, yaw, level, sides or {}, lift
+
+    @property
+    def z(self):
+        return self.level * SEG + self.lift
 
     def use(self, side):
         return self.sides.get(side, "closed")
@@ -533,10 +588,17 @@ def round_tower(cell, yaw=0, walls=(0, 180), door=None, mids=1, roof=True):
     return out + ([P("round-roof", cell, yaw, mids + 2)] if roof else [])
 
 
-def keep(cell, yaw=0, mids=1):
-    """cell: lowest cell of the 2 x 2 footprint. The four turrets turn with their corner, not with the keep."""
-    body = [P("keep-base", cell, yaw, 0)] + [P("keep-mid", cell, yaw, k + 1) for k in range(mids)] + [P("keep-crown", cell, yaw, mids + 1)]
-    return body + [P("keep-turret", (cell[0] + i, cell[1] + j), a, mids + 1) for (i, j), a in KCORNERS.items()]
+def keep(cell, yaw=0, mids=1, raised=False, front=False):
+    """cell: lowest cell of the 2 x 2 footprint. The four turrets turn with their corner, not with the keep. raised: on the podium, with the outer stair; front: with the central turret."""
+    up = KLIFT if raised else 0.0
+    body = [P("keep-base", cell, yaw, 0, lift=up)] + [P("keep-mid", cell, yaw, k + 1, lift=up) for k in range(mids)] + [P("keep-crown", cell, yaw, mids + 1, lift=up)]
+    body += [P("keep-turret", (cell[0] + i, cell[1] + j), a, mids + 1, lift=up) for (i, j), a in KCORNERS.items()]
+    if front:
+        body.append(P("keep-front-turret", cell, yaw, mids + 1, lift=up))
+    if raised:
+        dx, dy = {0: (0, -1), 90: (2, 0), 180: (0, 2), 270: (-1, 0)}[yaw % 360]
+        body += [P("keep-plinth", cell, yaw), P("keep-stair", (cell[0] + dx, cell[1] + dy), yaw)]
+    return body
 
 
 def rot(x, y, yaw):
@@ -553,7 +615,7 @@ def pivot(p, mods):
     w, d = size_cells(mods[p.mod])
     if p.yaw % 180:
         w, d = d, w
-    return ((p.cell[0] + w / 2) * CELL, (p.cell[1] + d / 2) * CELL, p.level * SEG)
+    return ((p.cell[0] + w / 2) * CELL, (p.cell[1] + d / 2) * CELL, p.z)
 
 
 def world_cells(p, mods, which="cells"):
@@ -711,12 +773,12 @@ def keep_door_errors(mod):
     return errs
 
 
-def keep_walk_errors(tw, mods):
-    """Slope, headroom, steps and the way up through a whole keep, in the frame of the keep. tw: base, mids, crown (the turrets come with the crown)."""
-    errs, top = [], tw[-1].level
-    boxes = [(p, w, w.aabb()) for p in tw for b in module_boxes(p, mods) if b.collide for w in (Box(b.name, "", (b.c[0], b.c[1], b.c[2] + p.level * SEG), b.size, b.ex, b.ez),)]
+def keep_walk_errors(tw, mods, front=()):
+    """Slope, headroom, steps and the way up through a whole keep, in the frame of the keep. tw: base, mids, crown (the turrets come with the crown); front: central turret, if any."""
+    errs = []
+    boxes = [(p, w, w.aabb()) for p in [*tw, *front] for b in module_boxes(p, mods) if b.collide for w in (Box(b.name, "", (b.c[0], b.c[1], b.c[2] + p.z), b.size, b.ex, b.ez),)]
     for (i, j), a in KCORNERS.items():
-        pv = ((i - 0.5) * CELL, (j - 0.5) * CELL, top * SEG)
+        pv = ((i - 0.5) * CELL, (j - 0.5) * CELL, tw[-1].z)
         boxes += [(None, w, w.aabb()) for b in mods["keep-turret"]["boxes"] for w in (to_world(P("keep-turret", (i, j), a), mods, b, pv),)]
 
     def cols(x, y):
@@ -737,7 +799,7 @@ def keep_walk_errors(tw, mods):
         return n
     lane = (5.2, KRAIL["x0"] - 0.2)
     for p in tw[:-1]:
-        z0, up = p.level * SEG + (FLOOR if p.mod == "keep-base" else 0.0), (p.level + 1) * SEG
+        z0, up = p.z + (FLOOR if p.mod == "keep-base" else 0.0), p.z + SEG
         fl = [w for q, w, _bb in boxes if q is p and w.name == "flight"]
         if len(fl) != 1:
             errs.append(f"{p}: exactly one stair flight per storey")
@@ -780,28 +842,109 @@ def keep_walk_errors(tw, mods):
     return errs
 
 
+def keep_front_errors(base, mods):
+    """The way from the ground over the outer stair and the landing to the sill of the portal, in the frame of the keep (stair and base boxes)."""
+    errs, st, oy = [], KSTAIR, -KH - HC
+    boxes = [Box(b.name, "", (b.c[0], b.c[1] + oy, b.c[2]), b.size, b.ex, b.ez) for b in mods["keep-stair"]["boxes"] if b.collide]
+    slope = max((math.degrees(math.acos(b.ez[2])) for b in boxes if b.name == "ramp"), default=90.0)
+    if slope > MAX_SLOPE:
+        errs.append(f"{base}: outer stair slope {slope:.1f} is steeper than {MAX_SLOPE:g}")
+    boxes += [Box(b.name, "", (b.c[0], b.c[1], b.c[2] + base.lift), b.size, b.ex, b.ez) for b in mods["keep-base"]["boxes"] if b.collide]
+    boxes = [(b, b.aabb()) for b in boxes]
+    low = step = miss = 0
+    wide = st["half"] - 0.3
+    for i in range(int(wide * 4) + 1):
+        x, z = -wide + i / 2, 0.0
+        door = abs(x) <= KDOOR_CLEAR / 2
+        y, end = oy + st["foot"] + 0.1, -KI - 0.1 if door else -KH - KBUTT["d0"] - 0.1        # beside the doorway: up to the buttresses
+        while y < end:
+            cs = [c for b, bb in boxes if bb[0] <= x <= bb[3] and bb[1] <= y <= bb[4] for c in (column(b, x, y),) if c]
+            new = max([c[1] for c in cs if c[1] <= z + 0.75] + [0.0])
+            step += z - new > 0.75
+            low += any(c[1] > new + 0.05 and c[0] < new + FLIGHT_HEAD for c in cs)
+            z, y = new, y + 0.25
+        miss += abs(z - base.lift - (FLOOR if door else 0.0)) > 1e-3
+    if low:
+        errs.append(f"{base}: the outer stair is blocked below {FLIGHT_HEAD:g} at {low} sample points")
+    if step:
+        errs.append(f"{base}: the outer stair has a gap or a drop at {step} sample points")
+    if miss:
+        errs.append(f"{base}: the way from the ground does not reach the sill of the portal on {miss} sample lines")
+    return errs
+
+
+def stair_matches(stair, base, mods):
+    return stair.mod == "keep-stair" and base.lift == KLIFT and stair.yaw % 360 == base.yaw % 360 and stair.z == 0 and set(world_cells(stair, mods)) == set(world_cells(base, mods, "aprons"))
+
+
+def keep_leaf_errors(world, mods, pivot_fn):
+    """The real arc of both portal leaves (every 2 degrees, 0.1 margin on both faces) against the colliders of all other placements."""
+    errs, k = [], KDOOR
+    for p, _own in world:
+        if p.mod != "keep-base":
+            continue
+        for lf in (mods[p.mod].get("openable") or {}).get("leaves", []):
+            hit = {}
+            for a in range(0, k["angle"] + 1, 2):
+                t = math.radians(lf["sign"] * a)
+                ex = (lf["run"] * math.cos(t), lf["run"] * math.sin(t), 0.0)
+                m = (k["len"] - k["back"]) / 2
+                z0, z1 = FLOOR + 0.05, KDOOR_ZTOP
+                w = to_world(p, mods, Box(lf["name"], "", (lf["hinge_x"] + ex[0] * m, k["mount_y"] + ex[1] * m, (z0 + z1) / 2), (k["len"] + k["back"], k["t"] + 0.2, z1 - z0), ex=ex), pivot_fn(p, mods))
+                wb = w.aabb()
+                for q, lst in world:
+                    if q is not p:
+                        for b, bb, o in lst:
+                            if aabb_overlap(wb, bb, 1e-4) and obb_overlap(w, o):
+                                hit.setdefault((repr(q), b.name), a)
+            errs += [f"{p}: {lf['name']} hits {q} '{n}' when it is opened {a} degrees" for (q, n), a in hit.items()]
+    return errs
+
+
 def keep_stack_errors(ps, mods):
     errs, stacks = [], {}
+    errs += [f"{p}: only the storeys and turrets of a keep can be raised" for p in ps if p.lift and p.mod not in KBODY + ("keep-turret", "keep-front-turret")]
     for p in ps:
-        if p.mod in KEEP and p.mod != "keep-turret":
+        if p.mod in KBODY:
             stacks.setdefault(p.cell, []).append(p)
-    turrets = [p for p in ps if p.mod == "keep-turret"]
+    turrets, fronts, plinths, stairs = ([p for p in ps if p.mod == f"keep-{n}"] for n in ("turret", "front-turret", "plinth", "stair"))
     used = set()
     for cell, tw in stacks.items():
         tw.sort(key=lambda p: p.level)
         n, names = len(tw), [p.mod for p in tw]
+        under = [p for p in plinths if p.cell == cell]
+        used |= {id(p) for p in under}
         if n < 3 or [p.level for p in tw] != list(range(n)) or names != ["keep-base"] + ["keep-mid"] * (n - 2) + ["keep-crown"]:
             errs.append(f"cell {cell}: keep must be base + 1 or more mids + crown, found {names} at levels {[p.level for p in tw]}")
             continue
+        base = tw[0]
         if len({p.yaw % 360 for p in tw}) != 1:
             errs.append(f"cell {cell}: all storeys of a keep must share one yaw (the stair flights would not meet)")
+        if base.lift not in (0, KLIFT) or any(p.lift != base.lift for p in tw):
+            errs.append(f"cell {cell}: all storeys of a keep must share one lift, 0 or {KLIFT:g}, found {[p.lift for p in tw]}")
+        steps = [p for p in stairs if stair_matches(p, base, mods)]
+        used |= {id(p) for p in steps}
+        if base.lift:
+            if len(under) != 1 or under[0].z or under[0].yaw % 360 != base.yaw % 360:
+                errs.append(f"cell {cell}: a raised keep needs one keep-plinth under it (same cell and yaw, on the ground)")
+            if len(steps) != 1:
+                errs.append(f"cell {cell}: a raised keep needs one keep-stair in the two cells in front of the portal (same yaw, on the ground)")
+            else:
+                errs += keep_front_errors(base, mods)
+        elif under:
+            errs.append(f"cell {cell}: keep-plinth under a keep that is not raised")
         for (i, j), a in KCORNERS.items():
             mine = [t for t in turrets if t.cell == (cell[0] + i, cell[1] + j)]
             used |= {id(t) for t in mine}
-            if len(mine) != 1 or mine[0].yaw % 360 != a or mine[0].level != n - 1:
-                errs.append(f"cell {cell}: the crown needs one keep-turret on corner {(i, j)} with yaw {a} at level {n - 1}")
-        errs += keep_walk_errors(tw, mods)
-    return errs + [f"{t}: turret without a keep crown" for t in turrets if id(t) not in used]
+            if len(mine) != 1 or mine[0].yaw % 360 != a or mine[0].level != n - 1 or mine[0].lift != base.lift:
+                errs.append(f"cell {cell}: the crown needs one keep-turret on corner {(i, j)} with yaw {a} at level {n - 1}, lift {base.lift:g}")
+        fr = [t for t in fronts if t.cell == cell]
+        used |= {id(t) for t in fr}
+        if len(fr) > 1 or any(t.yaw % 360 != base.yaw % 360 or t.level != n - 1 or t.lift != base.lift for t in fr):
+            errs.append(f"cell {cell}: at most one keep-front-turret, with the yaw of the keep at level {n - 1}, lift {base.lift:g}")
+        errs += keep_walk_errors(tw, mods, fr)
+    errs += [f"{t}: turret without a keep crown" for t in turrets + fronts if id(t) not in used]
+    return errs + [f"{p}: {p.mod} without a raised keep that it belongs to" for p in plinths + stairs if id(p) not in used]
 
 
 # ------------------------------------------------------------------ rules of round towers
@@ -961,7 +1104,7 @@ def check_composition(ps, mods, allow_ends=0, ring=False, need_access=None, pivo
     errs += keep_stack_errors(ps, mods)
     for p in ps:
         for c in world_cells(p, mods, "aprons"):
-            if c in at:
+            if any(not (p.mod == "keep-base" and stair_matches(q, p, mods)) for q in at.get(c, [])):       # only the outer stair of a raised keep may stand in front of its own portal
                 errs.append(f"{p}: door, passage or stair foot opens into the occupied cell {c}")
     # --- colliders: inside their own cells, no overlap between placements
     world = []
@@ -993,9 +1136,11 @@ def check_composition(ps, mods, allow_ends=0, ring=False, need_access=None, pivo
                 if not aabb_overlap(aa, hull[j], 1e-4) or (sa and ba.name.startswith("shell")):
                     continue
                 for bb_, ab, wb in b:
+                    if {(p.mod, ba.name), (q.mod, bb_.name)} == {("keep-base", "flight"), ("keep-plinth", "podium")}:
+                        continue                                    # the cut end of the flight sinks 0.4 below the floor, on the ground as well as on the podium
                     if aabb_overlap(aa, ab, 1e-4) and not (sb and bb_.name.startswith("shell")) and obb_overlap(wa, wb):
                         errs.append(f"{p} '{ba.name}' overlaps {q} '{bb_.name}'")
-    errs += round_side_errors(world, mods, at)
+    errs += round_side_errors(world, mods, at) + keep_leaf_errors(world, mods, pivot_fn)
     # --- walkway edges
     edges = [e for p in ps for e in walk_edges(p, mods)]
     links, ends = [], []
@@ -1088,8 +1233,8 @@ def round_ring(depth=5, stair=3):
 
 
 def castle():
-    """The ring with round towers, 8 cells deep, and the free-standing keep (two mids) on the axis of the gate, its portal facing the gate."""
-    return round_ring(8, 2) + keep((3, 4), 0, 2)
+    """The ring with round towers, 8 cells deep, and the free-standing raised keep (two mids, central front turret) on the axis of the gate, its stair and portal facing the gate."""
+    return round_ring(8, 2) + keep((3, 4), 0, 2, True, True)
 
 
 EXAMPLES = {"gate_line": (gate_line, dict(allow_ends=2, need_access="ladder")), "ring": (ring, dict(ring=True, need_access="stair")),
@@ -1152,7 +1297,7 @@ def selftest_cases():
         m["tower-mid"]["edges"] = [("W", -1.5, 1.5, -HALF, 0.0), ("E", -1.5, 1.5, HALF, 0.0)]
 
     def first_cell_pivot(p, mods):
-        return ((p.cell[0] + 0.5) * CELL, (p.cell[1] + 0.5) * CELL, p.level * SEG)
+        return ((p.cell[0] + 0.5) * CELL, (p.cell[1] + 0.5) * CELL, p.z)
 
     def rounds(expect, ps=None, fn=None, build=None):
         """Errors of the round example that name the expected rule."""
@@ -1237,6 +1382,33 @@ def selftest_cases():
         ("round tower side flagged towards the keep", keeps("no wall stands there", k2 + round_tower((2, 0), 0, (180,)))),
         ("keep turret inside the parapet", keeps("overlaps", fn=edit("keep-turret", lambda b: b.update(boxes=octagon("turret", -5.0, -6.6, 2.9, 0.0, 9.0))))),
     ]
+    r2 = keep((0, 0), 0, 2, True, True)
+    ft = next(p for p in r2 if p.mod == "keep-front-turret")
+
+    def less(*names):
+        return [p for p in r2 if p.mod not in names]
+
+    def bump(p, **kw):
+        a = dict(mod=p.mod, cell=p.cell, yaw=p.yaw, level=p.level, lift=p.lift)
+        a.update(kw)
+        return P(**a)
+    keep_cases += [
+        ("raised keep without plinth", keeps("needs one keep-plinth", less("keep-plinth"))), ("raised keep without stair", keeps("needs one keep-stair", less("keep-stair"))),
+        ("plinth under a keep that is not raised", keeps("not raised", k2 + [P("keep-plinth", (0, 0))])), ("stair before a keep that is not raised", keeps("without a raised keep", k2 + [P("keep-stair", (0, -1))])),
+        ("stair before a keep that is not raised blocks the door", keeps("opens into the occupied cell", k2 + [P("keep-stair", (0, -1))])),
+        ("plinth alone", keeps("without a raised keep", [P("keep-plinth", (0, 0))])), ("keep stair alone", keeps("without a raised keep", [P("keep-stair", (0, 0))])),
+        ("keep stair turned", keeps("needs one keep-stair", less("keep-stair") + [P("keep-stair", (0, -1), 180)])), ("keep stair one cell beside", keeps("opens into the occupied cell", less("keep-stair") + [P("keep-stair", (1, -1))])),
+        ("raised keep with the wrong height", keeps("share one lift", [bump(p, lift=3.0) if p.lift else p for p in r2])), ("keep storey not raised", keeps("share one lift", [bump(p, lift=0.0) if p.mod == "keep-mid" and p.level == 1 else p for p in r2])),
+        ("keep turret not raised", keeps("one keep-turret", [bump(p, lift=0.0) if p.mod == "keep-turret" and p.cell == (0, 0) else p for p in r2])), ("wall raised", keeps("can be raised", [P("wall", (0, 0), lift=KLIFT)])),
+        ("wall in front of the raised portal", keeps("opens into the occupied cell", less("keep-stair") + [P("wall", (0, -1))])), ("keep stair foot occupied", keeps("opens into the occupied cell", r2 + [P("wall", (0, -2))])),
+        ("post in the swing of the portal leaves", keeps("Leaf1 hits", r2, put("keep-stair", "post", -2.5, -1.5, 4.5, 5.0, KLIFT, KLIFT + 8.0))), ("buttress in the swing of the portal leaves", keeps("Leaf2 hits", r2, put("keep-stair", "buttress", 4.8, 6.0, 6.5, HC, KLIFT, KLIFT + 8.0))),
+        ("outer stair too steep", keeps("outer stair slope", r2, build=dict(stair=dict(KSTAIR, edge=-3.0)))), ("outer stair without landing", keeps("gap or a drop", r2, drop("keep-stair", "landing"))),
+        ("outer stair without ramp", keeps("does not reach the sill", r2, drop("keep-stair", "ramp"))), ("beam over the outer stair", keeps("outer stair is blocked", r2, put("keep-stair", "beam", -8.0, 8.0, -3.0, -2.0, 7.0, 8.0))),
+        ("two front turrets", keeps("at most one keep-front-turret", r2 + [bump(ft)])), ("front turret turned", keeps("at most one keep-front-turret", less("keep-front-turret") + [bump(ft, yaw=90)])),
+        ("front turret a storey too low", keeps("at most one keep-front-turret", less("keep-front-turret") + [bump(ft, level=2)])), ("front turret without a keep", keeps("turret without", [P("keep-front-turret", (0, 0))])),
+        ("front turret inside the merlons", keeps("overlaps", r2, edit("keep-front-turret", lambda b: b.update(boxes=octagon("turret", 0.0, KFRONT["y"], KFRONT["a"], 0.0, 9.0))))),
+        ("front turret in the way of the stair", keeps("lane beside the stairwell", r2, put("keep-front-turret", "annex", 3.0, 7.0, -12.0, -10.0, 0.0, 5.0))),
+    ]
     r, ln = ring, gate_line
     t0 = [p for p in r() if p.cell != (2, 0)]
     base, mid, crown, roof = tower((2, 0), 180)
@@ -1285,8 +1457,9 @@ def check():
         errs += [f"round ring with {mids} mids: {x}" for x in e]
     for yaw in (0, 90, 180, 270):
         for mids in (1, 2, 3):
-            e, _ = check_composition(keep((0, 0), yaw, mids), mods)
-            errs += [f"keep with {mids} mids, yaw {yaw}: {x}" for x in e if not x.startswith("walkway cannot be reached")]        # a lone keep has no walkway
+            for raised, front in ((False, False), (False, True), (True, False), (True, True)):
+                e, _ = check_composition(keep((0, 0), yaw, mids, raised, front), mods)
+                errs += [f"keep with {mids} mids, yaw {yaw}, raised {raised}, front turret {front}: {x}" for x in e if not x.startswith("walkway cannot be reached")]        # a lone keep has no walkway
     return errs, info
 
 
@@ -1296,6 +1469,14 @@ def keep_numbers():
     z = SEG * (KHOLE["y0"] - fl["y0"]) / run
     return (f"keep: slope {math.degrees(math.atan2(SEG, run)):.1f} degrees, flight {fl['x1'] - fl['x0']:g} wide, headroom {SEG - SLAB_T - z:.2f} at the edge of the stairwell, "
             f"landings {fl['y0'] + KI:g} and {KI - fl['y1']:g} deep, {KDOOR['w'] - 2 * (KDOOR['w'] / 2 - KDOOR['hinge'] + KDOOR['t'] / 2):.2f} between the open leaves")
+
+
+def keep_front_numbers():
+    st, k = KSTAIR, KDOOR
+    run = st["edge"] - st["foot"]
+    reach = -KH - k["mount_y"] + k["len"]
+    return (f"raised keep: podium {KLIFT:g}, outer stair {math.degrees(math.atan2(KLIFT, run)):.1f} degrees, {2 * st['half']:g} wide, landing {HC - st['edge']:g} deep, "
+            f"{HC - st['edge'] - reach:.2f} in front of the open leaves, {KBUTT['x0'] - k['hinge'] - k['t'] / 2:.2f} beside them")
 
 
 def round_numbers():
@@ -1311,7 +1492,7 @@ def gsize(s):
 
 
 GLASS_PARTS = {n: ["panes", *[f"plug-panes-{a}" for a in ROUND_OPEN]] for n in ("round-base", "round-mid")}
-GLASS_PARTS.update({n: ["panes"] for n in ("keep-base", "keep-mid")})
+GLASS_PARTS.update({n: ["panes"] for n in ("keep-base", "keep-mid", "keep-stair")})
 
 
 def data_text():
@@ -1328,6 +1509,7 @@ def data_text():
          "--   round-base: use door = remove plugParts, keep doorParts, add doorBoxes; any other use = remove doorParts, keep plugParts, add plugBoxes.",
          "--   round-mid: use wall and first = true = remove plugParts; every other side or mid keeps them and adds plugBoxes. glassParts: Glass material, clear, no light.",
          "-- keep-base: the leaves are the meshes Leaf1 / Leaf2 of the asset (field mesh), pivot at the hinge foot; position = hinge, both open outward. keep-turret: one per corner of the crown.",
+         "-- Raised keep: keep-plinth and keep-stair belong together; every other keep placement then carries lift (podium height, already part of position). keep-front-turret: optional.",
          "-- stylua: ignore", "return {", "\tversion = 1,", f"\tgrid = {{ cell = {lua(CELL)}, storey = {lua(SEG)}, walkway = {lua(WALK)} }},",
          f"\tdoorway = {{ width = {lua(d['w'])}, height = {lua(DOOR_ZTOP - FLOOR)} }},", "\tmodules = {"]
     for name, m in mods.items():
@@ -1376,6 +1558,8 @@ def data_text():
         o += [f"\t\t{name} = {{", "\t\t\tplacements = {"]
         for p in ps:
             row = dict(module=p.mod, position=g(pivot(p, mods)), yaw=p.yaw, cell=[p.cell[0], -p.cell[1]], level=p.level)
+            if p.lift:
+                row["lift"] = p.lift
             if p.mod in MIDS:
                 row["first"] = p.level == 1
             if p.mod in ("round-base", "round-mid"):
@@ -1412,6 +1596,7 @@ def main(argv):
             print(f"{n}: {i['nodes']} walkway modules, {i['links']} links, {len(i['ends'])} open ends, access {'+'.join(i['access'])}")
         print(round_numbers())
         print(keep_numbers())
+        print(keep_front_numbers())
         print("crown wall plan OK: modules, gate line, closed ring, round ring and castle with keep")
         return 0
     if "--write" in argv:

@@ -1,0 +1,338 @@
+{
+  "id": "env-crownwall-keep-stair",
+  "category": "environment",
+  "description": "Crown castle keep outer stair, 2 x 1 cells: wide stone steps up to the raised portal with a landing, side cheek walls, two lantern posts with clear panes and stepped buttresses, only together with keep-plinth.",
+  "maxTriangles": 18000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 6 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    30.8,
+    16.332,
+    19.905
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "centre of the two cells in front of the portal, ground z = 0; the keep is at +Y, the foot of the stair and the outside at -Y (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "core",
+      "role": "wall",
+      "triangles": 12,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.0,
+        5.9,
+        5.55
+      ]
+    },
+    {
+      "name": "steps",
+      "role": "wall",
+      "triangles": 792,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        15.94,
+        16.01,
+        6.05
+      ]
+    },
+    {
+      "name": "cheeks",
+      "role": "wall",
+      "triangles": 1080,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        21.2,
+        16.16,
+        9.0
+      ]
+    },
+    {
+      "name": "buttresses",
+      "role": "wall",
+      "triangles": 656,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        30.8,
+        2.71,
+        19.89
+      ]
+    },
+    {
+      "name": "lanterns",
+      "role": "wall",
+      "triangles": 480,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        19.9,
+        1.7,
+        4.55
+      ]
+    },
+    {
+      "name": "panes",
+      "role": "wall",
+      "triangles": 32,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        19.4,
+        1.2,
+        1.74
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crownwall-keep-stair-collision.glb",
+    "proxies": [
+      {
+        "name": "COL ramp",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL landing",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL support 1",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL support 2",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL support 3",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL cheek left",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL cheek landing left",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL pier left",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL lantern left",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL buttress low left",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL buttress high left",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL buttress corner left",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL cheek right",
+        "module": "core",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL cheek landing right",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL pier right",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL lantern right",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL buttress low right",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL buttress high right",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL buttress corner right",
+        "module": "core",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "ramp 16 wide under the treads (31 degrees), landing 6 deep at 6, solid cheek walls with foot piers and lantern posts, two tall buttresses beside the portal and two low ones at the corners, all outside the swing of the portal leaves"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crownwall-keep-stair.blend",
+  "generator": "tools/gen/crown_wall.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Grid, collision and composition rules: docs/CROWN-KIT.md (Castle walls), tools/studio/crown_wall_data.luau.",
+  "colour": {
+    "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "flower white",
+      "glass light",
+      "glass shade",
+      "gold dark",
+      "iron",
+      "stone",
+      "stone dark",
+      "stone light"
+    ],
+    "studioStatus": "not uploaded; vertex colours were confirmed in Studio for the sibling townhouse kit only (MeshPart.Color must be white)"
+  },
+  "exportVertexColor": true,
+  "group": "castle",
+  "collisionData": "tools/studio/crown_wall_data.luau (generated by tools/gen/crown_wall_layout.py)",
+  "grid": {
+    "cellStuds": 16.0,
+    "storeyStuds": 16.0,
+    "walkwayStuds": 16.0,
+    "cells": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "yaw": "multiples of 90 degrees"
+  },
+  "glassParts": [
+    "panes"
+  ]
+}
