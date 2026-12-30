@@ -1442,7 +1442,7 @@ _CLIFF = "flat ground, on top of another module of the set, or sunk; 16 stud gri
 _SET = [f"ENV-{i}" for i in range(773, 780)]
 MODULES = [  # id, key, name, nominal, summary, category, tags, fn, realm, ground, replaces, slope, goesWith
     ("ENV-770", "successor_basalt_columns", "Robelior basalt column bundle", (28, 30, 22), "Bundle of six-sided basalt columns with obliquely cut tops, highest behind the middle, two fallen drums at the foot",
-     ["volcano", "basalt", "columns"], m_basalt_columns, "orc", "flat or ash ground, may be sunk by up to 2 studs", ["env-ashlands-basalt-columns", "env-toyorc-basalt-columns"], 10, ["ENV-609", "ENV-613", "ENV-772"]),
+     ["volcano", "basalt", "columns"], m_basalt_columns, "orc", "flat or ash ground, may be sunk by up to 2 studs", ["env-ashlands-basalt-columns", "env-toyorc-basalt-columns"], 10, ["ENV-609", "ENV-772"]),
     ("ENV-771", "successor_standing_stone_grey", "Robelior standing stone grey", (8, 6, 9), "Grey standing stone with a leaning companion, foot stones and a little turf",
      ["mountain", "standing-stone", "menhir"], lambda m: m_standing_stone(m, "grey"), "dwarf", "any ground, may be sunk by up to 1 stud", ["env-toy-rock-standing-a"], 20, ["ENV-613"]),
     ("ENV-772", "successor_standing_stone_basalt", "Robelior standing stone basalt", (8, 6, 9), "Dark basalt standing stone with a leaning companion and foot stones, bare",

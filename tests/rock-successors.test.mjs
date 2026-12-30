@@ -137,6 +137,18 @@ test('spec, id table and replacement list name the same assets as older than the
   for (const doc of [section, text('docs/maps/ROCK-REPLACEMENTS.md')]) assert.match(doc, /`MeshPart\.Color` `#FF7878`/);
 });
 
+const VOLCANO = [770, 772, 787, 788, 789, 797, 798, 799, 800, 801, 802, 803, 804, 805, 806, 807, 810].map(n => `ENV-${n}`);
+
+test('volcano and mountain rock stay separate families', () => {
+  const sidecar = id => JSON.parse(text(`assets/catalog/models/${id}.json`));
+  const families = id => sidecar(id).tags.filter(t => t === 'volcano' || t === 'mountain');
+  for (const id of IDS) {
+    const family = VOLCANO.includes(id) ? 'volcano' : 'mountain';
+    assert.deepEqual(families(id), [family], id);
+    for (const near of sidecar(id).placement.goesWith) assert.deepEqual(families(near), [family], `${id} goes with ${near}`);
+  }
+});
+
 test('glow cracks stay ember orange and the sulfur is not a glowing mesh', () => {
   const generator = text('tools/gen/kit_rock_successors.py');
   const vein = generator.split('def vein(rng):')[1].split('\ndef ')[0].split('"""')[2];

@@ -77,7 +77,7 @@ Kit-Eckdaten zum Pruefen: ENV-601 Block 16^3; 602 Klippe 32x16x32; 605 Hoehlenei
 | --- | --- | --- | --- | --- |
 | `env-toydwarf-cliff-wall-a / -b / rockwall-a` | 32x16x16 | fehlt: neu zu bauen | Kit-Klippen sind 32 hoch (ENV-602, 623) oder 16 tief gestuft (ENV-615 ist 32x48x16, Tiefe passt nicht). Neu: Form I (Wand 32x16x16). | claude/dwarf-landscape-kit (78a92d05) |
 | `env-toydwarf-cliff-wall-c, rockwall-b, cliff-end-l / -r, cliff-corner-in / -out` | 16x16x16 | fehlt: neu zu bauen | Kurze Wand und Ende/Ecken zur 16er-Klippe. ENV-601 (16er Block) nur als Fuellung. Form I. | claude/dwarf-landscape-kit (78a92d05) |
-| `env-toydwarf-cliff-mine-gate` | 32x16x32 | ersetzt durch ENV-676 | ENV-676 Minenportal (32x16x31, 13,2 frei). Gleiche Grundflaeche. Farbe: Zwergenstein pruefen. | claude/dwarf-landscape-kit (78a92d05) |
+| `env-toydwarf-cliff-mine-gate` | 32x16x32 | ersetzt durch ENV-676 | ENV-676 Minenportal (32x16x31, 13,2 frei). Gleiche Grundflaeche. Farbe: Zwergenstein pruefen. Offen: ENV-676 ist Vulkanfels, das mischt die Familien; noetig ist eine graue Variante aus dem Kit. | claude/dwarf-landscape-kit (78a92d05) |
 | `env-toydwarf-cliff-hall-gate, -rune, -window, -face-relief, rockwall door` | 32x16x32 u. a. | bleibt | Gehauene Tore, Reliefs, Fenster. | claude/dwarf-landscape-kit (78a92d05) |
 | `env-toydwarf-rock-door-frame` | 16x16x32 | bleibt | Gehauener Tuerrahmen, Funktion Durchgang. | claude/dwarf-landscape-kit (78a92d05) |
 | `env-toydwarf-rock-snow-large` | 15x11x12 | Farbvariante vom Kit noetig | ENV-613/601 in grau mit Schneekappe, Variante fehlt. | claude/dwarf-landscape-kit (78a92d05) |
@@ -239,12 +239,19 @@ Gras und Schnee mischen: Die Fugen passen geometrisch zusammen, aber das Kappens
 
 Verloren gegenueber den alten Modulen: Mauerwerk mit goldenem Runenband (cliff-wall-a, -c, Ecken), Strebepfeiler und blaues Hammerbanner (cliff-wall-c), geschnitzte Fassade mit Pilastern und Goldraute (cliff-wall-b), Laternen (cliff-wall-a, Ende links, Ecken), Runentafel (Ecke innen), Eiszapfen (rockwall-b, cliff-cap-snow). Die neuen Module sind reiner Fels; wer den Zwergenschmuck braucht, stellt ihn als eigenes Prop davor (Laternen auch als Lichtquelle). Dafuer gibt es noch keinen Nachfolger im neuen Stil. Die Schneefassungen haben die Kappe schon; `env-toydwarf-cliff-cap-snow` entfaellt auf ihnen.
 
+Familien: Vulkan- und Bergfels sind getrennte Familien und werden nicht gemischt.
+
+- Vulkan (Tag `volcano`): ENV-770, ENV-772, ENV-787, ENV-788, ENV-789, ENV-797, ENV-798, ENV-799, ENV-800, ENV-801, ENV-802, ENV-803, ENV-804, ENV-805, ENV-806, ENV-807, ENV-810.
+- Berg (Tag `mountain`): ENV-771, ENV-773, ENV-774, ENV-775, ENV-776, ENV-777, ENV-778, ENV-779, ENV-780, ENV-781, ENV-782, ENV-783, ENV-784, ENV-785, ENV-786, ENV-790, ENV-791, ENV-792, ENV-793, ENV-794, ENV-795, ENV-796, ENV-808, ENV-809, ENV-811, ENV-812, ENV-813.
+
+Basaltfarbe (Entscheidung des Eigentuemers vom 30.12.2026): Der dunklere Basalt der Nachfolger bleibt; Vulkan und Berg muessen nicht denselben Farbton haben. Ausnahme: ENV-804 behaelt den Kit-Ton (`RK.DARK`), weil er zwischen den Kit-Kanaelen steht.
+
 ## Farbvarianten, die die Kit-Sitzung bauen muss
 
 - ENV-613 Felsbrocken in Basalt ohne Gras (Aschefelsen); ENV-613/601 in grau mit Schneekappe (rock-snow-large, Talus).
 - ENV-664..667 Massivteile in grau mit Gras-/Schneekappe fuer Zwergen-Flanken (heute nur Basalt); Schneekappe als Aufsatz fuer ENV-602/623 (cliff-cap-snow).
 - ENV-605 Hoehleneingang in Schnee/Eis fuer die Zwergen-Hoehle (ENV-681 deckt die Orks).
-- ENV-676 Minenportal: Zwergen-Steinfarbe pruefen.
+- ENV-676 Minenportal: graue Zwergen-Variante noetig (offen); das Vulkan-Teil am toydwarf-Minentor mischt die Familien Vulkan und Berg.
 
 ## Zusammenfassung
 
@@ -257,14 +264,14 @@ Stand 2026-12-30, kurz fuer den Eigentuemer. Welche neue ID welches alte Modul e
 | Farbvarianten vom Kit | offen, Aufgabe der Kit-Sitzung: Aschefels (613 in Basalt), grosser Schneefels, graue Massivteile, Hoehle in Schnee/Eis; Liste im Abschnitt davor |
 | Montagen aus Kit-Teilen (Kulissen, Flanken, Schulter, Talus) | offen, kein Testaufbau gemacht |
 | Freigabe der neuen Teile durch den Eigentuemer | offen |
-| Farbe des Nachfolger-Basalts (Entscheidung des Eigentuemers) | offen. Heute eigene Farbe in `tools/gen/kit_rock_successors.py` (mid `#2B2A2A`, light `#656363`). Nach Palettenwerten: gegenueber ENV-688..691 (`RK.DARK`, mid `#383A43`) deutlich dunkler, siehe "Noch nicht hochgeladen"; gegenueber ENV-609 (`BASALT`, mid `#2C2E35`, light `#565965`; in den Sidecars von ENV-770, 772, 787-789 und 797-800 als Nachbar genannt, mit der neuen Farbe nicht in Renderbildern verglichen) in mid fast gleich, in light heller, weniger blau. Kein Sidecar der neuen Teile nennt ENV-688..691. Optionen: so lassen; `RK.DARK` (passt zu 688..691, wirkte in Studio blaugrau); `BASALT` (passt zu 609); oder die Kit-Sitzung passt an |
+| Farbe des Nachfolger-Basalts (Entscheidung des Eigentuemers) | entschieden am 30.12.2026: der dunklere Basalt bleibt, siehe "Gebaute Teile" |
 | Hochladen nach Roblox | sichtbare Netze und Kollisions-GLB der neuen Teile hochgeladen (2026-12-29) und am 2026-12-30 mit der ueberarbeiteten Fassung unter denselben Ids ueberschrieben; Ladeprobe in Studio am 2026-12-30 fuer alle 44 Netze und 37 Kollisionen bestanden; 18 Netze und 2 Kollisionen sind seither in der Quelle neuer und noch nicht wieder hochgeladen; nicht platziert, nicht begangen |
 | Tausch in den Places und in den Studio-Listen | offen, die alten Module sind weiter im Einsatz |
 | Schmuck an den alten Modulen (Mauerwerk, Runen, Laternen, Tuerrahmen, Schmiedeherd, Ketten) | faellt weg, noch kein Nachfolger als eigenes Prop |
 
 Zeilen je Urteil aus der Zuordnung vor dem Bau (Gruppenzeilen zaehlen einmal, 78 Zeilen in den Tabellen A bis F): ersetzt durch ENV-nnn 9, ersetzt durch Montage 12, fehlt: neu zu bauen 33, Farbvariante vom Kit noetig 5, bleibt 16, zurueckgestellt 3. Neu zu bauende Formen: Form A..K (11 Formen).
 
-Ersetzt: 1:1 in der Grundflaeche passt nur ENV-676 (Minenportal) zum toydwarf-Minentor; bei Hoehlen, Gipfeln und Kulissen weichen die Masse ab (Montage, nicht 1:1); die Spalte Hinweis nennt jeweils die Abweichung.
+Ersetzt: 1:1 in der Grundflaeche passt nur ENV-676 (Minenportal) zum toydwarf-Minentor (offen: Vulkan-Teil am Bergfels, graue Kit-Variante noetig); bei Hoehlen, Gipfeln und Kulissen weichen die Masse ab (Montage, nicht 1:1); die Spalte Hinweis nennt jeweils die Abweichung.
 
 Bestaetigt/verworfen aus dem Vorab-Lauf: 613 fuer Aschefelsen nur als Basalt-Variante (nicht direkt); 605/606 fuer Hoehlenmuende: 605 nur fuer Zwerge, Orks 681; 602/623 fuer 32 hohe Klippen ja, aber nicht fuer die 16 hohen toydwarf-Klippen (neu Form I); 618/619 fuer Gipfel ja; 620/621/616 fuer den Vulkankegel: besser 626..663; 684..691 fuer den Vulkanrand verworfen (Gebirgsketten, kein Kraterrand), dafuer als Kulissen-Ersatz; fehlend bestaetigt: Basaltsaeulen, Felsspitzen, hoher Felsnadel, 16 hohe Klippen, Standstein, 22x57-Platten (nur bedingt).
 
