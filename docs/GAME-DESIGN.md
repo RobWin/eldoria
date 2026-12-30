@@ -75,6 +75,18 @@ Mountains, cliffs and walls steer the route, so nobody walks, hops or swims up t
   - Small flat spots on a rough cliff still allow a jump each.
   - A raised pool with a rim of parts 8 studs or more above the ground around it counts as falling water at its edge.
 
+## Air and swimming
+
+Nobody stays in the water forever ([#590](https://github.com/RobWin/eldoria/issues/590), owner decision 2026-12-29). The numbers are start values in `BreathRules`, not tuned in play. Tested in Lune only, not verified in Studio.
+
+- Air empties in 15 seconds while the head is under water and refills in 4 seconds above it. The air bar shows only while the air is not full.
+- Without air a character loses 10 % of MaxHealth every second. Armour does not help. Drowning is a normal death with the normal loss of the run.
+- Swimming without ground under the feet costs 2 Energy per second, so a rested character swims about 50 seconds. Energy does not come back meanwhile. Sprinting in water costs extra as on land.
+- Without Energy a swimmer sinks with 4 studs per second and loses air, until 15 Energy are back or the character is out of the water. Near the bed it no longer sinks and can walk ashore.
+- Standing in shallow water costs nothing. A new character starts with full air.
+- On in the realms and the sandbox, off in the hub (`PlaceConfig` `drowning`), like fall damage.
+- Known limits: only terrain water counts. A cheating client can refuse to sink, but the server still takes its air.
+
 ## Design work still needed
 
 Define the loss/recovery rules for death, resource respawn economy, race balance, crafting progression, enemy encounter pacing, tutorial/onboarding, multiplayer cooperation, and endgame goals. Add measurable acceptance criteria before implementation.

@@ -759,6 +759,31 @@ end
 
 local cases: { Case } = {
 	{
+		name = "Swimming: drainEnergy takes Energy down to 0 and holds the regeneration back",
+		run = function(s: any)
+			local h = harness(s)
+			h.startChain()
+			expect(h.port.drainEnergy({}, 1) == nil, "nil before the movement boot")
+			h.startMovement()
+			local player = h.join("Swimmer")
+			expect(h.port.drainEnergy(player, 30) == 70 and h.energy[player] == 70, "taken once")
+			expect(h.port.drainEnergy(player, 0) == 70, "0 only reads")
+			for _, bad in { -5, 0 / 0, math.huge } do
+				expect(h.port.drainEnergy(player, bad) == nil and h.energy[player] == 70, "bad amount")
+			end
+			expect(h.port.drainEnergy(player, 200) == 0, "never below 0")
+			for _ = 1, 20 do
+				h.port.drainEnergy(player, 0.2)
+				h.clock.now += 0.1
+				h.tick()
+			end
+			expect(h.energy[player] == 0, "no recovery while swimming")
+			h.clock.now += 2
+			h.tick()
+			expect(h.energy[player] > 0, "recovers afterwards")
+		end,
+	},
+	{
 		name = "Hand slots: equip and unequip move one unit, keep the id and its record; wrong kinds are refused",
 		run = function(s: any)
 			local h = handPlace(s, { [DAGGER] = 2 })

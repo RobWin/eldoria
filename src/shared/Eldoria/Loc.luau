@@ -223,6 +223,7 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "{arrow} Ausgang {distance} Studs",
 	},
 	["hud.reach_zone"] = { en = "Reach an exit", de = "Erreiche einen Ausgang" },
+	["hud.air"] = { en = "Air", de = "Luft" },
 	["hud.time_left"] = { en = "{time} left", de = "noch {time}" },
 	["hud.objective"] = {
 		en = "Loot, then extract at a marked exit",
