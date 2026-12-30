@@ -306,11 +306,14 @@ local function placeEnemy(s: any, library: any, creatures: any?): (any, any, any
 			end
 		end,
 		FigureLibrary = library,
-		EnemyRigBuilder = {
-			variantFor = function(): any
-				return nil -- no jointed model is built
+		-- Never started: no jointed model is built.
+		EnemyRigBuilder = s.loadSource(s.read("src/server/EnemyRigBuilder.luau"), {
+			script = { Parent = { EnemyRigData = {} } },
+			require = function(module: any): any
+				return module
 			end,
-		},
+			Vector3 = s.roblox.Vector3,
+		}),
 		EnemyStats = s.stats,
 		CreatureFactory = s.factory,
 		VisualAssets = {
@@ -569,6 +572,34 @@ local cases: { Case } = {
 				local default = library.playerPreset("Elf")
 				local wanted = if mode == "built" then "robelior_elf_m_v1" else "elf_f_moonblade_v1"
 				check(default == wanted, mode .. ": player default")
+			end
+		end,
+	},
+	{
+		name = "figures: an enemy type whose jointed model is missing is placed with its stand-in and keeps its type",
+		run = function(s)
+			for _, mode in { "built", "failed" } do
+				local library = s.load()
+				local creatures = start(s, library, function(id)
+					local race = raceOf(library, id)
+					if race == "robelior_orc" and mode == "failed" then
+						error("no access")
+					end
+					return fakeAsset(s, library, race)
+				end)
+				local place = placeEnemy(s, library, creatures)
+				for _, kind in { "Zombie", "SkeletonArcher", "ShadowCultist", "Necromancer", "OrcShaman" } do
+					check(s.factory.GetTemplate(kind) == nil, kind .. ": no factory model of its own")
+					local model = place({ Template = kind }, s.roblox.Vector3.new(1, 0, 2), 5)
+					check(model, `{mode} {kind}: a model`)
+					check(model:GetAttribute("EnemyType") == kind, `{mode} {kind}: enemy type`)
+					check(model:FindFirstChildOfClass("Humanoid"), `{mode} {kind}: humanoid`)
+					local figure = kind == "OrcShaman" and mode == "built"
+					check(
+						(model:GetAttribute("Source") == library.SOURCE) == figure,
+						`{mode} {kind}: the orc figure or a factory model`
+					)
+				end
 			end
 		end,
 	},

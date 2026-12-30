@@ -53,7 +53,7 @@ local ROWS = {
 
 local cases: { Case } = {
 	{
-		name = "weaponloot template map: exactly goblin, bandit, skeleton, kobold and the figures, every pool non-empty",
+		name = "weaponloot template map: exactly goblin, bandit, skeleton, kobold, the figures and the toy enemies, every pool non-empty",
 		run = function(s)
 			local expected: { [string]: string } = {
 				Goblin = "goblin",
@@ -63,6 +63,11 @@ local cases: { Case } = {
 				OrcRaider = "orc",
 				DwarfOutlaw = "dwarf",
 				ElfRogue = "elf",
+				Zombie = "undead",
+				SkeletonArcher = "undead",
+				OrcShaman = "orc",
+				ShadowCultist = "undead",
+				Necromancer = "undead",
 			}
 			local n = 0
 			for template, people in pairs(s.loot.TEMPLATE_PEOPLE) do
@@ -71,7 +76,7 @@ local cases: { Case } = {
 				eq(s.loot.DROP_CHANCE[people], 0.06, "drop chance " .. people)
 				check(s.loot.rollEnemyDrop(template, s.defs.rows, 0, 0) ~= nil, "empty pool " .. template)
 			end
-			eq(n, 7, "mapped templates")
+			eq(n, 12, "mapped templates")
 			local server = s.read(SERVER)
 			for template in pairs(expected) do
 				check(

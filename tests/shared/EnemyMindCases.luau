@@ -228,6 +228,11 @@ local cases: { Case } = {
 				"OrcRaider",
 				"DwarfOutlaw",
 				"ElfRogue",
+				"Zombie",
+				"SkeletonArcher",
+				"OrcShaman",
+				"ShadowCultist",
+				"Necromancer",
 			}) do
 				local d = P.get(template).drives
 				local key = string.format(

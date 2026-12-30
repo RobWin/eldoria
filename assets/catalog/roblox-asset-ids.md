@@ -665,24 +665,9 @@ Part of this section because `enemy_rig_data.mjs` reads it; the exporter commit 
 | kobold_rare | 138932260110483 | 4cc3d152abda7f16 |
 | kobold_legendary | 127945927297841 | 7dba9ac1e7531ac1 |
 
-## Toy goblin and kobold v2 (2026-12-29, superseded)
+### Toy zombie and skeleton archer (2026-12-30, GLB v4)
 
-Superseded by "Toy goblin and kobold (2026-12-30, GLB v4)" above; kept for provenance. Exported with `export_enemy_glb.py` from the branch state of commit 5b05aea0. All moderation Approved (creator 12232298137). Loaded in a Studio edit view (static). Studio playtest of these meshes in a throwaway place 2026-12-29: 4 goblins and 2 kobolds spawned rigged with weapons, walked and attacked (not all presets, not the Warlord).
-
-| Preset | Model id | GLB sha256 (first 16) |
-| --- | --- | --- |
-| goblin_common | 95744244694459 | c68c77c3d2122929 |
-| goblin_uncommon | 130083377113143 | 411e699c9319385e |
-| goblin_rare | 131669437214177 | 543ecfe814e135fb |
-| goblin_legendary | 74377981577928 | febb5a0d4ba8a0d2 |
-| kobold_common | 123646921859503 | 8c5cf8a1c005f1d3 |
-| kobold_uncommon | 133165049341989 | 8340c82bc73adac3 |
-| kobold_rare | 78124868527148 | 628c006ab0019188 |
-| kobold_legendary | 114753523716323 | eaf106f2a8cd33ab |
-
-## Toy zombie and skeleton archer (2026-12-30, GLB v4)
-
-Uploaded only, not wired into the game. Static Models, all moderation Approved (creator 12232298137). Exported with `export_enemy_glb.py --version 4` at commit 0d686934. Loaded in a Studio edit view (static, throwaway place; all meshes present, heights: zombie 5.30, skeleton archer 5.74); not playtested.
+Part of this section because `enemy_rig_data.mjs` reads it; the exporter commit above does not apply. Wired behind switch `EldoriaEnemyRigs` (default off), melee only. Static Models, all moderation Approved (creator 12232298137). Exported with `export_enemy_glb.py --version 4` at commit 0d686934. Loaded in a Studio edit view (static, throwaway place; all meshes present, heights: zombie 5.30, skeleton archer 5.74); not playtested.
 
 | Preset | Model id | GLB sha256 (first 16) |
 | --- | --- | --- |
@@ -695,26 +680,9 @@ Uploaded only, not wired into the game. Static Models, all moderation Approved (
 | zombie_rare | 120588061927013 | 69f84abedcb405ad |
 | zombie_legendary | 95079413943927 | 6d6632fa0f1e4f89 |
 
-## Toy zombie and skeleton archer (2026-12-29, superseded)
+### Toy bandit, orc shaman, shadow cultist and necromancer (2026-12-29)
 
-Superseded by "Toy zombie and skeleton archer (2026-12-30, GLB v4)" above; kept for provenance.
-
-Uploaded only, not wired into the game. Static Models, all moderation Approved (creator 12232298137). Exported with `export_enemy_glb.py`: skeleton archer (GLB v2) from the branch state of commit 5b05aea0, loaded in a Studio edit view (static); zombie (GLB v3) from the branch state of commit eb858129, not loaded or tested in Studio.
-
-| Preset | Model id | GLB sha256 (first 16) |
-| --- | --- | --- |
-| skeleton_archer_common | 113753272991524 | 53c6d737650b6002 |
-| skeleton_archer_uncommon | 72113063888670 | c2fb0d674baa1cb1 |
-| skeleton_archer_rare | 74963091481333 | 7cf1c7bb41ccb8be |
-| skeleton_archer_legendary | 93374587583771 | 976096cffe76986f |
-| zombie_common | 81716981538091 | 6a17c9616978184c |
-| zombie_uncommon | 97816003284733 | b06b885b358f36a3 |
-| zombie_rare | 105811620024786 | 83f92fdd21bd9a44 |
-| zombie_legendary | 92004651791255 | 66dbeffb0879087d |
-
-## Toy bandit, orc shaman, shadow cultist and necromancer (2026-12-29)
-
-Uploaded only, not wired into the game. Static Models, all moderation Approved (creator 12232298137). Exported with `export_enemy_glb.py --version 1` (GLB v1) at commit 57c08a42. All 16 loaded and viewed in a Studio edit view (static, throwaway local place; front and back; all meshes present, heights 5.40-5.74); not playtested.
+Part of this section because `enemy_rig_data.mjs` reads it; the exporter commit above does not apply. Wired behind switch `EldoriaEnemyRigs` (default off), melee only. Static Models, all moderation Approved (creator 12232298137). Exported with `export_enemy_glb.py --version 1` (GLB v1) at commit 57c08a42. All 16 loaded and viewed in a Studio edit view (static, throwaway local place; front and back; all meshes present, heights 5.40-5.74); not playtested.
 
 | Preset | Model id | GLB sha256 (first 16) |
 | --- | --- | --- |
@@ -734,3 +702,35 @@ Uploaded only, not wired into the game. Static Models, all moderation Approved (
 | necromancer_uncommon | 101770844984882 | 716984d870500d21 |
 | necromancer_rare | 83205744211544 | 85eb84432a95e73f |
 | necromancer_legendary | 96190024148661 | 42b94154b925d70b |
+
+## Toy goblin and kobold v2 (2026-12-29, superseded)
+
+Superseded by "Toy goblin and kobold (2026-12-30, GLB v4)" above; kept for provenance. Exported with `export_enemy_glb.py` from the branch state of commit 5b05aea0. All moderation Approved (creator 12232298137). Loaded in a Studio edit view (static). Studio playtest of these meshes in a throwaway place 2026-12-29: 4 goblins and 2 kobolds spawned rigged with weapons, walked and attacked (not all presets, not the Warlord).
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| goblin_common | 95744244694459 | c68c77c3d2122929 |
+| goblin_uncommon | 130083377113143 | 411e699c9319385e |
+| goblin_rare | 131669437214177 | 543ecfe814e135fb |
+| goblin_legendary | 74377981577928 | febb5a0d4ba8a0d2 |
+| kobold_common | 123646921859503 | 8c5cf8a1c005f1d3 |
+| kobold_uncommon | 133165049341989 | 8340c82bc73adac3 |
+| kobold_rare | 78124868527148 | 628c006ab0019188 |
+| kobold_legendary | 114753523716323 | eaf106f2a8cd33ab |
+
+## Toy zombie and skeleton archer (2026-12-29, superseded)
+
+Superseded by "Toy zombie and skeleton archer (2026-12-30, GLB v4)" above; kept for provenance.
+
+Uploaded only, not wired into the game. Static Models, all moderation Approved (creator 12232298137). Exported with `export_enemy_glb.py`: skeleton archer (GLB v2) from the branch state of commit 5b05aea0, loaded in a Studio edit view (static); zombie (GLB v3) from the branch state of commit eb858129, not loaded or tested in Studio.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| skeleton_archer_common | 113753272991524 | 53c6d737650b6002 |
+| skeleton_archer_uncommon | 72113063888670 | c2fb0d674baa1cb1 |
+| skeleton_archer_rare | 74963091481333 | 7cf1c7bb41ccb8be |
+| skeleton_archer_legendary | 93374587583771 | 976096cffe76986f |
+| zombie_common | 81716981538091 | 6a17c9616978184c |
+| zombie_uncommon | 97816003284733 | b06b885b358f36a3 |
+| zombie_rare | 105811620024786 | 83f92fdd21bd9a44 |
+| zombie_legendary | 92004651791255 | 66dbeffb0879087d |
