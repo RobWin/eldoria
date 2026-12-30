@@ -3451,8 +3451,8 @@
   {
    "id": "plan_camp_07",
    "name": "Geplantes Lager 7",
-   "x": -5166.0,
-   "z": -4272.2,
+   "x": -5094.0,
+   "z": -4512.2,
    "kind": "camp",
    "type": "guarded_camp",
    "race": "dwarf",
@@ -3460,13 +3460,13 @@
    "tier": 1,
    "note": "neu; braucht Plattform/Straßenstich beim nächsten Gelände-Erzeugen",
    "status": "geplant",
-   "flat_range": 140.0
+   "flat_range": 46.0
   },
   {
    "id": "plan_camp_08",
    "name": "Geplantes Lager 8",
-   "x": -3089.5,
-   "z": -3554.6,
+   "x": -3281.5,
+   "z": -3410.6,
    "kind": "camp",
    "type": "guarded_camp",
    "race": "dwarf",
@@ -3535,8 +3535,8 @@
   {
    "id": "plan_camp_13",
    "name": "Geplantes Lager 13",
-   "x": -1120.0,
-   "z": -4653.3,
+   "x": -1096.0,
+   "z": -4941.3,
    "kind": "camp",
    "type": "guarded_camp",
    "race": "dwarf",
@@ -3544,7 +3544,7 @@
    "tier": 1,
    "note": "neu; braucht Plattform/Straßenstich beim nächsten Gelände-Erzeugen",
    "status": "geplant",
-   "flat_range": 70.0
+   "flat_range": 48.0
   },
   {
    "id": "plan_camp_14",
@@ -3605,8 +3605,8 @@
   {
    "id": "plan_camp_18",
    "name": "Geplantes Lager 18",
-   "x": -3688.4,
-   "z": -4030.8,
+   "x": -3584.4,
+   "z": -3510.8,
    "kind": "camp",
    "type": "guarded_camp",
    "race": "dwarf",
@@ -3614,7 +3614,7 @@
    "tier": 1,
    "note": "neu; braucht Plattform/Straßenstich beim nächsten Gelände-Erzeugen",
    "status": "geplant",
-   "flat_range": 70.0
+   "flat_range": 40.0
   },
   {
    "id": "plan_camp_19",
@@ -3633,8 +3633,8 @@
   {
    "id": "plan_camp_20",
    "name": "Geplantes Lager 20",
-   "x": 5620.0,
-   "z": -4577.6,
+   "x": 5644.0,
+   "z": -4761.6,
    "kind": "camp",
    "type": "guarded_camp",
    "race": "dwarf",
@@ -3661,8 +3661,8 @@
   {
    "id": "plan_camp_22",
    "name": "Geplantes Lager 22",
-   "x": 5955.8,
-   "z": -1230.5,
+   "x": 5547.8,
+   "z": -1134.5,
    "kind": "camp",
    "type": "guarded_camp",
    "race": "orc",
@@ -3913,8 +3913,8 @@
   {
    "id": "plan_camp_40",
    "name": "Geplantes Lager 40",
-   "x": 4808.0,
-   "z": -2375.3,
+   "x": 4864.0,
+   "z": -2623.3,
    "kind": "camp",
    "type": "guarded_camp",
    "race": "orc",
@@ -3922,13 +3922,13 @@
    "tier": 1,
    "note": "neu; braucht Plattform/Straßenstich beim nächsten Gelände-Erzeugen",
    "status": "geplant",
-   "flat_range": 130.0
+   "flat_range": 56.0
   },
   {
    "id": "plan_camp_41",
    "name": "Geplantes Lager 41",
-   "x": 4405.9,
-   "z": -2976.1,
+   "x": 4450.0,
+   "z": -3050.0,
    "kind": "camp",
    "type": "guarded_camp",
    "race": "orc",
@@ -4081,8 +4081,8 @@
   {
    "id": "plan_camp_52",
    "name": "Geplantes Lager 52",
-   "x": -4284.0,
-   "z": -2483.6,
+   "x": -4440.0,
+   "z": -2560.0,
    "kind": "camp",
    "type": "guarded_camp",
    "race": "bandit",
@@ -4175,6 +4175,20 @@
    "note": "neu; braucht Plattform/Straßenstich beim nächsten Gelände-Erzeugen",
    "status": "geplant",
    "flat_range": 40.0
+  },
+  {
+   "id": "plan_camp_59",
+   "name": "Geplantes Lager 59",
+   "x": -3340.0,
+   "z": -5180.0,
+   "kind": "camp",
+   "type": "guarded_camp",
+   "race": "dwarf",
+   "radius": 60,
+   "tier": 1,
+   "note": "neu; braucht Plattform/Straßenstich beim nächsten Gelände-Erzeugen",
+   "status": "geplant",
+   "flat_range": 80.0
   }
  ],
  "missions": [
@@ -4556,7 +4570,7 @@
    "reward_tier": 1,
    "line": "Zwergengebirge: Das Amboss-Gelübde",
    "step": 4,
-   "next": null,
+   "next": "m_plan_c59",
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true
@@ -5732,6 +5746,22 @@
    "line": "Aschenmark: Das Kriegsbanner",
    "step": 3,
    "next": "m_plan_c56",
+   "status": "geplant",
+   "label": "Typ unterstützt, noch nicht verdrahtet",
+   "counted": true
+  },
+  {
+   "id": "m_plan_c59",
+   "site": "plan_camp_59",
+   "type": "clear",
+   "realm": "dwarf",
+   "title": "Der Posten bei Geplantes Lager 59",
+   "story": "4-5 Zwergenräuber halten bei Geplantes Lager 59 den Weg besetzt. Besiege sie, damit Reisende wieder durchkommen. Die Stollen und Pässe müssen offen bleiben.",
+   "enemies": "4-5 Zwergenräuber",
+   "reward_tier": 1,
+   "line": "Zwergengebirge: Das Amboss-Gelübde",
+   "step": 5,
+   "next": null,
    "status": "geplant",
    "label": "Typ unterstützt, noch nicht verdrahtet",
    "counted": true
