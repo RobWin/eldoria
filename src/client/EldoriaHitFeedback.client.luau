@@ -475,15 +475,10 @@ local function showMark(payload, key: string)
 	Debris:AddItem(anchor, CONFIG.MARK_DURATION + 0.2)
 end
 
--- The own guard stopped a hit, or a part of it. The spark and the sound come from the shield feedback below.
-local function showBlocked(partly: boolean)
+-- The own guard stopped a hit. The spark and the sound come from the shield feedback below.
+local function showBlocked()
 	ScreenFx.shake("EldoriaBlockKick", CONFIG.BLOCK_KICK_PEAK, CONFIG.BLOCK_KICK_DURATION, nil, 0, 0, true)
-	showBlockText(
-		blockedLabel,
-		if partly then "combat.partly_blocked" else "combat.blocked",
-		CONFIG.BLOCKED_COLOR,
-		CONFIG.BLOCKED_DURATION
-	)
+	showBlockText(blockedLabel, "combat.blocked", CONFIG.BLOCKED_COLOR, CONFIG.BLOCKED_DURATION)
 end
 
 -- The own guard broke. Spark and sound (shieldBreak) come from the shield feedback here too.
@@ -513,12 +508,11 @@ local function showGuardBreak()
 	)
 end
 
--- The target stopped the own attack or a part of it, or its guard broke.
-local function showAttackBlocked(broke: boolean, partly: boolean)
-	local key = if partly then "combat.attack_partly_blocked" else "combat.attack_blocked"
+-- The target stopped the own attack, or its guard broke.
+local function showAttackBlocked(broke: boolean)
 	showBlockText(
 		attackBlockedLabel,
-		if broke then "combat.guard_broken_target" else key,
+		if broke then "combat.guard_broken_target" else "combat.attack_blocked",
 		if broke then CONFIG.GUARD_BREAK_COLOR else CONFIG.ATTACK_BLOCKED_COLOR,
 		if broke then CONFIG.GUARD_BREAK_DURATION else CONFIG.BLOCKED_DURATION
 	)
@@ -890,13 +884,10 @@ local function onCombatResult(payload)
 		after(wait, function()
 			-- A blocked shot has its mark at the target; only the broken guard is said on the screen too.
 			if melee or broke then
-				showAttackBlocked(broke, view == "partialBlock") -- needs no character
+				showAttackBlocked(broke) -- needs no character
 			end
 			if victim then
 				shieldEffect(victim, style, cue, SoundDefs.OWN_RANGE)
-				if type(payload.damage) == "number" and payload.damage > 0 then -- the guard stopped only a part
-					showHit(victim, payload.damage, false, SoundDefs.OWN_RANGE)
-				end
 			end
 		end)
 	end
@@ -904,11 +895,8 @@ end
 
 local function onIncomingHit(payload)
 	local view = HitFeedback.victimView(payload)
-	if view == "blocked" or view == "partialBlock" then
-		showBlocked(view == "partialBlock")
-		if view == "partialBlock" and payload.from then
-			showHitDirection(payload.from)
-		end
+	if view == "blocked" then
+		showBlocked()
 	elseif view == "guardBreak" then
 		showGuardBreak()
 	elseif view == "hit" then

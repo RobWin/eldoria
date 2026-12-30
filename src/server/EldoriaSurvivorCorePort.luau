@@ -1805,8 +1805,8 @@ end
 	     allowlisted remote). This function is the ONLY IncomingDamage.set caller: the hook returns 0
 	     while movement.isDodging(player) (i-frames) or when movement.tryBlock stops the hit with the
 	     raised shield (Combat 3: BlockRules via BlockProvider, wearsShield from Port.startEquipment) or,
-	     in the directional prototype, the raised sword (directionalGuard; it lets half of a melee
-	     hit through, after armor),
+	     in the directional prototype, the raised sword (directionalGuard; it stops a melee hit
+	     from the front completely, bow, throw and magic pass it),
 	     otherwise armorMitigation(player, raw),
 	     which Port.startEquipment fills in (identity until then). A dodged hit deals 0 damage, so
 	     hit-slow (damage > 0) does not trigger; mob:attack / combat:hit still fire with damage 0.
@@ -1941,19 +1941,6 @@ function Port.startMovement()
 				warn("[Eldoria] incoming hit feedback failed: " .. tostring(tellErr))
 			end
 		end
-		-- What a guard that stops only a part lets through (the sword guard): the share of the damage after armor and
-		-- tutorial. Never raises, for the same reason.
-		local function passedDamage(player, raw, mob, through)
-			local okArmor, reduced = pcall(function()
-				local taken = tutorialFactors(player, mob)
-				return armorMitigation(player, raw) * taken
-			end)
-			if not okArmor then
-				warn("[Eldoria] armor behind the guard failed: " .. tostring(reduced))
-				reduced = raw
-			end
-			return reduced * through
-		end
 		-- Hit reaction of a player, prototype only: shows it and, for a strong hit, takes the attacks away for a moment and
 		-- ends a draw or swing. Called before the damage is applied; a killing hit shows nothing. A guard break is locked by
 		-- Movement.tryBlock already. Never raises, for the same reason.
@@ -1996,9 +1983,9 @@ function Port.startMovement()
 				tellVictim(player, raw, 0, "dodged", attackerPosition)
 				return 0, "dodged"
 			end
-			local guard, broke, through = movement.tryBlock(player, raw, attackerPosition, direction, src)
+			local guard, broke = movement.tryBlock(player, raw, attackerPosition, direction, src)
 			if guard then
-				-- Nothing here may raise: IncomingDamage would deal the raw damage. A full block (through = 0) deals 0.
+				-- Nothing here may raise: IncomingDamage would deal the raw damage. A block deals 0.
 				if guard == "shield" and type(raw) == "number" and raw > 0 then
 					local okWear, wearErr = pcall(wearShield, player)
 					if not okWear then
@@ -2006,10 +1993,9 @@ function Port.startMovement()
 					end
 				end
 				local outcome = if broke then "guardBreak" else "blocked"
-				local passed = if through > 0 then passedDamage(player, raw, mob, through) else 0
-				tellVictim(player, raw, passed, outcome, attackerPosition)
-				react(player, outcome, passed, tier, attackerPosition)
-				return passed, outcome
+				tellVictim(player, raw, 0, outcome, attackerPosition)
+				react(player, outcome, 0, tier, attackerPosition)
+				return 0, outcome
 			end
 			local dealt = armorMitigation(player, raw)
 			local taken = tutorialFactors(player, mob) -- never above 1: apply clamps to the raw damage
