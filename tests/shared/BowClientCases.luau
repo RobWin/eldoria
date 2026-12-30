@@ -436,6 +436,12 @@ local function newWorld(s: any): any
 	moduleOf[inputNode] = world.controls.module
 	inputNode.Parent = scripts
 	world.moduleOf, world.scripts = moduleOf, scripts
+	if s.modules.SpellCastRules then
+		local manaNode = instance("ModuleScript", "ManaHud")
+		moduleOf[manaNode] = s.load("src/client/ManaHud.luau", environment)
+		manaNode.Parent = scripts
+		world.mana = moduleOf[manaNode]
+	end
 	world.waits = {} -- loading the modules above is not part of the scripts under test
 
 	function world.run(path: string)

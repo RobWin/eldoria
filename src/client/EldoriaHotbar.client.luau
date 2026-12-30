@@ -45,6 +45,7 @@ local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
 local SlotKinds = require(ReplicatedStorage.Eldoria.SlotKinds)
 local UiTheme = require(ReplicatedStorage.Eldoria.UiTheme)
 local EldoriaInput = require(script.Parent:WaitForChild("EldoriaInput"))
+local ManaHud = require(script.Parent:WaitForChild("ManaHud"))
 local SURVIVAL = GameMode.rules(GameMode.CURRENT).survival
 local remotes = ReplicatedStorage.Eldoria:WaitForChild("HotbarRemotes")
 local selectRemote = remotes:WaitForChild("SelectSlot")
@@ -182,7 +183,8 @@ end
 local function layoutBar()
 	showSlots()
 	if isTouch() then
-		local rect = UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y, SURVIVAL).weapon
+		local rect =
+			UiLayout.touchHud(gui.AbsoluteSize.X, gui.AbsoluteSize.Y, SURVIVAL, ManaHud.visible()).weapon
 		weaponButton.Position = UDim2.fromOffset(rect.x, rect.y)
 		weaponButton.Size = UDim2.fromOffset(rect.w, rect.h)
 		return
@@ -524,6 +526,7 @@ end
 watchCamera()
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutBar)
 EldoriaInput.onChanged(layoutBar)
+ManaHud.onChanged(layoutBar)
 Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
 	watchCamera()
 	layoutBar()
