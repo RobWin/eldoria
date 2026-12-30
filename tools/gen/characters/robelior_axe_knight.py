@@ -47,6 +47,9 @@ ITEMS = {
     "axe": ("weapon", ("weapon",), "Long axe with one horned crescent blade, for the right hand."),
 }
 
+# item id -> body parts whose skin the item replaces (field replacesBody of the kit manifests): the round knees leave no room for the square skin corners
+REPLACES = {"leg_armour": ["LeftUpperLeg", "LeftLowerLeg", "RightUpperLeg", "RightLowerLeg"]}
+
 
 # ---------------------------------------------------------------- helpers
 def lame(block, zb, zt, off, col, rise=0.0, lip=.045, flat=4, arc=3, seam=False):
@@ -87,12 +90,13 @@ def hinge(g, joint, radius, side, corner=.17):
     return g
 
 
-def joint_ball(g, joint, radius, side):
-    """Like hinge, but round in every direction: the walk and idle clips also twist the shin by about 40 degrees. Towards the limb the limit widens again."""
+def joint_ball(g, joint, radius, side, s):
+    """Like hinge, but round in every direction: the walk and idle clips also twist the shin by about 40 degrees. Towards the limb the limit widens again.
+    s: how R.place stretches the part afterwards (x, y, z); without it the ball becomes an egg."""
     c = A([(g.v[:, 0].min() + g.v[:, 0].max()) / 2, 0.0, joint])
-    d = g.v - c
+    d = (g.v - c) * s
     n = np.maximum(np.linalg.norm(d, axis=1), 1e-9)
-    g.v[:] = c + d * np.minimum(1, (radius + 2.0 * np.maximum(-d[:, 2] * side, 0)) / n)[:, None]
+    g.v[:] = c + d / s * np.minimum(1, (radius + 2.0 * np.maximum(-d[:, 2] * side, 0)) / n)[:, None]
     return g
 
 
@@ -300,9 +304,10 @@ def belt(kit, f):
 
 def leg_armour(kit, f):
     kn, hp, an = f.kn, f.hp, f.an
+    su, sl = (A([f.worn.s[p][i] / f.rig.s[p][i] for i in (0, 2, 1)]) for p in ("LeftUpperLeg", "LeftLowerLeg"))
     kit.put("legs", OPT, "LowerTorso", "fixed", [f.pelvis.solid(C["trousers"], bevel=.10, top=.03, m=2, arc=4, flat=1, seg=2)])
-    kit.lr("legs", OPT, "UpperLeg", "fixed", [joint_ball(f.uleg.solid(C["trousers"], kn - .37, off=-.03, bevel=.10, top=.10, m=6, arc=4, flat=1, seg=2), kn, .375, -1), *plates(f.uleg, [(kn + .10, kn + .52, 0), (kn + .33, hp + .10, .09)], (C["steel"], C["steel_hi"]), flat=3)])
-    kit.lr("legs", OPT, "LowerLeg", "fixed", [joint_ball(f.lleg.solid(C["trousers"], None, kn + .32, off=-.03, bevel=.05, top=.10, m=6, arc=4, flat=1, seg=2), kn, .36, 1)])
+    kit.lr("legs", OPT, "UpperLeg", "fixed", [joint_ball(f.uleg.solid(C["trousers"], kn - .37 / su[2], off=-.03, bevel=.10, top=.10, m=6, arc=4, flat=1, seg=2), kn, .375, -1, su), *plates(f.uleg, [(kn + .10, kn + .52, 0), (kn + .33, hp + .10, .09)], (C["steel"], C["steel_hi"]), flat=3)])
+    kit.lr("legs", OPT, "LowerLeg", "fixed", [joint_ball(f.lleg.solid(C["trousers"], None, kn + .35 / sl[2], off=-.03, bevel=.05, top=.10, m=6, arc=4, flat=1, seg=2), kn, .36, 1, sl)])
     kit.lr("shins", OPT, "LowerLeg", "fixed", plates(f.lleg, [(an + .10, an + .50, 0), (an + .33, kn + .06, .09)], (C["steel"], C["steel_hi"]), flat=3))
 
 
@@ -398,8 +403,8 @@ def tris(meshes, names):
 # ---------------------------------------------------------------- checks
 def qa(rig, base, own):
     """The enclosure check of the kit exporter on these pieces, and the shoulders against the helm in every pose of the kit.
-    The bare hands and forearms are left out: they are not dressed, only the wrist strap and the end of the sleeve overlap them at rest."""
-    allm = {**{n: m for n, m in base.items() if m["key"][:2] == ("body", "base") and not m["key"][2].endswith(("Hand", "LowerArm"))}, **{n: m for n, m in own.items() if m["key"][0] != "body"}}
+    The bare hands and forearms are left out: they are not dressed, only the wrist strap and the end of the sleeve overlap them at rest; so is the skin that the leg armour replaces."""
+    allm = {**{n: m for n, m in base.items() if m["key"][:2] == ("body", "base") and not m["key"][2].endswith(("Hand", "LowerArm")) and m["key"][2] not in REPLACES["leg_armour"]}, **{n: m for n, m in own.items() if m["key"][0] != "body"}}
     report, mat = [], lb.material()
     problems = X.qa(rig, allm, X.tone_rgb("human_light")["skin"], (60, 40, 30), mat, report)
     names = [n for n, m in {**base, **own}.items() if m["key"][:2] == ("face", FACE) or m["key"][0] in ("headgear", "shoulders", "outfit")]
@@ -492,7 +497,7 @@ def write_data(rig, base, own, items):
     dump(PARTS_FILE, {"generatedBy": "tools/gen/characters/robelior_axe_knight.py --save", "kit": "robelior-kit", "maxTriangles": MAX_ENEMY, "owners": ["enemies"],
                       "states": {"blender": ["none", "in-progress", "done"], "uploaded": ["none", "done"], "usable": ["none", "done"]},
                       "parts": [{"id": f"{slot}.{OPT}", "item": i, "slot": slot, "wearSlots": list(wear), "fits": ["human"], "fitting": {"human": "Built on the fit spec of the human man; other races and the human woman need their own fit."},
-                                 "note": note, "owner": "enemies", "meshes": items[i], "states": {"blender": {"state": "done", "blend": BLEND, "evidence": ev}, "uploaded": none, "usable": none}} for i, (slot, wear, note) in ITEMS.items()]}, 1)
+                                 "note": note, "replacesBody": REPLACES.get(i, []), "owner": "enemies", "meshes": items[i], "states": {"blender": {"state": "done", "blend": BLEND, "evidence": ev}, "uploaded": none, "usable": none}} for i, (slot, wear, note) in ITEMS.items()]}, 1)
 
 
 def write_glbs(rig, base, own, out):
@@ -538,7 +543,8 @@ def render(rig, base, own, items, out, views, res, samples):
     armour = [n for n in own if own[n]["key"][0] not in ("body", "weapon", "headgear")]
     scenes = {v: (full, a) for v, a in VIEWS.items()}
     scenes["bare"] = ([n for n in full if n in base or "armhair" in n], (36, 8))
-    scenes["player"] = (body + pick(("face", "human_m_smile"), ("ears", "standard"), ("hairstyle", "human_m_blond_messy")) + armour + items["axe"], (36, 8))
+    bare = [n for n in body if base[n]["key"][2] not in REPLACES["leg_armour"]]
+    scenes["player"] = (bare + pick(("face", "human_m_smile"), ("ears", "standard"), ("hairstyle", "human_m_blond_messy")) + armour + items["axe"], (36, 8))
     scenes["player-helm"] = (body + pick(("face", "human_m_smile")) + items["helmet"], (36, 8))
     twist = {f"twist-{b}": {"RightUpperLeg": (-b * .6, 0, 0), "RightLowerLeg": (b, 0, -40), "LeftUpperLeg": (-b * .6, 0, 0), "LeftLowerLeg": (b, 0, 40)} for b in (20, 80)}   # the clips twist the shin
     table = {**X.POSES, **twist}
