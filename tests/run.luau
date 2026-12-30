@@ -2740,6 +2740,24 @@ for _, case in ipairs(require("./shared/ClimbCases")) do
 		case = case,
 		subject = {
 			rules = loadPure("src/shared/Eldoria/ClimbRules.luau", "ClimbRules"),
+			breath = loadPure("src/shared/Eldoria/BreathRules.luau", "BreathRules"),
+			load = function(path: string, environment: any): any
+				return luau.load(fs.readFile(path), {
+					debugName = path,
+					environment = environment,
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
+end
+-- Air and swimming: the pure rules, and the real server script on a fake world.
+for _, case in ipairs(require("./shared/BreathCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = loadPure("src/shared/Eldoria/BreathRules.luau", "BreathRules"),
+			placeConfig = placeConfig,
 			load = function(path: string, environment: any): any
 				return luau.load(fs.readFile(path), {
 					debugName = path,

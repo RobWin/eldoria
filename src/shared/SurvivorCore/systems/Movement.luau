@@ -552,6 +552,20 @@ function Movement.spend(player: Player, amount: number): boolean
 	return true
 end
 
+-- Eldoria change (air and swimming, issue #590): takes up to `amount` Energy and returns what is left, nil before the player is
+-- known here. An amount above 0 is an exertion and delays the regeneration, also at 0 Energy: nobody recovers while swimming.
+function Movement.drain(player: Player, amount: number): number?
+	local state = states[player]
+	if state == nil or not (amount >= 0 and amount < math.huge) then
+		return nil
+	end
+	if amount > 0 then
+		SurvivalStats.adjust(player, "Energy", -amount)
+		state.lastEnergyUseTime = os.clock()
+	end
+	return energyOf(player)
+end
+
 -- Eldoria change (Combat 3): the kind of guard ("shield" or "sword") that stops this hit, else false. Spends the
 -- Energy; a hit that uses it up is still blocked but breaks the guard. An unknown attacker position, a hit from outside the arc or a guard that is not up yet is not blocked and changes nothing. A sword guard (prototype)
 -- also needs an attack `direction` that matches the guarded one, or guards "front", which stops only a share of a hit whose

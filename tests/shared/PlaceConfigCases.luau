@@ -64,7 +64,7 @@ local cases: { Case } = {
 			end
 			expect(not boot.transit and not boot.openDeposits, "nothing travels from or to the sandbox")
 			expect(boot.healthRegen == false, "only items heal")
-			expect(boot.fallDamage == true, "a deep fall hurts")
+			expect(boot.fallDamage == true and boot.drowning == true, "a deep fall and water hurt")
 		end,
 	},
 	{
@@ -73,6 +73,7 @@ local cases: { Case } = {
 			local hub, realm = p.boot(HUB, UNIVERSE), p.boot(REALMS.Orcs, UNIVERSE)
 			expect(hub.settlementChest and hub.lootChests == "none" and hub.openDeposits)
 			expect(hub.healthRegen == true and realm.healthRegen == false, "health refills in the hub only")
+			expect(hub.drowning == false and realm.drowning == true, "nobody drowns in the hub")
 			expect(hub.fallDamage == false and realm.fallDamage == true, "no fall damage in the hub")
 			expect(not realm.settlementChest and realm.lootChests == "realm" and not realm.openDeposits)
 			for _, boot in ipairs({ hub, realm }) do

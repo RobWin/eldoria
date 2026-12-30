@@ -95,8 +95,8 @@ local function guard(s: any): any
 			WaitForChild = function(): any
 				return {
 					WaitForChild = function(_: any, name: string): any
-						expect(name == "ClimbRules", name)
-						return s.rules
+						expect(name == "ClimbRules" or name == "BreathRules", name)
+						return if name == "ClimbRules" then s.rules else s.breath
 					end,
 				}
 			end,
@@ -205,6 +205,9 @@ local function guard(s: any): any
 		local root: any =
 			{ Position = vec(2, 14, 2), Size = vec(2, 2, 1), AssemblyLinearVelocity = vec(3, 20, 5) }
 		player.Character = {
+			GetAttribute = function(_: any, name: string): any
+				return if name == s.breath.SINK_ATTRIBUTE then world.sinking else nil
+			end,
 			FindFirstChildOfClass = function(): any
 				return humanoid
 			end,
@@ -289,6 +292,26 @@ add("guard carries a swimmer down a fall, not in a lake", function(s)
 	root.AssemblyLinearVelocity.Y = 20
 	w.step()
 	expect(root.AssemblyLinearVelocity.Y == 20, "lake")
+end)
+
+add("guard lets a swimmer without Energy sink until ground is close", function(s)
+	local w = guard(s)
+	local humanoid, root = w.spawn()
+	humanoid.state = "Swimming"
+	w.normal = nil
+	w.step()
+	expect(root.AssemblyLinearVelocity.Y == 20, "strong enough")
+	w.sinking = true
+	w.step()
+	expect(root.AssemblyLinearVelocity.Y == -s.breath.SINK_SPEED, "sinks")
+	root.AssemblyLinearVelocity.Y = 3
+	w.normal = up(20)
+	w.step()
+	expect(root.AssemblyLinearVelocity.Y == 3, "walks out over the bed")
+	w.normal = nil
+	humanoid.state = "Running"
+	w.step()
+	expect(root.AssemblyLinearVelocity.Y == 3, "only in water")
 end)
 
 return cases

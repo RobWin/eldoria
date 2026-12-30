@@ -1700,6 +1700,11 @@ function Port.canAct(player)
 	return movementSystem ~= nil and movementSystem.canAttack(player)
 end
 
+-- Energy that swimming costs (EldoriaBreath). Returns what is left, nil before startMovement.
+function Port.drainEnergy(player, amount)
+	return if movementSystem ~= nil then movementSystem.drain(player, amount) else nil
+end
+
 function Port.cancelDraw(player, reason)
 	if Combat ~= nil then
 		Combat.cancelDraw(player, reason)

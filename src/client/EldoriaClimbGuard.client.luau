@@ -4,7 +4,8 @@
 	  slope   MaxSlopeAngle, and no jump while only steep ground is under the feet: a sliding character could
 	          otherwise hop up any mountain side
 	  climb   the Climbing state only near a TrussPart; Roblox also climbs stacks of thin parts that look like a ladder
-	  water   a swimmer in falling terrain water is carried down
+	  water   a swimmer in falling terrain water is carried down; one without Energy sinks (the server decides, see
+	          BreathRules) until ground is close, so that it can still walk out of the water
 
 	This client simulates its own character, so the rules act here and a cheating client can switch them off.
 	Runtime behaviour is UNVERIFIED in Studio.
@@ -14,7 +15,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Rules = require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("ClimbRules"))
+local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+local BreathRules = require(Eldoria:WaitForChild("BreathRules"))
+local Rules = require(Eldoria:WaitForChild("ClimbRules"))
 
 local State = Enum.HumanoidStateType
 local LOOK_SECONDS = 0.1 -- ladder and water; the ground is probed before every physics step
@@ -123,12 +126,20 @@ local connection = RunService.PreSimulation:Connect(function()
 		allow(state, "climb", State.Climbing, ladderNear(state.root))
 		state.falling = doing == State.Swimming and inFallingWater(state.root.Position)
 	end
-	allow(state, "jump", State.Jumping, FREE[doing] == true or Rules.mayJump(normalsUnder(state)))
-	if state.falling and doing == State.Swimming then
-		local velocity = state.root.AssemblyLinearVelocity
-		if velocity.Y > -Rules.CARRY_SPEED then
-			state.root.AssemblyLinearVelocity = Vector3.new(velocity.X, -Rules.CARRY_SPEED, velocity.Z)
-		end
+	local normals = normalsUnder(state)
+	allow(state, "jump", State.Jumping, FREE[doing] == true or Rules.mayJump(normals))
+	if doing ~= State.Swimming then
+		return
+	end
+	local speed = nil
+	if state.falling then
+		speed = Rules.CARRY_SPEED
+	elseif #normals == 0 and player.Character:GetAttribute(BreathRules.SINK_ATTRIBUTE) == true then
+		speed = BreathRules.SINK_SPEED
+	end
+	local velocity = state.root.AssemblyLinearVelocity
+	if speed ~= nil and velocity.Y > -speed then
+		state.root.AssemblyLinearVelocity = Vector3.new(velocity.X, -speed, velocity.Z)
 	end
 end)
 
