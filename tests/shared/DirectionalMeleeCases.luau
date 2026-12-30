@@ -1,7 +1,7 @@
 --!strict
 -- Tests for the directional melee prototype slice 1 (pure): DirectionalMeleeConfig, DirectionalMeleeRules (with the real
--- BlockRules) and DirectionIntent, all on injected fake time.
--- subject = { config = DirectionalMeleeConfig, rules = DirectionalMeleeRules, intent = DirectionIntent, block = BlockRules,
+-- BlockRules), all on injected fake time.
+-- subject = { config = DirectionalMeleeConfig, rules = DirectionalMeleeRules, block = BlockRules,
 -- read = readFile }
 type Case = { name: string, run: (any) -> () }
 
@@ -187,27 +187,26 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "directionintent: the whole key table for the attack, S is no input",
+		name = "directionalmelee: right, left, middle and again; right after the pause, without a last swing and for junk",
 		run = function(s)
-			local D = s.intent
-			-- { A, D, W, direction }
-			local table_: { { any } } = {
-				{ false, false, false, "right" },
-				{ true, false, false, "left" },
-				{ false, true, false, "right" },
-				{ false, false, true, "middle" },
-				{ true, false, true, "left" },
-				{ false, true, true, "right" },
-				{ true, true, false, "right" },
-				{ true, true, true, "middle" },
-			}
-			for _, row in ipairs(table_) do
-				local label =
-					string.format("A %s D %s W %s", tostring(row[1]), tostring(row[2]), tostring(row[3]))
-				eq(D.attackFromKeys(row[1], row[2], row[3]), row[4], label)
+			local R = s.rules
+			eq(R.CYCLE_PAUSE, 1.2, "pause")
+			eq(R.nextAttack(nil, nil, 5), "right", "first")
+			eq(R.nextAttack("right", 10, 10), "left", "after right")
+			eq(R.nextAttack("left", 10, 10), "middle", "after left")
+			eq(R.nextAttack("middle", 10, 10), "right", "after middle")
+			eq(R.nextAttack("right", 10, 9), "left", "a clock that is behind")
+			eq(R.nextAttack("right", 0, R.CYCLE_PAUSE), "left", "exactly the pause")
+			eq(R.nextAttack("right", 0, R.CYCLE_PAUSE + 0.001), "right", "just over it")
+			eq(R.nextAttack("left", 0, R.CYCLE_PAUSE + 0.001), "right", "from left too")
+			for _, junk in ipairs({ "up", "front", 1, true, {} } :: { any }) do
+				eq(R.nextAttack(junk, 10, 10), "right", "no direction: " .. tostring(junk))
 			end
-			eq(D.attackFromKeys(nil :: any, nil :: any, nil :: any), "right", "nothing given")
-			eq(D.attackFromKeys(1 :: any, "yes" :: any, 0 :: any), "right", "no booleans: no key")
+			for _, junk in ipairs({ 0 / 0, math.huge, -math.huge, "10", {} } :: { any }) do
+				eq(R.nextAttack("right", junk, 10), "right", "bad ready time")
+				eq(R.nextAttack("right", 10, junk), "right", "bad time")
+			end
+			eq(R.nextAttack("right", nil, 10), "right", "no ready time")
 		end,
 	},
 	{
@@ -216,7 +215,6 @@ local cases: { Case } = {
 			for _, path in ipairs({
 				"src/shared/Eldoria/DirectionalMeleeConfig.luau",
 				"src/shared/Eldoria/DirectionalMeleeRules.luau",
-				"src/shared/Eldoria/DirectionIntent.luau",
 			}) do
 				local source = s.read(path)
 				eq(string.find(source, "GetService", 1, true), nil, path .. " GetService")

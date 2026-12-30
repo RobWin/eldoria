@@ -6046,5 +6046,37 @@
    ],
    "caption": "Blacktusk-Orks, Bauteil- und Beispielbogen, Stilvorbild (keine direkte Vorlage) fuer Hallenboden, lange Platten"
   }
+ },
+ "enemy-demon-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/grosse-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    930,
+    30,
+    1222,
+    455
+   ],
+   "caption": "Dämon, Uebersichtsblatt grosse Gegner (Vorderansicht)"
+  }
+ },
+ "enemy-treant-v1": {
+  "design": {
+   "file": "enemy-sheets/uebersicht-20261229/grosse-vorne.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    1218,
+    520,
+    1520,
+    950
+   ],
+   "caption": "Treant, Uebersichtsblatt grosse Gegner (Vorderansicht)"
+  }
  }
 }

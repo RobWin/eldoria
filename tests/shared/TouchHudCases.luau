@@ -74,7 +74,6 @@ local function newHud(s: any, melee: boolean?): (any, any)
 	if melee then
 		world.addRemotes({ "MeleeIntent" })
 		world.loadScript("ShieldWatch", "src/client/ShieldWatch.luau")
-		world.directionInput = world.loadScript("DirectionInput", "src/client/DirectionInput.luau")
 	end
 	world.spawn(world.player)
 	world.controls.prefer("Touch")
@@ -814,142 +813,33 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "touch hud directional melee: swipe attack fires on release or after 120 ms, interrupted never swings, a block swipe does nothing",
+		name = "touch hud directional melee: the attack fires once on press, with and without the prototype; a slide changes nothing",
 		run = function(s)
-			local hud, world = newHud(s, true)
-			local Enum = world.environment.Enum
-			local input = world.controls.module
-			local attack, block = hud.button("attack"), hud.button("block")
-			local sword = hud.equip("IronSword")
-			local function finger(x: number, y: number): any
-				local changed = s.world.fakes.newSignal()
-				local touch: any = { UserInputType = Enum.UserInputType.Touch, Position = { X = x, Y = y } }
-				function touch.GetPropertyChangedSignal(_: any, _key: string): any
-					return changed
-				end
-				function touch.move(nx: number, ny: number)
-					touch.Position = { X = nx, Y = ny }
+			for _, melee in ipairs({ true, false }) do
+				local hud, world = newHud(s, melee)
+				local attack = hud.button("attack")
+				local sword = hud.equip("IronSword")
+				for press = 1, 2 do
+					local touch: any = {
+						UserInputType = world.environment.Enum.UserInputType.Touch,
+						Position = { X = 100, Y = 100 },
+					}
+					local changed = s.world.fakes.newSignal()
+					function touch.GetPropertyChangedSignal(_: any, _key: string): any
+						return changed
+					end
+					attack.InputBegan:Fire(touch)
+					world.controls.finger(attack, true)
+					assert(sword.activations == press, "on press")
+					touch.Position = { X = 40, Y = 100 }
 					changed:Fire()
+					world.frame(0.5)
+					world.controls.finger(attack, false)
+					world.frame(0.5)
+					assert(sword.activations == press, "not on hold or release")
 				end
-				return touch
+				assert(#world.sent == 0, "the button itself sends nothing")
 			end
-			local function down(button: any, touch: any)
-				button.InputBegan:Fire(touch)
-				world.controls.finger(button, true)
-			end
-			local function up(button: any)
-				world.controls.finger(button, false)
-			end
-			local function counted(): number
-				return sword.activations
-			end
-			-- No swipe: middle, on release, not on press.
-			local touch = finger(100, 100)
-			down(attack, touch)
-			assert(counted() == 0, "not on press")
-			up(attack)
-			assert(counted() == 1, "on release")
-			assert(world.directionInput.attackDirection() == "middle", "no swipe is middle")
-			world.frame(1)
-			-- Swipe left beyond 20 px.
-			touch = finger(100, 100)
-			down(attack, touch)
-			touch.move(70, 105)
-			up(attack)
-			assert(counted() == 2, "swipe release")
-			assert(world.directionInput.attackDirection() == "left", "swipe left")
-			world.frame(1)
-			-- Inside the threshold stays middle.
-			touch = finger(100, 100)
-			down(attack, touch)
-			touch.move(112, 100)
-			up(attack)
-			assert(world.directionInput.attackDirection() == "middle", "12 px is no swipe")
-			world.frame(1)
-			-- Held for 120 ms fires without release, once.
-			touch = finger(100, 100)
-			down(attack, touch)
-			touch.move(140, 100)
-			world.frame(0.05)
-			assert(counted() == 3, "not yet")
-			world.frame(0.1)
-			assert(counted() == 4, "after the hold")
-			assert(world.directionInput.attackDirection() == "right", "direction at the hold")
-			up(attack)
-			assert(counted() == 4, "release after the hold does not fire again")
-			world.frame(1)
-			-- Interrupted release never swings.
-			touch = finger(100, 100)
-			down(attack, touch)
-			input.interrupt("attack")
-			up(attack) -- the finger lifts after the interruption
-			world.frame(0.5)
-			assert(counted() == 4, "interrupted")
-			world.frame(1)
-			-- The block button is one button without a direction: a swipe on it leaves the attack direction alone.
-			touch = finger(200, 200)
-			down(block, touch)
-			assert(input.isHeld("block"), "block is held")
-			touch.move(160, 200)
-			world.frame(0.1)
-			up(block)
-			assert(not input.isHeld("block"), "and released")
-			assert(world.directionInput.attackDirection() == "middle", "no direction from the block button")
-			-- Another weapon and the gamepad keep fire-on-press.
-			sword.Parent = nil
-			local axe = hud.equip("StoneAxe")
-			down(attack, finger(100, 100))
-			assert(axe.activations == 1, "axe fires on press")
-			up(attack)
-			assert(axe.activations == 1, "and not again")
-			axe.Parent = nil
-			sword.Parent = world.player.Character
-			world.controls.prefer("Gamepad")
-			world.controls.finger(attack, true)
-			assert(counted() == 5, "gamepad fires on press")
-			world.controls.finger(attack, false)
-		end,
-	},
-	{
-		name = "touch hud directional melee: a tool swap cancels a pending swipe attack, another child does not",
-		run = function(s)
-			local hud, world = newHud(s, true)
-			local Enum = world.environment.Enum
-			local attack = hud.button("attack")
-			local function down()
-				local changed = s.world.fakes.newSignal()
-				local touch: any =
-					{ UserInputType = Enum.UserInputType.Touch, Position = { X = 100, Y = 100 } }
-				function touch.GetPropertyChangedSignal(_: any, _key: string): any
-					return changed
-				end
-				attack.InputBegan:Fire(touch)
-				world.controls.finger(attack, true)
-			end
-			local first = hud.equip("IronSword")
-			down()
-			local folder = world.environment.Instance.new("Folder")
-			folder.Parent = world.player.Character
-			world.controls.finger(attack, false)
-			assert(first.activations == 1, "a Folder does not cancel")
-			world.frame(1)
-			down()
-			first.Parent = nil
-			local second = hud.equip("IronSword")
-			world.frame(0.5)
-			world.controls.finger(attack, false)
-			assert(first.activations == 1 and second.activations == 0, "the swap cancels")
-		end,
-	},
-	{
-		name = "touch hud directional melee: without the MeleeIntent remote the sword attack fires on press as before",
-		run = function(s)
-			local hud, world = newHud(s)
-			local sword = hud.equip("IronSword")
-			world.controls.finger(hud.button("attack"), true)
-			assert(sword.activations == 1, "on press")
-			world.controls.finger(hud.button("attack"), false)
-			assert(sword.activations == 1, "once")
 		end,
 	},
 }

@@ -12,7 +12,8 @@
 
 local MouthLibrary = {}
 
--- EldoriaFigure id -> uploaded mouth pack (assets/catalog/roblox-asset-ids.md); 0 = none, nothing is loaded.
+-- EldoriaFigure id -> uploaded mouth pack (assets/catalog/roblox-asset-ids.md); 0 = none, nothing is loaded. The packs of
+-- the modular race kits are named by their manifests (FigureLibrary.KIT_MOUTHS).
 MouthLibrary.ASSETS = {
 	kit_human_m_robelior = 109627192944807,
 	robelior_elf_m_v1 = 78595629256002,
@@ -42,10 +43,14 @@ local function defaultDeps(): any
 		wait = task.wait,
 		warn = warn,
 	}
+	local assets = table.clone(MouthLibrary.ASSETS)
+	for figure, assetId in FigureLibrary.KIT_MOUTHS do
+		assets[figure] = assetId
+	end
 	return {
 		manifest = require(parent.MouthManifest),
 		wear = require(parent.CharacterKitWear),
-		assets = MouthLibrary.ASSETS,
+		assets = assets,
 		fetch = function(assetId: number): any
 			return FigureLibrary.loadAsset(assetId, loadDeps) -- bounded wait, one retry
 		end,

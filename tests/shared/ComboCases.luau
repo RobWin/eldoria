@@ -158,7 +158,6 @@ local function client(s: any, itemId: string, off: boolean?): (any, any, any)
 		world.addRemotes({ "MeleeIntent", "ComboIntent" })
 	end
 	world.loadScript("ShieldWatch", "src/client/ShieldWatch.luau")
-	world.loadScript("DirectionInput", "src/client/DirectionInput.luau")
 	world.loadScript("MeleeAnimator", "src/client/MeleeAnimator.luau")
 	-- What only the lunge needs of the engine.
 	world.environment.Enum = {
@@ -180,7 +179,7 @@ local function client(s: any, itemId: string, off: boolean?): (any, any, any)
 		local names = {}
 		for _, call in ipairs(world.sent) do
 			table.insert(names, call.name)
-			eq(call.args.n, if call.name == "MeleeIntent" then 1 else 0, call.name .. " arguments")
+			eq(call.args.n, 0, call.name .. " arguments")
 		end
 		world.sent = {}
 		return table.concat(names, " ")
@@ -269,7 +268,7 @@ local cases: { Case } = {
 			local t = setup(s, true)
 			eq(table.find(t.rec.created, "ComboIntent"), nil, "no remote")
 			expect(table.find(t.rec.created, "MeleeIntent"), "the swing stays")
-			t.fire("MeleeIntent", "left")
+			t.fire("MeleeIntent")
 			t.run(0.62)
 			eq(#t.rec.damaged, 1, "swing")
 			eq(t.rec.damaged[1].damage, 100, "full damage")
@@ -351,7 +350,7 @@ local cases: { Case } = {
 			t.player.Character.humanoid.Health = 0
 			refused("dead", "")
 			t.player.Character.humanoid.Health = 100
-			t.fire("MeleeIntent", "left")
+			t.fire("MeleeIntent")
 			refused("swing on its way", "")
 			t.rec.module.cancelSwing(t.player)
 			refused("swing time", "")
@@ -401,12 +400,34 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Combo: it does not count in the attack cycle; after a full one the pause is over, after a short one it goes on",
+		run = function(s)
+			local ready = s.rules.nextSwingTime(0, 0.5)
+			for _, row in ipairs({ { 1.62, "right" }, { 0.1, "left" } } :: { { any } }) do
+				local t = setup(s)
+				local function swing(): string?
+					t.fire("MeleeIntent")
+					local packed = s.rules.unpack(t.player.Character:GetAttribute("EldoriaDirSwing"))
+					return packed and packed.direction
+				end
+				eq(swing(), "right", "first")
+				t.run(ready + 0.01)
+				t.press()
+				expect(t.step() == 1, "combo runs")
+				t.run(row[1])
+				t.rec.module.cancelSwing(t.player)
+				t.run(ready + 0.01)
+				eq(swing(), row[2], "after " .. row[1] .. " s of combo")
+			end
+		end,
+	},
+	{
 		name = "Combo: no other attack while it runs; the normal swing time counts from its end, however it ends",
 		run = function(s)
 			local t = setup(s)
 			local swing = s.rules.nextSwingTime(0, 0.5)
 			local function swings(): boolean
-				t.fire("MeleeIntent", "left")
+				t.fire("MeleeIntent")
 				local begun = t.player.Character:GetAttribute("EldoriaDirSwing") ~= nil
 				t.rec.module.cancelSwing(t.player)
 				return begun
@@ -414,7 +435,7 @@ local cases: { Case } = {
 			t.press()
 			for _ = 1, 15 do
 				t.run(0.1)
-				t.fire("MeleeIntent", "left")
+				t.fire("MeleeIntent")
 				eq(t.player.Character:GetAttribute("EldoriaDirSwing"), nil, "no swing meanwhile")
 			end
 			t.run(0.12)

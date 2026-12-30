@@ -786,6 +786,37 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "kit rules: shoulders, belt and bracers are optional garments, checked and worn like legs",
+		run = function(s)
+			local human = s.humans.human_m.manifest
+			local before = s.rules.plan(human, human.presets[1])
+			local kit = table.clone(human)
+			kit.slots = table.clone(human.slots)
+			local key = human.slots.face.options[human.slots.face.default].meshes[1]
+			local choice = table.clone(human.presets[1])
+			for _, name in { "shoulders", "belt", "bracers" } do
+				choice[name] = "test"
+			end
+			assert(
+				#s.rules.plan(human, choice).layers == #before.layers,
+				"a kit without these slots ignores them"
+			)
+			for _, name in { "shoulders", "belt", "bracers" } do
+				kit.slots[name] = { options = { none = { meshes = {} }, test = { meshes = { key } } } }
+			end
+			assert(#s.rules.problems(kit) == 0, "usable")
+			local plan = s.rules.plan(kit, choice)
+			assert(#plan.layers == #before.layers + 3, "one mesh each")
+			for index, name in { "shoulders", "belt", "bracers" } do
+				assert(plan.layers[#before.layers + index].slot == name, name)
+			end
+			choice.shoulders, choice.belt, choice.bracers = "none", nil, "none"
+			assert(#s.rules.plan(kit, choice).layers == #before.layers, "none or unchosen wears nothing")
+			kit.slots.belt = { options = { test = { meshes = { "belt__missing" } } } }
+			assert(#s.rules.problems(kit) == 1, "a missing mesh is reported")
+		end,
+	},
+	{
 		name = "kit rules: the generated human manifests are usable",
 		run = function(s)
 			for race, human in s.humans do

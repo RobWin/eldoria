@@ -311,6 +311,105 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "senses: a sneaker is noticed much later than a walker, but only while the enemy does not know him",
+		run = function(s)
+			local S = s.senses
+			local bandit = s.personalities.byTemplate.Bandit
+			-- Comes straight at the enemy (from behind: it looks away from him) at this speed; the distance at which it
+			-- gets suspicious. Decisions every 0.2 s.
+			local function noticedAt(
+				personality: any,
+				speed: number,
+				sneaking: boolean,
+				behind: boolean,
+				alert: boolean?
+			): number
+				local beliefs: { [any]: any } = {}
+				local x = 80
+				for step = 1, 400 do
+					x -= speed * 0.2
+					local seen = sighting(if behind then -x else x, 0, true, speed)
+					seen.sneaking = sneaking
+					S.update(beliefs, personality.senses, 45, eye(), { seen }, step * 0.2, 0.2, alert == true)
+					if beliefs.p and beliefs.p.sure >= S.SUSPICIOUS then
+						return x
+					end
+				end
+				return 0
+			end
+			local behindSneak, behindWalk =
+				noticedAt(bandit, 8, true, true), noticedAt(bandit, 16, false, true)
+			local behindSprint = noticedAt(bandit, 24, false, true)
+			local frontSneak, frontWalk =
+				noticedAt(bandit, 8, true, false), noticedAt(bandit, 16, false, false)
+			expect(behindWalk < behindSprint, "a sprinter is heard farther away than a walker")
+			expect(behindSneak < 0.6 * behindWalk, "from behind: " .. behindSneak .. " / " .. behindWalk)
+			expect(behindSneak <= bandit.senses.near * S.SNEAK_NEAR + 2, "from behind, near range only")
+			expect(frontSneak <= 45 * S.SNEAK_SIGHT and frontWalk > 45 * S.SNEAK_SIGHT, "from the front")
+			-- A sneaker at 0.8 of the sight range is not seen at all, a walker is.
+			local function sureAfter(
+				distance: number,
+				sneaking: boolean,
+				seconds: number,
+				known: boolean?
+			): number
+				local beliefs: { [any]: any } = {}
+				if known then
+					beliefs.p =
+						{ x = distance, y = 0, z = 0, sure = 1, known = true, visible = true, seenAt = 0 }
+				end
+				for step = 1, seconds * 10 do
+					local seen = sighting(distance, 0, true, 0)
+					seen.sneaking = sneaking
+					S.update(beliefs, bandit.senses, 45, eye(), { seen }, step * 0.1, 0.1, false)
+				end
+				return if beliefs.p then beliefs.p.sure else 0
+			end
+			expect(sureAfter(36, true, 5) == 0, "a sneaker at 0.8 of the sight is not seen")
+			expect(sureAfter(36, false, 5) > 0, "a walker at 0.8 of the sight is")
+			expect(
+				sureAfter(20, true, 0.5) < sureAfter(20, false, 0.5),
+				"inside both ranges sneaking takes longer"
+			)
+			expect(sureAfter(20, true, 0.5) > 0, "and he is seen there")
+			-- Known: crouching is no vanishing trick.
+			expect(
+				sureAfter(40, true, 1, true) == 1 and sureAfter(40, false, 1, true) == 1,
+				"known stays known"
+			)
+			local beliefs: { [any]: any } = {}
+			S.told(beliefs, "p", { x = 40, y = 0, z = 0 }, 0)
+			local seen = sighting(40, 0, true, 0)
+			seen.sneaking = true
+			S.update(beliefs, bandit.senses, 45, eye(), { seen }, 1, 0.1, true)
+			expect(beliefs.p and beliefs.p.visible, "a known player who crouches stays visible")
+			-- Suspicious but not known, enemy alert: still reduced.
+			expect(
+				noticedAt(bandit, 8, true, true, true) < 0.6 * noticedAt(bandit, 16, false, true, true),
+				"alert"
+			)
+			local suspicious: { [any]: any } = {}
+			suspicious.p = { x = 36, y = 0, z = 0, sure = 0.5, known = false, visible = false, seenAt = 0 }
+			local far = sighting(36, 0, true, 0)
+			far.sneaking = true
+			S.update(suspicious, bandit.senses, 45, eye(), { far }, 1, 0.1, true)
+			expect(not suspicious.p or not suspicious.p.visible, "a suspicious sneaker is still reduced")
+			-- Whatever the character: sneaking <= walking, and walking <= sprinting where it hears (as the test above).
+			for name, personality in pairs(s.personalities.byTemplate) do
+				local sneak = noticedAt(personality, 8, true, true)
+				local walk = noticedAt(personality, 16, false, true)
+				local sprint = noticedAt(personality, 24, false, true)
+				expect(sneak <= walk, name .. string.format(": sneaking %.1f, walking %.1f", sneak, walk))
+				if personality.senses.hearing >= 1.8 * personality.senses.near then
+					expect(
+						walk <= sprint,
+						name .. string.format(": walking %.1f, sprinting %.1f", walk, sprint)
+					)
+				end
+			end
+		end,
+	},
+	{
 		name = "fairness: out of sight an enemy knows the last place only, and forgets it",
 		run = function(s)
 			local S = s.senses
@@ -1646,6 +1745,11 @@ local cases: { Case } = {
 			expect(
 				not has(host, "TakeDamage") and has(host, "mobs.strike(model, player, move, direction)"),
 				"damage in Mobs only"
+			)
+			expect(
+				has(host, 'sneaking = character:GetAttribute("EldoriaSneaking") == true')
+					and has(host, "if sneaking then SNEAK_LOWER else 0"),
+				"a crouched player is read from the server attribute and seen along a lowered ray"
 			)
 			expect(has(host, "pcall(route.ComputeAsync"), "a failing path service is no error")
 			-- ComputeAsync yields; the enemy may be gone afterwards, so check before the next rootHeight(model).

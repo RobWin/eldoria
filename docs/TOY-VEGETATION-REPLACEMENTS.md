@@ -16,6 +16,8 @@ Collision of the trees is a trunk-only proxy, see the spec of each asset.
 
 ## Old vegetation ids (186)
 
+Interim (2026-12-30): the orc ash scrub and ember thorn targets of the table are not uploaded. Until they are, the swap tool (`tools/studio/vr_toytrees.luau`) and `ForestScatterRules` put `env-toy-orc-thorn-bush-a` for ash scrub and ember thorn (a grey tint on the green bush looked green).
+
 | old id | replacement |
 |---|---|
 | env-veg-alpine-cushion | `env-toy-dwarf-alpine-cushion-a` |

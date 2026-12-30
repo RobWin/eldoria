@@ -778,8 +778,15 @@ local cases: { Case } = {
 				string.find(syncFn, "SurvivorCorePort.notePushed(player, inv)", 1, true),
 				"syncInventory must record the pushed projection"
 			)
-			local leave =
-				string.find(server, "\tinventories[player] = nil\n\tSurvivorCorePort.forget(player)", 1, true)
+			-- Only the capture of a leaving realm player comes between: it still reads the port (ADR 0024).
+			local leave = string.find(
+				server,
+				"\tinventories[player] = nil\n\tif expeditionWorld ~= nil then\n"
+					.. "\t\texpeditionWorld.captureLeave(player) -- still needs the ledger and the worn pieces\n\tend\n"
+					.. "\tSurvivorCorePort.forget(player)",
+				1,
+				true
+			)
 			assert(leave, "PlayerRemoving must forget the player in the port")
 		end,
 	},
@@ -2174,6 +2181,8 @@ local cases: { Case } = {
 				["117780680219008"] = true, -- robelior_mouthpack_dwarf
 				["99368682887136"] = true, -- robelior_mouthpack_orc
 				["88132176182433"] = true, -- robelior_figure_orc
+				["105746221831927"] = true, -- kit_robelior_orc
+				["71893974077487"] = true, -- robelior_mouths_orc
 				["88602491481972"] = true, -- robelior_bandit_a
 				["127684222239556"] = true, -- robelior_bandit_b
 				["78838652016443"] = true, -- robelior_bandit_c

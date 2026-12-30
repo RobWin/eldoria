@@ -33,4 +33,4 @@ A respawn, death or leave during a yield abandons the old attempt and frees the 
 
 ## Open issues
 
-The abort lock covers damage taken, not damage dealt. The way to a realm and back is [[BB-072-stash-transit-between-places]]. Extracted loot stays in server memory until the return and is lost on leave. Extraction points are on the 2D map of the Humans realm ([[BB-002-roblox-client-presentation]]). The layout was never computed on a real realm terrain.
+The abort lock covers damage taken, not damage dealt. The way to a realm and back is [[BB-072-stash-transit-between-places]]. Extracted loot stays in server memory until the return; after a disconnect it goes through the recovery record of BB-072. Extraction points are on the 2D map of the Humans realm ([[BB-002-roblox-client-presentation]]). The layout was never computed on a real realm terrain.

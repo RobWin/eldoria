@@ -250,7 +250,7 @@ roblox.implementMethod("AssetService", "LoadAssetAsync", function(_, id)
 	local entry = byId[id]
 	local model = make("Model", entry.spec.source, nil)
 	local mesh = make("MeshPart", "mesh", make("Model", "inner", model))
-	mesh.Size = Vector3.new(table.unpack(entry.spec.size))
+	mesh.Size = Vector3.new(table.unpack(entry.spec.size)) * (1 / (entry.spec.scale or 1)) -- as uploaded
 	mesh.CFrame = CFrame.new(30, 40, 50)
 	mesh.CanCollide = true
 	make("SurfaceAppearance", "Look", mesh)
@@ -280,6 +280,14 @@ for name in needed do
 		and #mesh:GetChildren() == 1
 		and (mesh.CFrame.Position - Vector3.new(0, spec.size[2] / 2, 0)).Magnitude < 0.001
 	check("template " .. name, ok)
+	local toy = string.sub(spec.source, 1, 8) == "env-toy-"
+	check(
+		"size and colour of " .. name,
+		math.abs(mesh.Size.X - spec.size[1]) < 0.01
+			and math.abs(mesh.Size.Y - spec.size[2]) < 0.01
+			and (mesh.Color == roblox.Color3.new(1, 1, 1)) == toy
+			and (mesh:GetAttribute("Spielzeug") == true) == toy
+	)
 end
 
 check("species of other realms are left out", folder:FindFirstChild("ashFern") == nil)

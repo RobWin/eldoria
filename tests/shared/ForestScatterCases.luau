@@ -158,6 +158,37 @@ add("species are current catalog uploads and no trees", function(s)
 	expect(elf.bluebell and elf.silverLog and not elf.ashFern and not elf.berry, "species of one realm")
 end)
 
+add("toy species: uniform scale, white unless they name a colour", function(s)
+	local toys, old = 0, {}
+	for name, spec in s.rules.SPECIES do
+		local r, g, b = s.rules.colorOf(name)
+		if string.sub(spec.source, 1, 8) == "env-toy-" then
+			toys += 1
+			local text = s.read("assets/specs/" .. spec.source .. ".json")
+			local x, z, y = string.match(text, '"dimensions": %[%s*([%d%.]+),%s*([%d%.]+),%s*([%d%.]+)')
+			for i, value in { x, y, z } do
+				expect(
+					math.abs(spec.size[i] - (tonumber(value) :: number) * spec.scale) < 0.01,
+					name .. " size " .. i
+				)
+			end
+			local modules = 0
+			for count in string.gmatch(text, '"triangles": (%d+)') do
+				modules += tonumber(count) :: number
+			end
+			expect(spec.triangles == modules, name .. " triangles")
+			local white = r == 255 and g == 255 and b == 255
+			expect(white, name .. " colour defaults to white")
+		else
+			table.insert(old, name)
+			expect(r == nil and spec.scale == nil and spec.color == nil, name .. " keeps its look")
+		end
+	end
+	table.sort(old)
+	local kept = "ashFern ashLog charredRoot cinderLitter frostLog log mushroom root silverLog stoneCap"
+	expect(toys == 18 and table.concat(old, " ") == kept, "species without an approved toy upload")
+end)
+
 add("the generated map data follows vr_landscape", function(s)
 	local roads, regions = s.landscape("ROADS"), s.landscape("REGIONS")
 	expect(#roads == #s.map.roads, "roads")

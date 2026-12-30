@@ -87,13 +87,22 @@ After a start, read the `[RealmLayout]` lines in the server log: they name every
 - A charge or a feint never follows a blow. A mistake in the data stops the server at the start and fails the tests.
 - The combo ends when the target is gone, out of reach, on another level or more than 60 degrees to the side, or when a push interrupts it.
 
-**Directions (Studio-only prototype).** With the switch `EldoriaDirectionalMelee` every blow, also each one of a combo, comes from `left`, `right` or `middle`: one of the `directions` of its move in `EnemyMoves.luau`. An arrow over the enemy shows the side of the player the blow arrives at; it hides while the player blocks, because blocking has no direction. A feint shows one too, and the real blow may come from another side. Without the switch nothing changes. See [DIRECTIONAL-MELEE.md](DIRECTIONAL-MELEE.md#attacks-of-enemies).
+**Directions (Studio-only prototype).** With the switch `EldoriaDirectionalMelee` every blow, also each one of a combo, comes from `left`, `right` or `middle`: one of the `directions` of its move in `EnemyMoves.luau`. An arrow over the enemy shows the side of the player the blow arrives at; it hides while the player blocks, because blocking has no direction. A feint shows one too, and the real blow may come from another side. Without the switch nothing changes. The player's own strikes cycle right, left, overhead by themselves; nobody chooses a direction. See [DIRECTIONAL-MELEE.md](DIRECTIONAL-MELEE.md#attacks-of-enemies).
 
 How the moves look: [CREATURE-DESIGN.md](CREATURE-DESIGN.md#looks-of-the-moves).
 
 **Cover.** Shot from a place it cannot fight at (a rock without a way up, or beyond its area), an enemy takes cover: it looks for a place the shooter cannot see, in its area, goes there and waits 2.5 to 5 s. It remembers the shooter for 12 s after the last hit, however short its memory. All enemy types do this, also those that never retreat or step back (stone creature, forest guardian, Grave Knight); otherwise they could be shot for free. Somebody beside it on its own level is still fought. With nothing to hide behind it backs off, never beyond 1.3 times the area. The group remembers an unreachable place for 25 s plus 0 to 6 s for each enemy, so they do not all leave cover in the same moment.
 
 To change a character, change its numbers. The tests check that every type keeps the fairness rules; they do not check whether it is fun.
+
+## Sneaking
+
+Crouched walking is the sneaking (the server attribute `EldoriaSneaking`); there is no extra button. The host reads it per player and the mind (`EnemySenses`) treats a crouched player it does not know yet differently: it sees him only within 0.6 of its sight range, notices him all round only within 0.4 of its near range, and takes 1.5 times as long to be sure. This holds for every belief that is not known yet, also a suspicious one and also while the enemy is alert. Speed still decides the noise: a crouched player is silent, one who falls or is pushed fast is heard.
+
+- **Known stays known.** A player the enemy already knows is seen as before when he crouches; only cover helps then. Crouching is no vanishing trick in a fight.
+- **Reach from behind.** Getting into striking reach from behind while sneaking is intended: it is the reward for sneaking. Measured in the tests (bandit, placeholder numbers): from behind crouched about 3 studs, walking about 10, sprinting about 22; from the front crouched about 24, walking about 42.
+- **Cover.** The server ray for a crouched player ends 1 stud below his root (`SNEAK_LOWER` in `EnemyHost`), because the model is only posed crouched on the client. It then ends about 2 studs above the floor. The enemy looks from about 4 studs, so a wall of 2.5 studs hides him only when he crouches close behind it (the last quarter of the way), a higher one from farther away. This also holds for an enemy that already knows him. Calculated, NOT RUN in Studio.
+- **Not covered:** peaceful animals (they do not use the enemy mind), and any hostile enemy without the mind installed (it stands still).
 
 ## Knockback
 
@@ -123,7 +132,7 @@ In a scratch copy, with the rules of [RUN-SLICE-PLAYTEST.md](RUN-SLICE-PLAYTEST.
 | # | Step | Expected |
 | --- | --- | --- |
 | 1 | Set an `EnemyCamp` and a way of three `EnemyPatrol` points, start, watch from afar | Sentries look around, the patrol walks its way in a column |
-| 2 | Approach a bandit from behind sneaking, walking, then sprinting | Noticed at about 9, 11 and 26 studs |
+| 2 | Approach a bandit from behind crouched, walking, then sprinting; then from the front crouched and walking | From behind noticed at about 3, 10 and 22 studs; from the front at about 24 (crouched) and 42 (walking). Values of the test model with the placeholder numbers (steps of 0.2 s), to be read as rough; a crouched approach clearly later than a walking one |
 | 3 | Kill a lone scout within a second of its shout | The camp stays calm |
 | 4 | Let the shout finish | The others come, from different sides; at most two hit at a time |
 | 5 | Stand behind a wall, a fence or a house | They walk around it and do not get stuck |

@@ -1,8 +1,9 @@
 # Directional melee (prototype)
 
-Studio-only trial of a three-direction sword attack (`left`, `right`, `middle`) for one-handed swords. Blocking is one
+Studio-only trial of a three-direction sword attack (`left`, `right`, `middle`) for one-handed swords. The player does not
+choose the direction: the server counts it ([Attack cycle](#attack-cycle)). Blocking is one
 button without a direction, and fighting costs no Energy. Off by default; it cannot be turned on in a live server.
-Status: rules, server attack, server guard, client input, marker,
+Status: rules, server attack, server guard, client input,
 swing animation and guard poses exist and pass Lune tests with fakes. Nothing here has run in Studio.
 
 ## Turn it on
@@ -24,12 +25,24 @@ it there is no `MeleeIntent` and no `ComboIntent` remote and combat is unchanged
 | `right` | left | `left` |
 | `middle` | middle | `middle` |
 
-These are the only values `MeleeIntent` accepts. A guard has no direction. Its **pose** shows one, `front` or a mirrored
+These are the only directions of a swing. A guard has no direction. Its **pose** shows one, `front` or a mirrored
 attack direction, for display only ([Guard pose](#guard-pose)). The pose data keeps its four keys `left`, `right`, `overhead`
 and `thrust`: `DirectionalMeleeRules.clipFor(direction, weaponType)` turns `middle` into `thrust` for a spear and into
 `overhead` for every other weapon; `guardClipFor` does the same for a guard and shows `front` with the pose of `middle`.
 Only one-handed swords use the mode so far, so no direction reaches the `thrust` poses in play; the tests still cover them.
 Below, `overhead` and `thrust` name poses, not directions.
+
+## Attack cycle
+
+Left mouse button, R2 or a tap attacks. The strikes come in the order `right`, `left`, `middle` (overhead) and then start again
+at `right`. The rule is `DirectionalMeleeRules.nextAttack`; the order and the pause are `CYCLE` and `CYCLE_PAUSE`.
+
+- The server counts, per player and character, and only accepted swings. A refused click does not count; a swing that was
+  cancelled during its wind-up does.
+- The cycle starts again at `right` when the attack comes more than 1.2 s after the earliest possible next swing (the swing
+  time of the last accepted one), with a new character and after leaving.
+- The three-hit combo has its own directions and does not change the cycle. A full combo and the swing time after it last
+  longer than the pause, so `right` follows. After a combo that ended early enough the cycle goes on where it was.
 
 ## Energy
 
@@ -45,11 +58,11 @@ the switch is off.
 
 ## Server attack
 
-1. The client sends `MeleeIntent(direction)`, nothing else.
-2. The server checks the direction, that the player lives, holds a one-handed sword (`ItemData`: `weaponType == "sword"`,
+1. The client sends `MeleeIntent` without an argument. Anything sent along is ignored.
+2. The server checks that the player lives, holds a one-handed sword (`ItemData`: `weaponType == "sword"`,
    not `twoHanded`) that is a worn piece (slot and stack id of the Tool), has no swing pending and no swing time left. The
    attack gate comes last, because an allowing gate ends a healing use.
-3. The swing time (the weapon's cooldown, at least 0.95 s) starts at once and is shared with the other melee weapons and
+3. The server takes the next direction of the [attack cycle](#attack-cycle). The swing time (the weapon's cooldown, at least 0.95 s) starts at once and is shared with the other melee weapons and
    thrown spears.
 4. During the wind-up (0.6 s) the character attribute `EldoriaDirSwing` holds `sequence|direction|start|windup`
    (`DirectionalMeleeRules.unpack`, server time). `EldoriaSwingSeq` is not raised.
@@ -201,20 +214,22 @@ On the goblin figure the torso does not lean: its `Waist` joint moves the rags, 
 The client looks for the `MeleeIntent` remote at every use and never waits for it. Without it, attack and block work as
 before.
 
-**Direction.** With keyboard and mouse the direction comes from the keys held when it is asked for (`DirectionInput`, rule in
-`DirectionIntent.attackFromKeys`), not from mouse movement and not from the last frame: A = left, D = right, W = overhead
-(`middle`), no key = `right`. W+A = left, W+D = right, A+D together = `middle` with W, else `right`. S is ignored. The keys
-still move the character. It works only while the mouse is locked for aiming, gives no direction on a free cursor (Alt), an open
-panel, focus loss, death and respawn, and no key counts while a TextBox has focus (attack `right`). Gamepad (stick) and touch (swipe) are unchanged. Three
-outlined chevrons (left, right, top) around the screen centre show the direction while a one-handed sword is held: the chosen one gold and
-larger, the others 65 % transparent. The ring radius is 11 % of the window height, between 70 and 130 pixels, so that it
-stays clear of the own character. It hides while the block button is held, because blocking has no direction.
+**Attack.** A click with a one-handed sword sends `MeleeIntent` without an argument and never `CombatSwing`. Keys, stick and
+swipes choose nothing (A, W and D only walk), and there is no direction marker on the screen. A touch attack fires on press. Inside the
+swing time the click does nothing and is not buffered.
 
-**Attack.** A click with a one-handed sword sends `MeleeIntent(direction)` and never `CombatSwing`. With a free cursor or
-inside the swing time the click does nothing and is not buffered.
+**Attack gate** (`EldoriaCombat`). A click does nothing without the focus of the window, while dead, with an open panel, with
+the mouse also on a free cursor (Alt), and with gamepad and touch while gameplay input is off (for example a selected button).
+Focus, life and the cursor lock are looked at once per frame, so the click that brings the focus or the lock back does not attack.
+
+**Shown direction.** The click plays the clip at once. Its direction is predicted with the server's rule from the last swing
+the server published in `EldoriaDirSwing` (direction, start and swing time are remembered, because the attribute goes at the
+landing), in server time; the client keeps no counter. When the server publishes another direction,
+`MeleeAnimator:correctDirectional` replaces the clip once, at the time already passed. It sends nothing, does not lengthen the
+swing time and does not repeat a strike sound. It does nothing behind a guard or an action lock, without the sword, and for a swing that fades or is over.
 
 **Guard.** Right mouse button, gamepad L2 and the touch block button send `BlockIntent(true)` on press and `BlockIntent(false)` on
-release, nothing else. Keys, stick and swipe do not matter.
+release, nothing else.
 
 **Animation** (`DirectionalPoseData`, `DirectionalSwing`, `MeleeAnimator:playDirectional`). Each pose key has a clip of its
 own, played 1:1 from the click under the pose type `swordDirectional`; the combo clips `sword_1` to `sword_3` are not used.
@@ -324,18 +339,15 @@ swing that was already running when a character is first seen is not shown.
   the answer of the server still plays a swing that the server refuses. Spells are not gated during a combo.
 
 - The sword guard, the partial block, the choice of the guard pose and the three directions were not seen in Studio either.
-- The four clips, the overhead clip with a shield, the four guard poses and the chevron ring were checked in Lune only (offline body model), not seen in
+- The four clips, the overhead clip with a shield and the four guard poses were checked in Lune only (offline body model), not seen in
   Studio.
 - The guard poses do not turn the torso or the head. On wide bodies the forearm of guard `left` touches the chest.
 - A blocked hit only turns the guard to its side; there is no recoil.
 - The guard pose is chosen once per raise and per blocked hit, so a blow that begins later turns it only when it lands.
-- Gamepad and touch (only with this switch on, the whole path unverified on real devices): the left stick (deflection beyond
-  0.5: left, right, up = `middle`; kept 0.4 s after centring, `DirectionInput` reads
-  `GetGamepadState` every frame) and a swipe of 20 px on the touch attack
-  button choose the attack direction (`DirectionIntent.stick`, `swipe`, `set`; independent of the cursor lock). Without
-  one, the attack goes `middle`. Touch with a one-handed sword fires the attack on release or
-  after 120 ms of holding; an interrupted release does not swing; world taps and other weapons fire on press. Attacks
-  stay blocked while a panel is open.
+- Attacking with gamepad and touch is unverified on real devices.
+- The click shows the predicted direction. When the server counted another one (the pause ended on the way, an answer was
+  lost), the clip changes once in the middle of the wind-up: it fades in anew, which can be seen as a small jump.
+- The attack cycle and the correction ran in Lune with fakes only, not in Studio, not with real latency.
 - The animation starts before the server answers. If the server refuses the swing, it still plays to the end.
 - The mode turns `FriendlyFire` on for everything, so bows, spears, axes and hammers hit players too.
 - Spell casts during the wind-up or behind the sword guard are not gated.
@@ -348,9 +360,8 @@ swing that was already running when a character is first seen is not shown.
 
 ## Code
 
-`src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `ComboRules.luau` and `src/client/EldoriaCombo.client.luau` (combo), `HitReaction.luau` and `HitImpulse.luau` (hit reactions), `DirectionIntent.luau`
-(WASD, stick and swipe rules), `DirectionalSwing.luau` (clip per direction, attribute), `OrcSwordPoses.luau` (the Orc's clips and shield blocks), `DirectionalPoseData.luau` (the clips and guards), `src/client/DirectionInput.luau` (keys, stick, swipe and marker),
-`EldoriaCombat`, `EldoriaBlock`, `EldoriaSwingObserver`, `EldoriaMovementPose` and `MeleeAnimator` in the same folder,
+`src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `ComboRules.luau` and `src/client/EldoriaCombo.client.luau` (combo), `HitReaction.luau` and `HitImpulse.luau` (hit reactions), `DirectionalSwing.luau` (clip per direction, attribute), `OrcSwordPoses.luau` (the Orc's clips and shield blocks), `DirectionalPoseData.luau` (the clips and guards),
+`EldoriaCombat` (attack gate, prediction and correction), `EldoriaBlock`, `EldoriaSwingObserver`, `EldoriaMovementPose` and `MeleeAnimator` in `src/client`,
 `src/shared/SurvivorCore/systems/Combat.luau` (attack), `Movement.luau` and `BlockProvider.luau` in the same folder (guard), `src/server/EldoriaSurvivorCorePort.luau` (wiring),
 `src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Enemies: `EnemyMoves`, `EnemyTactics`, `EnemyBrain` and
 `EnemyHost` in `src/server`, `Mobs.luau` beside `Combat.luau`, `src/client/EldoriaAttackDirection.client.luau`. Tests: `DirectionalMeleeCases`, `ComboCases`, `HitReactionCases`, `HitImpulseCases`, `DirectionalMobCases`,

@@ -83,7 +83,7 @@ local dialog, content = UiKit.panel({
 	parent = gui,
 	name = "RealmExitDialog",
 	title = t("exit.title"),
-	size = UDim2.fromOffset(420, 250),
+	size = UDim2.fromOffset(420, 294),
 	position = UDim2.fromScale(0.5, 0.5),
 	anchorPoint = Vector2.new(0.5, 0.5),
 	visible = false,
@@ -92,9 +92,11 @@ dialog.Active = true -- clicks on the dialog do not reach the world
 CollectionService:AddTag(dialog, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
 local lostLabel = label(content, "Lost", 12, 40, palette.danger)
 local keptLabel = label(content, "Kept", 56, 58, palette.success)
-local ruleLabel = label(content, "Rule", 118, 42, palette.text)
+local disconnectLabel = label(content, "Disconnect", 118, 42, palette.text)
+local ruleLabel = label(content, "Rule", 162, 42, palette.text)
 lostLabel.Text = t("exit.lost")
 keptLabel.Text = t("exit.kept")
+disconnectLabel.Text = t("exit.disconnect")
 
 -- Not a cursor panel: the player must still be able to aim during the channel.
 -- Its own gui with the default insets, so that it shares the coordinates of the top-centre stack.
