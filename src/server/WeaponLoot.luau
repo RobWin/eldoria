@@ -38,6 +38,11 @@ WeaponLoot.TEMPLATE_PEOPLE = {
 	OrcRaider = "orc",
 	DwarfOutlaw = "dwarf",
 	ElfRogue = "elf",
+	Zombie = "undead",
+	SkeletonArcher = "undead",
+	OrcShaman = "orc",
+	ShadowCultist = "undead", -- no cultist weapons exist
+	Necromancer = "undead",
 } :: { [string]: string }
 
 -- Chance per kill that the enemy drops one weapon.

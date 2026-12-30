@@ -180,7 +180,7 @@ MODEL = TC.Model(D, dict(
     presets=PRESETS, default=DEFAULT_PRESET, maxTriangles=19000, extra_check=quiver_clear, parts_rel=PARTS_REL, presets_rel=PRESETS_REL, blend_rel=BLEND_REL, extra_tops=("hood",),
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without shoulder pads.",
     description="Enemy Skeleton archer in the blocky toy style of the owner's enemy overview sheet: ivory head shaped like the player head with a drawn face under a dark hood with gold trim, dark jacket with diagonal strap, shoulder pads and bracers with gold bands, ivory forearms, ragged skirt, belt with pouch, brown boots and a quiver with arrows. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the hood reaches higher; hands empty.",
-    weapon_note="hands stay empty, no bow is baked. The game has no bows and no weapon entry for an archer; nothing is attached. The quiver is worn gear. This model is not wired into the game.", current_ids=True, upload_date="2026-12-30",
+    weapon_note="hands stay empty, no bow is baked; the game attaches a dagger at runtime (src/server/EnemyWeapons.luau, template SkeletonArcher); enemies have no bow and no ranged attack, so it fights in melee. The quiver is worn gear. This model is wired behind the switch EldoriaEnemyRigs (default off), melee only; not playtested.", wired=True, current_ids=True, upload_date="2026-12-30",
 ))
 build_meshes, check = MODEL.build_meshes, MODEL.check
 

@@ -5,6 +5,7 @@
 -- Subject: { rules, roblox, loadPublisher() -> module, figures = subject of FigureLibraryCases }.
 type Case = { name: string, run: (any) -> () }
 
+local ORC_KIT = 4711 -- stands for the asset id of the orc kit, which else counts as not uploaded
 local cases: { Case } = {}
 local function add(name: string, run: (any) -> ())
 	table.insert(cases, { name = name, run = run })
@@ -36,6 +37,7 @@ local function fakeAsset(ctx: any, library: any, assetId: number): any
 		[library.ROBELIOR_BASE_ASSET_ID] = figures.robeliorBase,
 		[library.ROBELIOR_KNIGHT_ASSET_ID] = figures.robeliorKnight,
 	}
+	kits[ORC_KIT] = figures.orcKit
 	if kits[assetId] then
 		for name, spec in kits[assetId].meshes do
 			addMesh(name, spec.size)
@@ -69,8 +71,8 @@ end
 
 -- A stage with a scheduler: threads run until they wait; step() resumes them all once. blocked[id]: that asset hangs
 -- ("hang") or fails ("fail").
-local function stage(ctx: any): any
-	local library = ctx.figures.load()
+local function stage(ctx: any, orcKitId: number?): any
+	local library = ctx.figures.load(nil, orcKitId)
 	local self: any =
 		{ library = library, blocked = {}, warnings = {}, parent = ctx.roblox.Instance.new("Folder") }
 	local threads: { thread } = {}
@@ -272,6 +274,29 @@ add("start returns at once; each race follows when its own figure is built", fun
 	end
 	assert(folder:FindFirstChild("Orc") and folder:FindFirstChild("Human"), "the others follow")
 	assert(#s.warnings == 0 and s.idle(), "no thread is left")
+end)
+
+add("the orc waits for his kit and shows it; if it fails he shows the ready-made figure", function(ctx)
+	for _, mode in { "hang", "fail" } do
+		local s = stage(ctx, ORC_KIT)
+		s.blocked[ORC_KIT] = mode
+		s.load()
+		local folder = s.publish()
+		if mode == "hang" then
+			s.step()
+			assert(not folder:FindFirstChild("Orc"), "not the figure while the kit loads")
+			s.blocked = {}
+		end
+		for _ = 1, 5 do
+			s.step()
+		end
+		local orc = folder:FindFirstChild("Orc")
+		assert(orc and #s.warnings == 0 and s.idle(), mode .. ": published")
+		local kit = orc:FindFirstChild("Skin_belt__orc_buckle__LowerTorso__fixed") ~= nil
+		assert(kit == (mode == "hang"), mode .. ": kit or figure")
+		local low, high = extents(orc)
+		assert(math.abs(low) < 0.02 and high > 7.3 and high < 7.5, `{mode}: stands from {low} to {high}`)
+	end
 end)
 
 add("a failed race warns once and leaves the others; a human falls back like in the game", function(ctx)

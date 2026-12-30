@@ -28,6 +28,7 @@ Grounded sword combat: no jumps, no acrobatics, no parry. The server decides eve
 
 - The hit that breaks the guard is still blocked. A block button held through a roll or a guard break raises the shield again afterwards, as soon as there are 20 Energy; after focus loss, an opened panel, death, respawn or taking the shield off it has to be pressed again.
 - The 20 Energy (`minRaiseEnergy`) gate only the raise; a shield that is already up stays up below that. While walking with the block button held, Energy does not regenerate; standing still it does, so after a guard break a held shield rises again once there are 20 Energy, but not while the player keeps walking (UNVERIFIED in Studio).
+- Studio-only prototype `EldoriaDirectionalMelee`: fighting costs no Energy. Blocking, rolling and the sword combo are free, a guard never breaks, and Energy keeps coming back meanwhile; blocking is one button without a direction. Sprint, jump and swimming cost Energy as always. See [DIRECTIONAL-MELEE.md](DIRECTIONAL-MELEE.md).
 - Known limits: a blocked hit has no own feedback yet (hit feedback observes health drops); the client learns about the lock one network trip late, so a swing in that window can animate and be refused; the facing of the victim is client-owned.
 
 ## Fall damage

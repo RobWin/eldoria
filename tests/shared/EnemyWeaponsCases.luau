@@ -85,6 +85,23 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "enemyweapons: the toy casters and the archer hold a dagger that exists, the zombie nothing",
+		run = function(s)
+			local expected: { [string]: string } = {
+				SkeletonArcher = "DaggerUndead",
+				OrcShaman = "DaggerOrcBone",
+				ShadowCultist = "DaggerUndead",
+				Necromancer = "DaggerUndead",
+			}
+			for kind, itemId in expected do
+				local id, twoHanded = s.weapons.pick(s.defs.byId, kind, nil, 12, -34)
+				check(id == itemId and not twoHanded, kind .. " holds " .. itemId)
+			end
+			check(s.weapons.BY_TEMPLATE.Zombie == nil, "no entry")
+			check(s.weapons.pick(s.defs.byId, "Zombie", nil, 12, -34) == nil, "the zombie is unarmed")
+		end,
+	},
+	{
 		name = "enemyweapons: FireImp, ForestGuardian and StoneCreature hold one fixed weapon with these hands",
 		run = function(s)
 			local expected: { { any } } = {

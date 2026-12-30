@@ -4140,6 +4140,21 @@ for _, case in ipairs(require("./shared/KitManifestRobeliorCases")) do
 	)
 end
 
+-- Robelior orc kit: the ready-made orc figure in swappable parts.
+local raceFigures = loadPure("src/server/RobeliorRaceFigureManifest.luau", "RobeliorRaceFigureManifest")
+local orcKit = loadPure("src/server/KitManifestRobeliorOrc.luau", "KitManifestRobeliorOrc")
+for _, case in ipairs(require("./shared/KitManifestRobeliorOrcCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = kitRules,
+			manifest = orcKit,
+			figure = raceFigures.races[1],
+			source = fs.readFile("src/server/KitManifestRobeliorOrc.luau"),
+		},
+	})
+end
+
 -- Bandit kit: generated manifest, every slot of it.
 local banditManifest = loadPure("src/server/KitManifestBandit.luau", "KitManifestBandit")
 for _, case in ipairs(require("./shared/KitManifestBanditCases")) do
@@ -4161,13 +4176,13 @@ end
 
 -- Figure enemies: roster templates on Lune's Roblox Instances with a fake loader, and the data of the three types.
 local rosterManifest = loadPure("src/server/RosterManifest.luau", "RosterManifest")
-local raceFigures = loadPure("src/server/RobeliorRaceFigureManifest.luau", "RobeliorRaceFigureManifest")
 local banditFigures = loadPure("src/server/BanditFigureManifest.luau", "BanditFigureManifest")
 local figureSubject = {
-	-- races: another manifest in place of RobeliorRaceFigureManifest
-	load = function(races: any?): any
+	-- races: another manifest in place of RobeliorRaceFigureManifest. orcKitId: asset id of the orc kit instead of the one in
+	-- its manifest; without it the kit counts as not uploaded, so that no other test depends on the state of that upload.
+	load = function(races: any?, orcKitId: number?): any
 		local raceManifest = races or raceFigures
-		return luau.load(fs.readFile("src/server/FigureLibrary.luau"), {
+		local library = luau.load(fs.readFile("src/server/FigureLibrary.luau"), {
 			debugName = "FigureLibrary",
 			environment = {
 				Instance = roblox.Instance,
@@ -4184,6 +4199,7 @@ local figureSubject = {
 						KitManifestHumanF = humanKits.human_f.manifest,
 						KitManifestRobeliorHumanM = robeliorBase,
 						KitManifestRobeliorHumanMKnight = robeliorKnight,
+						KitManifestRobeliorOrc = orcKit,
 						KitRules = kitRules,
 					},
 				},
@@ -4196,6 +4212,7 @@ local figureSubject = {
 							or module == humanKits.human_f.manifest
 							or module == robeliorBase
 							or module == robeliorKnight
+							or module == orcKit
 							or module == kitRules,
 						"FigureLibrary may only require its manifests and KitRules"
 					)
@@ -4204,7 +4221,11 @@ local figureSubject = {
 			},
 			injectGlobals = true,
 		})()
+		assert(library.KITS.robelior_orc.assetId == orcKit.assetId, "the orc kit names its asset itself")
+		library.KITS.robelior_orc.assetId = orcKitId or 0
+		return library
 	end,
+	orcKit = orcKit,
 	manifest = rosterManifest,
 	raceFigures = raceFigures,
 	banditFigures = banditFigures,
@@ -4247,6 +4268,7 @@ local mouthSubject = {
 	figures = figureSubject.load(),
 	wear = figureSubject.wear,
 	human = robeliorBase,
+	orcKit = orcKit,
 	raceFigures = raceFigures,
 	roblox = roblox,
 	read = fs.readFile,
@@ -4810,8 +4832,14 @@ for _, case in ipairs(require("./shared/HealingCases")) do
 	table.insert(suites, { case = case, subject = healingSubject })
 end
 
--- Weapon condition on the owned entries (ADR 0027 slice 4b-2, steps 5a and 5b-1, unwired) through the real gate.
-for _, list in ipairs({ require("./shared/WeaponLedgerCases"), require("./shared/WeaponLedgerPoolsCases") }) do
+-- Weapon condition on the owned entries (ADR 0027 slice 4b-2, steps 5a to 5c-1, unwired) through the real gate.
+for _, list in
+	ipairs({
+		require("./shared/WeaponLedgerCases"),
+		require("./shared/WeaponLedgerPoolsCases"),
+		require("./shared/WeaponLedgerStashCases"),
+	} :: { any })
+do
 	for _, case in ipairs(list) do
 		table.insert(suites, {
 			case = case,
@@ -4826,6 +4854,9 @@ for _, list in ipairs({ require("./shared/WeaponLedgerCases"), require("./shared
 				owner = gridOwner,
 				grid = gridInventoryForOwner,
 				equipment = itemLedgerSubject.EquipmentCore,
+				transit = transitRecord,
+				settlement = settlement,
+				session = settlementSession,
 				read = fs.readFile,
 				list = listLuau,
 			},

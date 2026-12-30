@@ -1,7 +1,8 @@
 --!strict
 --[[
 	Weapon and shield condition on the owned entries themselves (ADR 0027 slice 4b-2): reads, swing, wear and repair
-	(step 5a), new rolls and the records of units that left the inventory (step 5b-1), wear of a thrown spear (step 5b-2).
+	(step 5a), new rolls and the records of units that left the inventory (step 5b-1), wear of a thrown spear (step 5b-2),
+	chest, travel and the pickup of a ground bag (step 5c-1).
 	UNWIRED: nothing in the game loads this module, WeaponInstances still owns the live condition.
 
 	It holds no state of OWNED items: rarity, roll and durability are the attributes of an entry of the player's record; a
@@ -23,10 +24,12 @@
 	  shieldWorn(player, notice?, record) (optional)    a block wore this shield; notice = "low" | "broken"
 	  warn(text) (optional)
 	  salt                              integer, the secret of the rolls
-	  limits = { records, loose, shields }    records: weapons with attributes that may be held before a new roll is
-	                                    refused; loose: weapons in loose; shields: the same two limits for shields.
-	                                    At the cutover 64/64/32, as in WeaponInstances
-	  announce(player, view) (optional)       a unit was rolled new
+	  limits = { records, loose, shields, imports }    records: weapons with attributes that may be held before a new
+	                                    roll is refused; loose: weapons in loose; imports: weapons in chest and custody
+	                                    up to which importStash adds; shields: the same three limits for shields.
+	                                    At the cutover 64/64/32/128, as in WeaponInstances
+	  announce(player, view) (optional)       a unit was rolled new, came out of the chest or custody, or was adopted
+	                                    from a ground bag. Not for one that comes back from loose
 	  bindingsChanged(player) (optional)      a commit gave attributes to a unit or took a unit with them away
 
 	Views. A view has the shape of a WeaponInstances record and is a fresh copy: changing it changes nothing. Its uid is
@@ -50,23 +53,36 @@
 	  * A thrower who left before the hit wears nothing, as in the live store.
 	  * Difference to the live store: a record that was claimed between the throw and the hit is not worn. It belongs to a
 	    new entry with a new id; the live store would still wear it.
-	  * Open for the wiring (part C, `adopt`): GroundBagService:_withRecord puts the SAME handle back on a refused pickup.
-	    adopt may therefore delete bagged[handle] only when the unit arrived or the grant raised; on a refusal it removes
-	    its own loose copy and keeps the bagged record. When it deletes, it must clear the older throws that point at the
-	    handle.
+	  * adopt runs the grant of a pickup. The ground bag service puts the SAME handle back on a refused pickup, so the
+	    bagged record stays with the handle until a commit takes it. It also ends when the unit arrived without it or the
+	    grant raised: a possible loss (warned), never a second holder. With the record go all throws that point at the
+	    handle, of any player.
+
+	Chest and travel. A unit in the chest of the settlement is an entry of the ledger and keeps its id and attributes; the
+	stash of a run is outside of it, its records are in custody. The same functions serve both:
+	  * stashRemoval, stashGrant and adopt run the caller's commit inside a context, as found does. The innermost context
+	    counts, and a plan keeps the one in which it was made. An item without a row opens none.
+	  * A unit that keeps its id does not depart, so a deposit into the chest puts nothing into custody.
+	  * unstash keeps the order: the oldest of the moved records comes first in loose. The live store reverses them.
+	  * The travel format is { rarity, damageRoll, durability }: the enchantment is dropped and rev starts at 0 again.
+	    exportStash joins chest and custody; at the cutover, check that no realm exports a chest it does not mean to.
+	  * An imported record has no former id (from = ""): no swing and no releaseWorn ever finds it.
+	  * Whoever puts an older record of the player back into the ledger (restore) goes past the hook. He must call
+	    resetOutside and discard the ground bags made since that snapshot, or a unit has two holders.
 
 	Every change is all or nothing: a refused or raising plan or commit changes nothing, tells no notice and never
 	raises. It is warned once per player, action and code until releasePlayer.
 
 	Pools. `open` is the `instances` hook of the inventory gate (its contract: the header there, "Unit attributes"). A unit
 	with attributes that leaves the record goes to the tail of `loose`, so a drop that is taken up again keeps its roll
-	and wear; `custody` holds worn pieces that went to a stash outside of the record. Both are oldest first. A draft works
+	and wear; `custody` holds units that went to a stash outside of the record. Both are oldest first. A draft works
 	on its own lists and only settle publishes them; published tables are never edited, which is how check finds a draft
 	that is out of date. The serials survive releasePlayer, so no number is rolled twice.
-	  * A claim takes the newest loose record of the item, inside `found` never; otherwise it rolls. The cap refuses only
-	    a new roll: the unit then arrives without attributes.
-	  * A damaged loose record is dropped and rolled new. When only the definition is unusable (missing, or without a
-	    usable Damage), the record stays in loose, nothing is rolled and the unit arrives without attributes.
+	  * A claim takes the newest loose record of the item, else it rolls. Inside `found` it always rolls. For the item of
+	    the context, stashGrant puts the newest records of custody first (at most n) and adopt the one of the bag. The cap
+	    refuses only a new roll: the unit then arrives without attributes.
+	  * A damaged record is dropped and rolled new. When only the definition is unusable (missing, or without a usable
+	    Damage), the record stays where it is, nothing is rolled and the unit arrives without attributes.
 	  * The cap ignores weapons in the chest, unlike the live store, whose cap counts its stash too (WeaponInstances
 	    ensureForOwned, ~886).
 	  * releaseWorn runs after the pieces went through loose. When loose is full, worn pieces on their way to custody can
@@ -110,7 +126,7 @@ function WeaponLedger.new(deps: any): any
 	local limits = deps.limits
 	assert(isInt(deps.salt), "WeaponLedger: the salt must be an integer")
 	assert(type(limits) == "table", "WeaponLedger: limits are missing")
-	for _, name in ipairs({ "records", "loose", "shields" }) do
+	for _, name in ipairs({ "records", "loose", "shields", "imports" }) do
 		assert(isInt(limits[name]) and limits[name] >= 0, "WeaponLedger: bad limit " .. name)
 	end
 	local rules = api.attributeRules()
@@ -125,7 +141,9 @@ function WeaponLedger.new(deps: any): any
 	local warned: { [any]: { [string]: boolean } } = {}
 	local pools: { [any]: Pools } = {} -- nil = empty; replaced, never edited
 	local serials: { [number]: number } = {} -- per user; kept over a leave
-	local finding: { [any]: boolean } = {} -- set while a world source grants
+	-- Set while a wrapped grant or removal runs, nil = the default order: { kind = "found" }, { kind = "removal", itemId },
+	-- { kind = "stash", itemId, left } or { kind = "adopt", itemId, handle, used }.
+	local context: { [any]: any } = {}
 
 	local function entriesOf(player: any): { any }
 		local record = deps.record(player)
@@ -192,6 +210,41 @@ function WeaponLedger.new(deps: any): any
 			seen[key] = true
 			if deps.warn then
 				deps.warn(string.format("[weapon-ledger] %s refused: %s", key, tostring(detail or code)))
+			end
+		end
+	end
+
+	-- Tells the owner about a unit that is new for him. Never raises.
+	local function announce(player: any, unit: any)
+		if deps.announce then
+			pcall(function()
+				local view = viewOf(player, unit)
+				if view ~= nil then
+					deps.announce(player, view)
+				end
+			end)
+		end
+	end
+
+	-- Runs `run` with this context (nil = the default order) and puts the one before back. Returns its results, passes
+	-- its error on.
+	local function withContext(player: any, inner: any, run: () -> ...any): ...any
+		local before = context[player]
+		context[player] = inner
+		local results = table.pack(pcall(run))
+		context[player] = before
+		if not results[1] then
+			error(results[2], 0)
+		end
+		return table.unpack(results, 2, results.n)
+	end
+
+	-- The record of a ground bag is gone, and with it every throw that could still wear it.
+	local function dropBagged(handle: any)
+		bagged[handle] = nil
+		for other, throw in pairs(swung) do
+			if throw.handle == handle then
+				swung[other] = nil
 			end
 		end
 	end
@@ -601,25 +654,50 @@ function WeaponLedger.new(deps: any): any
 		return nil
 	end
 
+	-- Whether a leaves for custody before b: the worse one, equals by the higher instance id.
+	local function leavesFirst(a: Loose, b: Loose): boolean
+		local function flat(record: Loose): any
+			local entry = table.clone(record.attributes)
+			entry.itemId = record.itemId
+			return entry
+		end
+		local x, y = flat(a), flat(b)
+		return api.worse(x, y) or (not api.worse(y, x) and a.from > b.from)
+	end
+
+	local function newestOf(list: { Loose }, itemId: string): number?
+		for index = #list, 1, -1 do
+			if list[index].itemId == itemId then
+				return index
+			end
+		end
+		return nil
+	end
+
 	-- One draft per plan of the gate (see "Pools"). The origin makes no difference.
 	function store.open(player: any, _origin: string): any
 		local userId = deps.userId(player)
 		assert(isInt(userId), "WeaponLedger: the user id must be an integer")
 		local base = pools[player]
 		local baseSerial = serials[userId] or 0
-		local isFound = finding[player] == true
+		local ctx = context[player]
+		local kind = if ctx ~= nil then ctx.kind else nil
 		local custody: { Loose } = if base ~= nil then base.custody else {}
+		local kept = #custody -- behind them are the departures of this draft
+		local fromCustody = 0
+		local inBag: Loose? = if kind == "adopt" then bagged[ctx.handle] else nil
+		local bagUsed = false
 
 		local loose: { Loose } = if base ~= nil then base.loose else {}
 		local serial = baseSerial
 		local departed: { [string]: boolean } = {}
 		local claimed = { weapons = 0, shields = 0 }
-		local minted: { any } = {}
+		local fresh: { any } = {} -- to announce
 		local problems: { { code: any, detail: any } } = {}
 		local changed, settled = false, false
 		local draft = {}
 
-		local function atCap(shields: boolean): boolean
+		local function atCap(shields: boolean, inCustody: { Loose }): boolean
 			local n = if shields then claimed.shields else claimed.weapons
 			for _, entry in ipairs(entriesOf(player)) do
 				if
@@ -632,7 +710,7 @@ function WeaponLedger.new(deps: any): any
 					n += 1
 				end
 			end
-			for _, record in ipairs(custody) do
+			for _, record in ipairs(inCustody) do
 				if isShield(record.itemId) == shields then
 					n += 1
 				end
@@ -645,11 +723,22 @@ function WeaponLedger.new(deps: any): any
 				if rowById[entry.itemId] == nil or type(entry.attributes) ~= "table" then
 					return
 				end
-				loose = withLoose(loose, {
+				local record: Loose = {
 					from = entry.instanceId,
 					itemId = entry.itemId,
 					attributes = copyOf(entry.attributes),
-				})
+				}
+				if kind == "removal" and ctx.itemId == entry.itemId then
+					local at = kept + 1
+					while custody[at] ~= nil and not leavesFirst(record, custody[at]) do
+						at += 1
+					end
+					local list = table.clone(custody)
+					table.insert(list, at, record)
+					custody = list
+				else
+					loose = withLoose(loose, record)
+				end
 				departed[entry.instanceId] = true
 				changed = true
 			end)
@@ -657,6 +746,22 @@ function WeaponLedger.new(deps: any): any
 				table.insert(problems, { code = "depart-raised", detail = problem })
 			end
 			return true
+		end
+
+		-- Where the record of a claim comes from: the list and the place in it, or nil for a new roll.
+		local function sourceOf(itemId: string): (string?, { Loose }, number?)
+			if kind == "found" then
+				return nil, {}, nil
+			elseif kind == "stash" and ctx.itemId == itemId and ctx.left > fromCustody then
+				local at = newestOf(custody, itemId)
+				if at ~= nil then
+					return "custody", custody, at
+				end
+			elseif kind == "adopt" and ctx.itemId == itemId and inBag ~= nil and not bagUsed then
+				return "bag", { inBag }, 1
+			end
+			local at = newestOf(loose, itemId)
+			return if at ~= nil then "loose" else nil, loose, at
 		end
 
 		-- Everything that can raise comes before the first write to the draft.
@@ -667,22 +772,15 @@ function WeaponLedger.new(deps: any): any
 			end
 			local shields = isShield(itemId)
 			local def = deps.getDef(itemId)
-			local rest, found: { any } = loose, {}
+			local source, rest, at = sourceOf(itemId)
+			local found: { any } = {}
 			local attributes: any, code: any, detail: any = nil, nil, nil
 			local isNew = false
 			local nextSerial = serial
 
-			local at: number? = nil
-			if not isFound then
-				for index = #loose, 1, -1 do
-					if loose[index].itemId == itemId then
-						at = index
-						break
-					end
-				end
-			end
 			if at ~= nil then
-				local problem = definitionProblem(loose[at], def, userId)
+				local record = rest[at]
+				local problem = definitionProblem(record, def, userId)
 				if problem ~= nil then
 					-- The record stays for a later claim; a new roll would fail on the same definition.
 					table.insert(
@@ -691,19 +789,19 @@ function WeaponLedger.new(deps: any): any
 					)
 					return nil
 				end
-				local view = viewOf(player, loose[at])
+				local view = viewOf(player, record)
 				if view ~= nil then
 					attributes, code, detail = checkedAttributes(view, def)
 				else
-					code, detail = "invalid-record", "the attributes of a dropped unit are not usable"
+					code, detail = "invalid-record", "the attributes of a kept unit are not usable"
 				end
-				rest = table.clone(loose)
+				rest = table.clone(rest)
 				table.remove(rest, at)
 				if attributes == nil then
 					table.insert(found, { code = code, detail = detail })
 				end
 			end
-			if attributes == nil and not atCap(shields) then
+			if attributes == nil and not atCap(shields, if source == "custody" then rest else custody) then
 				nextSerial += 1
 				local view, why = api.deriveRecord(row, def, deps.salt, userId, nextSerial)
 				if view ~= nil then
@@ -717,9 +815,19 @@ function WeaponLedger.new(deps: any): any
 					table.insert(found, { code = code, detail = detail })
 				end
 			end
-			local kept = if isNew then { itemId = itemId, attributes = copyOf(attributes) } else nil
+			local notice = if attributes ~= nil and (isNew or source ~= "loose")
+				then { itemId = itemId, attributes = copyOf(attributes) }
+				else nil
 
-			loose, serial = rest, nextSerial
+			serial = nextSerial
+			if source == "loose" then
+				loose = rest
+			elseif source == "custody" then
+				custody = rest
+				fromCustody += 1
+			elseif source == "bag" then
+				bagUsed = true
+			end
 			for _, problem in ipairs(found) do
 				table.insert(problems, problem)
 			end
@@ -731,8 +839,8 @@ function WeaponLedger.new(deps: any): any
 				end
 				changed = true
 			end
-			if kept ~= nil then
-				table.insert(minted, kept)
+			if notice ~= nil then
+				table.insert(fresh, notice)
 			end
 			return attributes
 		end
@@ -747,10 +855,13 @@ function WeaponLedger.new(deps: any): any
 		end
 
 		function draft.check(): boolean
-			return not settled and pools[player] == base and (serials[userId] or 0) == baseSerial
+			return not settled
+				and pools[player] == base
+				and (serials[userId] or 0) == baseSerial
+				and (kind ~= "adopt" or bagged[ctx.handle] == inBag)
 		end
 
-		-- The ledger has committed. The two writes come first; a callback that raises can no longer undo them.
+		-- The ledger has committed. The plain writes come first; a callback that raises can no longer undo them.
 		function draft.settle()
 			if settled then
 				return
@@ -758,18 +869,18 @@ function WeaponLedger.new(deps: any): any
 			settled = true
 			serials[userId] = serial
 			pools[player] = { loose = loose, custody = custody }
+			if fromCustody > 0 then
+				ctx.left -= fromCustody
+			end
+			if bagUsed then
+				ctx.used = true
+				dropBagged(ctx.handle)
+			end
 			for _, problem in ipairs(problems) do
 				pcall(complain, player, "unit", problem.code, problem.detail)
 			end
-			if deps.announce then
-				for _, unit in ipairs(minted) do
-					pcall(function()
-						local view = viewOf(player, unit)
-						if view ~= nil then
-							deps.announce(player, view)
-						end
-					end)
-				end
+			for _, unit in ipairs(fresh) do
+				announce(player, unit)
 			end
 			if changed and deps.bindingsChanged then
 				pcall(deps.bindingsChanged, player)
@@ -781,10 +892,58 @@ function WeaponLedger.new(deps: any): any
 
 	-- Runs a grant from a world source: what is planned in it is rolled NEW. The grant must not yield. Returns its results.
 	function store.found(player: any, grant: () -> ...any): ...any
-		local before = finding[player]
-		finding[player] = true
-		local results = table.pack(pcall(grant))
-		finding[player] = before
+		return withContext(player, { kind = "found" }, grant)
+	end
+
+	-- Runs a removal towards the stash: the records of the units of itemId that leave the ledger go to the tail of custody,
+	-- worst first, so a grant brings the best one back first. A commit that happened stands, also when `remove` raises.
+	function store.stashRemoval(player: any, itemId: string, remove: () -> ...any): ...any
+		if rowById[itemId] == nil then
+			return remove()
+		end
+		return withContext(player, { kind = "removal", itemId = itemId }, remove)
+	end
+
+	-- Runs a grant of up to n units out of the stash: they take the newest n records of custody. What does not arrive stays
+	-- there untouched. A unit that comes out of the chest with its own attributes is only announced.
+	function store.stashGrant(player: any, itemId: string, n: number, grant: () -> ...any): ...any
+		if rowById[itemId] == nil then
+			return grant()
+		end
+		local chest: { [string]: boolean } = {}
+		for _, entry in ipairs(entriesOf(player)) do
+			if entry.location == "stash" and entry.itemId == itemId and entry.attributes ~= nil then
+				chest[entry.instanceId] = true
+			end
+		end
+		local inner = { kind = "stash", itemId = itemId, left = if isInt(n) and n > 0 then n else 0 }
+		local results = table.pack(pcall(withContext, player, inner, grant))
+		for _, entry in ipairs(entriesOf(player)) do
+			if chest[entry.instanceId] and isHeld(entry) then
+				announce(player, entry)
+			end
+		end
+		if not results[1] then
+			error(results[2], 0)
+		end
+		return table.unpack(results, 2, results.n)
+	end
+
+	-- Runs grant() -> (arrived, ...) of one unit whose record belongs to the handle of a ground bag, for any player. Arrived
+	-- is only a first result of true. Without a record (unknown or used handle) it is a grant in the default order.
+	function store.adopt(player: any, handle: any, grant: () -> ...any): ...any
+		local record = if handle ~= nil then bagged[handle] else nil
+		if record == nil then
+			return withContext(player, nil, grant)
+		end
+		local inner = { kind = "adopt", itemId = record.itemId, handle = handle, used = false }
+		local results = table.pack(pcall(withContext, player, inner, grant))
+		-- Refused: the bag keeps handle and record. Used: settle has cleared both, whatever the grant answers.
+		if not inner.used and (not results[1] or results[2] == true) and bagged[handle] ~= nil then
+			dropBagged(handle)
+			local why = if results[1] then "arrived without it" else "the grant raised"
+			pcall(complain, player, "adopt", "record-lost", record.itemId .. ": " .. why)
+		end
 		if not results[1] then
 			error(results[2], 0)
 		end
@@ -814,7 +973,7 @@ function WeaponLedger.new(deps: any): any
 		local moved: { Loose } = {}
 		for _, id in ipairs(ids) do
 			for index = #loose, 1, -1 do
-				if loose[index].from == id then
+				if id ~= "" and loose[index].from == id then
 					table.insert(moved, table.remove(loose, index) :: Loose)
 					break
 				end
@@ -829,6 +988,157 @@ function WeaponLedger.new(deps: any): any
 			table.insert(target, record)
 		end
 		pools[player] = { loose = loose, custody = custody }
+	end
+
+	-- The newest n records of an item leave custody without a grant (they become a ground bag): to the tail of loose, the
+	-- oldest of them first. The live store turns that order around.
+	function store.unstash(player: any, itemId: string, n: number)
+		local now = pools[player]
+		if now == nil or not isInt(n) or n < 1 then
+			return
+		end
+		local custody = table.clone(now.custody)
+		local moved: { Loose } = {}
+		while #moved < n do
+			local at = newestOf(custody, itemId)
+			if at == nil then
+				break
+			end
+			table.insert(moved, table.remove(custody, at) :: Loose)
+		end
+		if #moved == 0 then
+			return
+		end
+		local loose = now.loose
+		for index = #moved, 1, -1 do
+			loose = withLoose(loose, moved[index])
+		end
+		pools[player] = { loose = loose, custody = custody }
+	end
+
+	-- Everything with attributes in the chest, in the order of the ledger, then custody.
+	local function stashed(player: any): { any }
+		local list: { any } = {}
+		for _, entry in ipairs(entriesOf(player)) do
+			if entry.location == "stash" and rowById[entry.itemId] ~= nil and entry.attributes ~= nil then
+				table.insert(list, entry)
+			end
+		end
+		local now = pools[player]
+		for _, record in ipairs(if now ~= nil then now.custody else {}) do
+			table.insert(list, record)
+		end
+		return list
+	end
+
+	-- The records of an item in the stash, chest first, then custody.
+	function store.stashFor(player: any, itemId: string): { any }
+		local views = {}
+		for _, unit in ipairs(stashed(player)) do
+			local view = if unit.itemId == itemId then viewOf(player, unit) else nil
+			if view ~= nil then
+				table.insert(views, view)
+			end
+		end
+		return views
+	end
+
+	-- { [itemId] = { { rarity, damageRoll, durability }, ... } } of the stash in the order of stashFor; nil when empty.
+	-- Changes nothing. Unusable records are left out.
+	function store.exportStash(player: any): { [string]: { any } }?
+		local out: { [string]: { any } } = {}
+		local unusable: { string } = {}
+		for _, unit in ipairs(stashed(player)) do
+			local view = viewOf(player, unit)
+			if view ~= nil then
+				local list = out[unit.itemId] or {}
+				out[unit.itemId] = list
+				table.insert(list, {
+					rarity = view.rarity,
+					damageRoll = view.damageRoll,
+					durability = view.condition.durability,
+				})
+			else
+				table.insert(unusable, unit.itemId)
+			end
+		end
+		if #unusable > 0 then
+			pcall(complain, player, "export", "unusable-record", table.concat(unusable, ", "))
+		end
+		return if next(out) ~= nil then out else nil
+	end
+
+	-- The attributes of one arrived entry of the travel format, or nil when anything in it is not allowed. Uses no serial
+	-- and never raises.
+	function store.importedAttributes(itemId: any, raw: any): any
+		local ok, result = pcall(function(): any
+			local row = rowById[itemId]
+			if row == nil or type(raw) ~= "table" then
+				return nil
+			end
+			local condition = itemRules.newCondition(raw.rarity, row.baseDurability)
+			local durability = raw.durability
+			if
+				condition == nil
+				or not isInt(durability)
+				or durability < 0
+				or durability > condition.maxDurability
+			then
+				return nil
+			end
+			local def = deps.getDef(itemId)
+			local attributes = {
+				rarity = raw.rarity,
+				damageRoll = raw.damageRoll,
+				durability = durability,
+				maxDurability = condition.maxDurability,
+				rev = condition.rev,
+			}
+			-- The way over a view checks the exact ranges of the definition.
+			local view = api.fromAttributes(itemId, attributes, def, "wi-0-" .. itemId .. "-1")
+			return if view ~= nil then (api.toAttributes(view, def)) else nil
+		end)
+		return if ok then result else nil
+	end
+
+	-- Appends arrived entries to custody, weapons and shields each up to their own limit together with the chest. Bad
+	-- entries are dropped: that unit rolls fresh later.
+	function store.importStash(player: any, weapons: any)
+		if type(weapons) ~= "table" then
+			return
+		end
+		local room = { [false] = limits.imports, [true] = limits.shields }
+		for _, unit in ipairs(stashed(player)) do
+			room[isShield(unit.itemId)] -= 1
+		end
+		local now = pools[player]
+		local custody = if now ~= nil then table.clone(now.custody) else {}
+		local before = #custody
+		for _, row in ipairs(deps.rows) do
+			local shields = isShield(row.id)
+			local list = weapons[row.id]
+			for _, raw in ipairs(if type(list) == "table" then list else {}) do
+				if room[shields] <= 0 then
+					break
+				end
+				local attributes = store.importedAttributes(row.id, raw)
+				if attributes ~= nil then
+					room[shields] -= 1
+					table.insert(custody, { from = "", itemId = row.id, attributes = attributes })
+				end
+			end
+		end
+		if #custody > before then
+			pools[player] = { loose = if now ~= nil then now.loose else {}, custody = custody }
+		end
+	end
+
+	-- Empties custody. The chest belongs to the ledger.
+	function store.clearStash(player: any)
+		local now = pools[player]
+		if now ~= nil and #now.custody > 0 then
+			pools[player] = { loose = now.loose, custody = {} }
+		end
 	end
 
 	-- What the pools hold, oldest first, as copies.
@@ -851,7 +1161,8 @@ function WeaponLedger.new(deps: any): any
 		}
 	end
 
-	-- Forgets the pools and the last swing. The serials go on, and so do the records in ground bags.
+	-- Forgets the pools and the last swing. The serials go on, and so do the records in ground bags. Required after a
+	-- restore of the ledger (see "Chest and travel").
 	function store.resetOutside(player: any)
 		pools[player] = nil
 		swung[player] = nil
@@ -861,7 +1172,7 @@ function WeaponLedger.new(deps: any): any
 		swung[player] = nil
 		warned[player] = nil
 		pools[player] = nil
-		finding[player] = nil
+		context[player] = nil
 	end
 
 	return store

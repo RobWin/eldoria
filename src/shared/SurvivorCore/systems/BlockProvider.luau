@@ -12,12 +12,15 @@
 	                            nothing installed or an error = false (fails closed).
 
 	Directional melee prototype (docs/DIRECTIONAL-MELEE.md), a second, optional slot:
-	setDirectional(rules, guard)  rules: DirectionalMeleeRules; guard(player) -> ("shield" | "sword", identity) or nil:
-	                            what the player can block with now, MUST NOT yield. setDirectional(nil) clears.
+	setDirectional(rules, guard, attack?)  rules: DirectionalMeleeRules; guard(player) -> ("shield" | "sword", identity)
+	                            or nil: what the player can block with now; attack(player) -> direction or nil: where the
+	                            blow comes from that is on its way to him, for the POSE of the guard only. Neither may
+	                            yield. setDirectional(nil) clears.
 	directionalRules() -> rules?  nil = prototype off.
 	guard(player) -> (kind?, key?)  what the player can block with; key names the exact worn piece. Prototype off:
 	                            only hasShield counts, and every shield has the same key. An error or a malformed
 	                            answer = nil (fails closed).
+	attackDirection(player) -> direction?  what `attack` answered; nil without it, after an error or for a non-string.
 ]]
 
 local BlockProvider = {}
@@ -33,22 +36,14 @@ local REQUIRED = {
 	"inArc",
 	"absorb",
 }
-local REQUIRED_DIRECTIONAL = {
-	"isGuard",
-	"newState",
-	"wish",
-	"settle",
-	"raise",
-	"lower",
-	"protectingDirection",
-	"guardThrough",
-}
+local REQUIRED_DIRECTIONAL = { "newState", "raise", "lower", "protects", "mirror", "guardThrough" }
 
 local currentRules: any = nil
 local currentCfg: any = nil
 local currentHasShield: ((any) -> any)? = nil
 local currentDirectional: any = nil
 local currentGuard: ((any) -> (any, any))? = nil
+local currentAttack: ((any) -> any)? = nil
 
 function BlockProvider.set(rules: any, cfg: any, hasShield: any)
 	if rules == nil then
@@ -78,24 +73,36 @@ function BlockProvider.hasShield(player: any): boolean
 	return ok and answer == true
 end
 
-function BlockProvider.setDirectional(rules: any, guard: any)
+function BlockProvider.setDirectional(rules: any, guard: any, attack: any)
 	if rules == nil then
-		currentDirectional, currentGuard = nil, nil
+		currentDirectional, currentGuard, currentAttack = nil, nil, nil
 		return
 	end
-	if type(rules) ~= "table" or type(guard) ~= "function" then
-		error("BlockProvider.setDirectional expects (rules table, guard function) or nil", 2)
+	if
+		type(rules) ~= "table"
+		or type(guard) ~= "function"
+		or (attack ~= nil and type(attack) ~= "function")
+	then
+		error("BlockProvider.setDirectional expects (rules table, guard function, attack function?) or nil", 2)
 	end
 	for _, name in ipairs(REQUIRED_DIRECTIONAL) do
 		if type(rules[name]) ~= "function" then
 			error("BlockProvider.setDirectional: rules." .. name .. " must be a function", 2)
 		end
 	end
-	currentDirectional, currentGuard = rules, guard
+	currentDirectional, currentGuard, currentAttack = rules, guard, attack
 end
 
 function BlockProvider.directionalRules(): any
 	return currentDirectional
+end
+
+function BlockProvider.attackDirection(player: any): string?
+	if currentAttack == nil then
+		return nil
+	end
+	local ok, direction = pcall(currentAttack, player)
+	return if ok and type(direction) == "string" then direction else nil
 end
 
 function BlockProvider.guard(player: any): (string?, string?)

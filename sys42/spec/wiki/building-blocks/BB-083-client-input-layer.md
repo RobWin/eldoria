@@ -4,7 +4,7 @@ type: "building-block"
 title: "Client input layer"
 status: "draft"
 created: "2026-12-28"
-updated: "2026-12-29"
+updated: "2026-12-30"
 sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
 related: ["[[BB-069-mouse-aim-movement-and-cursor-panels]]"]
 tags: ["building-block","client","input","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Turns keys and gamepad buttons into named actions for the client scripts. Client presentation and intent only: the scripts send the same remotes as before (with the combat prototype also `ComboIntent`) and the server decides. `InputMap` is the key map (pure data with a check for conflicts), `InputRules` decides when a context is on, which open panel Back closes and which button is selected first. `EldoriaInput` creates the contexts Gameplay, Menus, Back and Items (inventory, equipment and loot windows) and keeps the list of open panels. While an items window is open with a gamepad it switches the proximity prompts off, as the only writer of `ProximityPromptService.Enabled`. On the gamepad it sets every proximity prompt to button Y on this client, and Y uses the shown prompt, otherwise it opens the inventory; each press has one owner (prompt, items window or inventory) until it is released. The lid prompt of an open searchable container is switched off locally in gamepad mode, so Y searches; a gamepad player cannot close it. `EldoriaTouchHud` draws the touch buttons, the small quest panel and the menu (also for the gamepad); its rectangles are pure functions of `UiLayout`. `DirectionInput` (with the pure rule `DirectionIntent`) gives the directional sword prototype its attack and guard direction: with keyboard and mouse from the keys A, D and W held at the call, with gamepad and touch from stick or swipe; see docs/DIRECTIONAL-MELEE.md. The key and button tables are in docs/CONTROLS.md.
+Turns keys and gamepad buttons into named actions for the client scripts. Client presentation and intent only: the scripts send the same remotes as before (with the combat prototype also `ComboIntent`) and the server decides. `InputMap` is the key map (pure data with a check for conflicts), `InputRules` decides when a context is on, which open panel Back closes and which button is selected first. `EldoriaInput` creates the contexts Gameplay, Menus, Back and Items (inventory, equipment and loot windows) and keeps the list of open panels. While an items window is open with a gamepad it switches the proximity prompts off, as the only writer of `ProximityPromptService.Enabled`. On the gamepad it sets every proximity prompt to button Y on this client, and Y uses the shown prompt, otherwise it opens the inventory; each press has one owner (prompt, items window or inventory) until it is released. The lid prompt of an open searchable container is switched off locally in gamepad mode, so Y searches; a gamepad player cannot close it. `EldoriaTouchHud` draws the touch buttons, the small quest panel and the menu (also for the gamepad); its rectangles are pure functions of `UiLayout`. `DirectionInput` (with the pure rule `DirectionIntent`) gives the directional sword prototype its attack direction (blocking has none; the direction ring hides meanwhile): with keyboard and mouse from the keys A, D and W held at the call, with gamepad and touch from stick or swipe; see docs/DIRECTIONAL-MELEE.md. The key and button tables are in docs/CONTROLS.md.
 
 ## Interfaces
 

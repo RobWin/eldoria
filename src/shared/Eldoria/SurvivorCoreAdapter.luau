@@ -1109,7 +1109,7 @@ end
 	together with a test.
 ]]
 
--- The 19 enemy archetype templates in EldoriaServer (config.Template; a static test keeps the
+-- The 24 enemy archetype templates in EldoriaServer (config.Template; a static test keeps the
 -- two lists equal).
 Adapter.ENEMY_TEMPLATES = {
 	"Bandit",
@@ -1124,13 +1124,18 @@ Adapter.ENEMY_TEMPLATES = {
 	"Kobold",
 	"Minotaur",
 	"Mushroom",
+	"Necromancer",
 	"OrcRaider",
+	"OrcShaman",
+	"ShadowCultist",
 	"Skeleton",
+	"SkeletonArcher",
 	"Slime",
 	"StoneCreature",
 	"WildBoar",
 	"Wolf",
 	"YoungWyvern",
+	"Zombie",
 }
 
 -- Config.override("Achievements", ...) delta (vendor shared/AchievementsConfig.luau): no vendor

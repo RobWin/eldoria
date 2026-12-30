@@ -44,6 +44,7 @@ import orc_body as orc  # noqa: E402
 import human_body as hb  # noqa: E402
 import human_bandit as hbn  # noqa: E402
 import kit_split as ks  # noqa: E402  (naming, ratio)
+from luau_text import lua  # noqa: E402  (export_robelior_kit.py takes it from here)
 
 REPO = HERE.parents[2]
 RACE, LABEL, BODY = "bandit", "Bandit", "reference"
@@ -51,7 +52,6 @@ ATTR = "EldoriaBake"
 MAX_FILE_BYTES = 20_000_000  # Roblox import limits, as export_hero.py
 MAX_MESH_TRIANGLES = 20_000
 MAX_SOURCE_CHARS = 200_000  # Script.Source
-COLUMN_WIDTH = 110  # stylua.toml: the manifest is written as stylua formats it
 SLOTS = ("body", "face", "beard", "hairstyle", "headgear", "outfit", "legs", "shins", "footwear")
 B = hbn.PREFIX
 
@@ -355,30 +355,6 @@ def check_glb(path, expected):
 
 
 # --------------------------------------------------------------------------- manifest
-def lua(v, indent=0, used=0):
-    """Luau literal as stylua leaves it: tables of tables expanded, plain lists on one line while they fit.
-    used: characters already on the line behind the indentation (key and trailing comma)."""
-    if isinstance(v, str):
-        return json.dumps(v)
-    if isinstance(v, (int, float)):
-        return repr(round(v, 4) + 0)
-    if not v:
-        return "{}"
-    pad = "\t" * (indent + 1)
-    if isinstance(v, (list, tuple)):
-        if all(isinstance(x, (str, int, float)) for x in v):
-            line = "{ " + ", ".join(lua(x) for x in v) + " }"
-            if indent * 4 + used + len(line) <= COLUMN_WIDTH:
-                return line
-        items = [f"{pad}{lua(x, indent + 1, 1)}," for x in v]
-    else:
-        items = []
-        for k, x in v.items():
-            key = k if k.isidentifier() else f"[{json.dumps(k)}]"
-            items.append(f"{pad}{key} = {lua(x, indent + 1, len(key) + 4)},")
-    return "\n".join(["{", *items, "\t" * indent + "}"])
-
-
 def make_manifest(glb_name, rows, names, objects, items, cf, worst, tris):
     scale = hb.BODY_TYPES[BODY]
     base = {p: items[hb.head_name("plain") if p == "Head" else "Human_" + p] for p in hb.PARTS}

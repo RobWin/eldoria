@@ -26,7 +26,8 @@
 	absorb(state, now, energy, raw, cfg) -> (cost, broke)
 	                                     call for a blocked hit. When the cost uses up the Energy the
 	                                     guard breaks: shield down, brokenUntil = now + breakSeconds.
-	                                     The hit that breaks the guard is still blocked.
+	                                     The hit that breaks the guard is still blocked. With energyPerDamage 0
+	                                     (directional prototype) a hit costs nothing and never breaks it.
 	validate(cfg) -> { string }          sorted problems, empty = valid
 ]]
 
@@ -136,7 +137,7 @@ function BlockRules.absorb(
 	cfg: any
 ): (number, boolean)
 	local cost = raw * cfg.energyPerDamage
-	if energy - cost > 0 then
+	if cfg.energyPerDamage == 0 or energy - cost > 0 then
 		return cost, false
 	end
 	BlockRules.lower(state)

@@ -43,7 +43,9 @@ local cases: { Case } = {
 	{
 		name = "supplyloot: each figure people drops at 10 percent",
 		run = function(s)
-			for _, template in { "OrcRaider", "DwarfOutlaw", "ElfRogue" } do
+			for _, template in
+				{ "OrcRaider", "DwarfOutlaw", "ElfRogue", "OrcShaman", "ShadowCultist", "Necromancer" }
+			do
 				check(s.loot.DROP_CHANCE[template] == 0.1, "rate of " .. template)
 				check(s.loot.rollEnemyDrop(template, 0.099) == "Bandage", template .. " under 0.1")
 				check(s.loot.rollEnemyDrop(template, 0.1) == nil, template .. " 0.1 is exclusive")
@@ -65,7 +67,7 @@ local cases: { Case } = {
 			end
 			check(math.abs(share("Bandit") - 0.2) < 0.001, "bandit share " .. share("Bandit"))
 			check(math.abs(share("Goblin") - 0.1) < 0.001, "goblin share " .. share("Goblin"))
-			for _, template in { "Skeleton", "Kobold", "Wolf", "" } :: { any } do
+			for _, template in { "Skeleton", "Zombie", "SkeletonArcher", "Kobold", "Wolf", "" } :: { any } do
 				check(s.loot.rollEnemyDrop(template, 0) == nil, "no drop for " .. tostring(template))
 			end
 			check(s.loot.rollEnemyDrop(nil, 0) == nil, "no template")

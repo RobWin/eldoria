@@ -82,8 +82,9 @@ for (const {slug, script: name, top, cap = 16000, uploaded = '2026-12-29'} of FA
   test(`${slug}: hands empty and the weapon note is honest`, () => {
     assert.deepEqual(spec.weapons, []);
     assert.ok(!spec.meshes.some(m => m.r15Part.endsWith('Hand') && m.slot !== 'body'), 'only body meshes on the hands');
-    if (slug === 'goblin' || slug === 'kobold') assert.match(spec.weaponNote, /at runtime \(src\/server\/EnemyWeapons\.luau/);
-    else assert.doesNotMatch(spec.weaponNote, /runtime|EnemyWeapons/);
+    if (slug === 'zombie') assert.match(spec.weaponNote, /the game attaches none \(no entry for template Zombie in src\/server\/EnemyWeapons\.luau\)/);
+    else assert.match(spec.weaponNote, /at runtime \(src\/server\/EnemyWeapons\.luau/);
+    assert.ok(script.includes(`weapon_note="${spec.weaponNote}"`), 'spec and generator agree');
   });
 
   test(`${slug}: parts file header, real meshes, honest states`, () => {
@@ -121,7 +122,8 @@ for (const {slug, script: name, top, cap = 16000, uploaded = '2026-12-29'} of FA
     assert.match(script, new RegExp(`DEFAULT_PRESET = "${race}_uncommon"`));
   });
 
-  const wired = slug === 'goblin' || slug === 'kobold';
+  // All eight are wired behind the switch; only goblin and kobold had a Studio playtest (with the previous meshes).
+  const playtested = slug === 'goblin' || slug === 'kobold';
   test(`${slug}: sidecar, spec and catalog state the upload and the wiring honestly`, () => {
     const side = json(`assets/catalog/models/${id}.json`);
     const current = side.ids.filter(i => i.state === 'current');
@@ -131,18 +133,27 @@ for (const {slug, script: name, top, cap = 16000, uploaded = '2026-12-29'} of FA
     const wiredData = read('src/server/EnemyRigData.luau');
     for (const {name, id: assetId} of current) {
       assert.match(catalog, new RegExp(`\\| ${name} \\| ${assetId} \\| [0-9a-f]{16} \\|`));
-      assert.equal(wiredData.includes(`assetId = ${assetId},`), wired, name);
+      assert.ok(wiredData.includes(`id = "${name}", assetId = ${assetId},`), name);
     }
     for (const {id: assetId} of side.ids.filter(i => i.state === 'superseded')) assert.ok(!wiredData.includes(`assetId = ${assetId},`), assetId);
     assert.deepEqual(side.realms, []);
     assert.equal(side.category, 'character-body');
     assert.equal(side.parts, `assets/characters/robelior-${slug}.parts.json`);
     assert.match(side.notes, new RegExp(`Uploaded ${uploaded}`));
-    assert.match(side.notes, wired ? /EldoriaEnemyRigs \(default off\).*Studio playtest in a throwaway place 2026-12-29/ : /Uploaded only: not wired into the game/);
-    assert.match(spec.status, wired ? /EldoriaEnemyRigs \(default off\)/ : /not wired into the game/);
+    for (const text of [spec.status, spec.weaponNote, side.notes]) {
+      assert.match(text, /EldoriaEnemyRigs \(default off\)/);
+      assert.doesNotMatch(text, /not wired|Uploaded only/);
+    }
     assert.match(spec.status, new RegExp(`uploaded ${uploaded}, loaded in a Studio edit view \\(static\\)`));
     assert.doesNotMatch(spec.status + side.notes, /previous head version/);
-    if (wired) for (const text of [spec.status, spec.weaponNote, side.notes]) assert.match(text, /with the previous v2 meshes.*current uploaded meshes were not playtested/);
+    if (playtested) {
+      assert.match(side.notes, /Studio playtest in a throwaway place 2026-12-29/);
+      for (const text of [spec.status, spec.weaponNote, side.notes]) assert.match(text, /with the previous v2 meshes.*current uploaded meshes were not playtested/);
+    } else {
+      assert.match(spec.status, /rig and clips not Studio-tested/);
+      for (const text of [spec.weaponNote, side.notes]) assert.match(text, /not playtested/i);
+      for (const text of [spec.status, spec.weaponNote, side.notes]) assert.doesNotMatch(text, /Studio playtest/);
+    }
     assert.match(side.notes, /Claude worker, 2026-12-29/);
     assert.ok(json('assets/catalog/catalog-pictures.json')[id].design.crop.length === 4);
   });

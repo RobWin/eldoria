@@ -256,7 +256,7 @@ MODEL = TC.Model(D, dict(
     current_ids=True, helpers="enemy_toy_robe.py, enemy_common.py",
     tier_note="names follow the item rarities (src/shared/Eldoria/UiTheme.luau); palettes are TIERS in the generator. Uncommon is the default and the colours of the sheet; Common is dull without goggles and shoulder pads.",
     description="Enemy Orc shaman in the blocky toy style of the owner's enemy overview sheet: green head shaped like the player head with brows, smirk and tusks, black hair, goggles on the forehead, purple robe with gold trim and pointed collar, layered pads, belt with pouch and vials, long skirt with tabard, cape with emblem, dark boots. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, hair and goggles reach higher; hands empty.",
-    weapon_note="hands stay empty, the skull staff of the sheet is not baked and nothing attaches one. This model is not wired into the game.",
+    weapon_note="hands stay empty, the skull staff of the sheet is not baked; the game attaches a dagger at runtime (src/server/EnemyWeapons.luau, template OrcShaman); enemies have no spells and no staff, so it fights in melee. This model is wired behind the switch EldoriaEnemyRigs (default off), melee only; not playtested.", wired=True,
 ))
 build_meshes, check = MODEL.build_meshes, MODEL.check
 

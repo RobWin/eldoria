@@ -67,7 +67,7 @@ local function finite(value: any): boolean
 end
 
 function EnemyClipSelector.set(enemyType: string?): typeof(HUMAN)
-	return if enemyType == "Skeleton" then ZOMBIE else HUMAN
+	return if enemyType == "Skeleton" or enemyType == "Zombie" then ZOMBIE else HUMAN
 end
 
 function EnemyClipSelector.newState(idleOffset: number?): State

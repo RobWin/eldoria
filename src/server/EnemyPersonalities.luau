@@ -4,7 +4,7 @@
 	a personality per enemy type and per boss. ALL NUMBERS ARE PLACEHOLDERS until playtests.
 
 	senses  fov      degrees in front in which it sees (its range is the AggroRange of the enemy type)
-	        near     studs in which it notices somebody in any direction
+	        near     studs in which it notices somebody in any direction (a crouched one it does not know: 0.4 of it)
 	        hearing  studs at which it hears a sprinting player (walking: 0.4 of it)
 	        memory   seconds it remembers where it last saw somebody
 	        reaction seconds of looking until it is sure, at half of its sight range
@@ -234,6 +234,86 @@ EnemyPersonalities.byTemplate = {
 		},
 		formation = "line",
 		duties = { "sentry", "patrol", "patrol", "sentry" },
+	}),
+	-- Dull and tireless: walks at whoever it notices and swings heavily. Never runs, never warns.
+	Zombie = personality({
+		senses = { fov = 120, near = 8, hearing = 20, memory = 16, reaction = 1.2 },
+		drives = { aggression = 0.8, patience = 0.1, caution = 0, courage = 1, teamwork = 0.2 },
+		keep = 7,
+		pace = { patrol = 0.35, chase = 1.05 },
+		moves = { heavy = 3, strike = 2 },
+		combo = 0.1,
+		combos = {
+			{ weight = 2, moves = { "strike" } },
+			{ weight = 1, moves = { "heavy" } },
+		},
+		formation = "swarm",
+		duties = { "wander", "wander", "sentry" },
+	}),
+	-- Melee until bows exist for enemies: watchful, keeps to the edge of the fight and stabs quickly.
+	SkeletonArcher = personality({
+		senses = { fov = 170, near = 10, hearing = 24, memory = 18, reaction = 0.7 },
+		drives = { aggression = 0.5, patience = 0.65, caution = 0.45, courage = 1, teamwork = 0.7 },
+		keep = 13,
+		pace = { patrol = 0.45, chase = 1.15 },
+		moves = { quick = 3, strike = 2 },
+		combo = 0.15,
+		combos = {
+			{ weight = 2, moves = { "quick" } },
+			{ weight = 1, moves = { "strike" } },
+		},
+		formation = "encircle",
+		duties = { "sentry", "patrol", "sentry", "wander" },
+	}),
+	-- Melee until spells exist for enemies: calls the raiders and stays behind them.
+	OrcShaman = personality({
+		senses = { fov = 160, hearing = 30, memory = 14, reaction = 0.6 },
+		drives = { aggression = 0.45, patience = 0.7, caution = 0.55, courage = 0.6, teamwork = 0.9 },
+		flees = 0.15,
+		keep = 13,
+		moves = { strike = 3, quick = 2, heavy = 1 },
+		combo = 0.15,
+		combos = {
+			{ weight = 2, moves = { "quick" } },
+			{ weight = 1, moves = { "strike" } },
+		},
+		formation = "encircle",
+		calls = true,
+		voice = "orc",
+		duties = { "sentry", "wander", "sentry" },
+	}),
+	-- Fanatic with a knife: feints, stabs fast and does not run.
+	ShadowCultist = personality({
+		senses = { fov = 170, near = 11, hearing = 30, memory = 14, reaction = 0.5 },
+		drives = { aggression = 0.7, patience = 0.5, caution = 0.3, courage = 0.95, teamwork = 0.75 },
+		keep = 11,
+		moves = { quick = 4, feint = 2, strike = 1 },
+		combo = 0.25,
+		combos = {
+			{ weight = 2, moves = { "quick", "quick" } },
+			{ weight = 1, moves = { "strike" } },
+		},
+		formation = "pincer",
+		calls = true,
+		voice = "human",
+		duties = { "patrol", "sentry", "patrol", "wander" },
+	}),
+	-- Melee until spells exist for enemies: patient, waits behind the dead and strikes hard when somebody is close.
+	Necromancer = personality({
+		senses = { fov = 170, near = 10, hearing = 28, memory = 24, reaction = 0.7 },
+		drives = { aggression = 0.4, patience = 0.85, caution = 0.6, courage = 0.9, teamwork = 0.8 },
+		keep = 14,
+		pace = { patrol = 0.4, chase = 1.1 },
+		moves = { strike = 3, heavy = 2, quick = 1 },
+		combo = 0.1,
+		combos = {
+			{ weight = 2, moves = { "strike" } },
+			{ weight = 1, moves = { "quick" } },
+		},
+		formation = "line",
+		calls = true,
+		voice = "undead",
+		duties = { "sentry", "sentry", "wander" },
 	}),
 	GiantRat = personality({
 		senses = { fov = 220, near = 12, hearing = 35, memory = 4, reaction = 0.4 },
