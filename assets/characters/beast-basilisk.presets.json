@@ -1,0 +1,92 @@
+{
+ "generatedBy": "tools/gen/creatures/toy/enemy_basilisk.py --write",
+ "kit": "enemy-beasts",
+ "tiers": "names follow the item rarities; Uncommon is the default and has the colours of the owner's sheet",
+ "presets": [
+  {
+   "id": "basilisk_common",
+   "creature": "basilisk",
+   "tier": "Common",
+   "maxTriangles": 10000,
+   "palette": {
+    "green": "#6b7148",
+    "light": "#858a5c",
+    "dark": "#535838",
+    "web": "#5d6140",
+    "cream": "#d8c49a",
+    "cream2": "#c0aa7e",
+    "gold": "#b99a62",
+    "ink": "#17141a",
+    "gem": "#c98a22",
+    "eye": "#ffd24a"
+   },
+   "options": [
+    "plain"
+   ]
+  },
+  {
+   "id": "basilisk_uncommon",
+   "creature": "basilisk",
+   "tier": "Uncommon",
+   "maxTriangles": 10000,
+   "palette": {
+    "green": "#4a7260",
+    "light": "#64917a",
+    "dark": "#38594b",
+    "web": "#456f60",
+    "cream": "#ecc993",
+    "cream2": "#d9b37c",
+    "gold": "#e6a530",
+    "ink": "#17141a",
+    "gem": "#c98a22",
+    "eye": "#ffd24a"
+   },
+   "options": []
+  },
+  {
+   "id": "basilisk_rare",
+   "creature": "basilisk",
+   "tier": "Rare",
+   "maxTriangles": 10000,
+   "palette": {
+    "green": "#2f5a86",
+    "light": "#4a7fae",
+    "dark": "#22446a",
+    "web": "#2c6f96",
+    "cream": "#e6dcc4",
+    "cream2": "#cdbf9f",
+    "gold": "#eab13a",
+    "ink": "#17141a",
+    "gem": "#59d8ff",
+    "eye": "#8af0ff"
+   },
+   "options": [
+    "collar",
+    "glow"
+   ]
+  },
+  {
+   "id": "basilisk_legendary",
+   "creature": "basilisk",
+   "tier": "Legendary",
+   "maxTriangles": 10000,
+   "palette": {
+    "green": "#4a3563",
+    "light": "#6a4e89",
+    "dark": "#33244a",
+    "web": "#7a2f66",
+    "cream": "#ecd0a0",
+    "cream2": "#cfae78",
+    "gold": "#f4b838",
+    "ink": "#17141a",
+    "gem": "#ff4a3c",
+    "eye": "#ff6a30"
+   },
+   "options": [
+    "collar",
+    "glow",
+    "spikes"
+   ]
+  }
+ ]
+}

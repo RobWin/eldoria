@@ -1,0 +1,90 @@
+{
+ "generatedBy": "tools/gen/creatures/toy/enemy_giant_spider.py --write",
+ "kit": "enemy-beasts",
+ "tiers": "names follow the item rarities; Uncommon is the default and has the colours of the owner's sheet",
+ "presets": [
+  {
+   "id": "giant_spider_common",
+   "creature": "giant_spider",
+   "tier": "Common",
+   "maxTriangles": 6000,
+   "palette": {
+    "dark": "#564d47",
+    "dark2": "#443c37",
+    "purple": "#6a5570",
+    "purple2": "#524258",
+    "gold": "#9a7444",
+    "bone": "#d9c8a8",
+    "ink": "#17141a",
+    "eye": "#f09a2a",
+    "pupil": "#a8380c",
+    "gem": "#6fe0ff"
+   },
+   "options": [
+    "plain"
+   ]
+  },
+  {
+   "id": "giant_spider_uncommon",
+   "creature": "giant_spider",
+   "tier": "Uncommon",
+   "maxTriangles": 6000,
+   "palette": {
+    "dark": "#4b474c",
+    "dark2": "#3a363b",
+    "purple": "#67397f",
+    "purple2": "#4d2b63",
+    "gold": "#e0a02c",
+    "bone": "#f0dfc0",
+    "ink": "#17141a",
+    "eye": "#ffa012",
+    "pupil": "#cc3408",
+    "gem": "#6fe0ff"
+   },
+   "options": []
+  },
+  {
+   "id": "giant_spider_rare",
+   "creature": "giant_spider",
+   "tier": "Rare",
+   "maxTriangles": 6000,
+   "palette": {
+    "dark": "#3b4454",
+    "dark2": "#2c3442",
+    "purple": "#22688a",
+    "purple2": "#194d6b",
+    "gold": "#e6b23c",
+    "bone": "#f0dfc0",
+    "ink": "#17141a",
+    "eye": "#5fe8ff",
+    "pupil": "#0c5c9c",
+    "gem": "#8af4ff"
+   },
+   "options": [
+    "gem"
+   ]
+  },
+  {
+   "id": "giant_spider_legendary",
+   "creature": "giant_spider",
+   "tier": "Legendary",
+   "maxTriangles": 6000,
+   "palette": {
+    "dark": "#2c2a30",
+    "dark2": "#201e24",
+    "purple": "#a32230",
+    "purple2": "#741824",
+    "gold": "#f2b636",
+    "bone": "#f0dfc0",
+    "ink": "#17141a",
+    "eye": "#ff5a2a",
+    "pupil": "#7a0808",
+    "gem": "#ff8a3c"
+   },
+   "options": [
+    "gem",
+    "spikes"
+   ]
+  }
+ ]
+}

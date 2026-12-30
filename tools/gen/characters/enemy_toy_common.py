@@ -25,7 +25,7 @@ from toy_lib import A, Block, ball, box, plate, sweep
 import enemy_common as EC
 
 MAX_MESH_TRIANGLES, MAX_TOTAL_TRIANGLES = 8000, 16000
-SLOT_ORDER = ["body", "head", "ears", "hair", "eyes", "face", "hood", "goggles", "torso", "mantle", "cape", "shoulders", "bracers", "belt", "tasset", "accessory", "boots"]
+SLOT_ORDER = ["body", "head", "ears", "hair", "eyes", "face", "hood", "goggles", "torso", "mantle", "cape", "shoulders", "bracers", "belt", "tasset", "accessory", "boots", "horns", "crown"]
 MANDATORY = ("body", "head", "face")
 # Part scales (w, h, d) before the heights are fitted to the head-top target: big head, short legs, chunky limbs.
 BASE_SCALES = {"Head": (1.15, 1.15, 1.1), "UpperTorso": (.85, .95, .9), "LowerTorso": (.9, .9, .9), "UpperArm": (.85, .9, .85), "LowerArm": (.85, .85, .85),
@@ -518,15 +518,21 @@ class Model:
     weapon_note, description, script (file name), target (head top), extra_tops (slot names whose tops are reported); optional maxTriangles (total cap of this model,
     default MAX_TOTAL_TRIANGLES), extra_check(rig, meshes), run on every checked preset, wired (in src/server/EnemyRigData.luau behind the switch
     EldoriaEnemyRigs), seen (default True: the uploaded static Models were loaded in a Studio edit view), current_ids (default False: the status says that the uploaded ids are the previous head version; True: they are the current meshes), uploaded (default True; False: nothing was uploaded and
-    no Studio claim is made), upload_date (default 2026-12-29: day of the upload) and played (sentence about a Studio playtest of a wired model, replaces "rig and clips not Studio-tested")."""
+    no Studio claim is made), upload_date (default 2026-12-29: day of the upload) and played (sentence about a Studio playtest of a wired model, replaces "rig and clips not Studio-tested").
+    Also optional, the defaults are those of the first eight families: review_date (day of the worker's render review), sheet (sheet id of the parts), test (test file named in
+    the spec), stand_arms (arm angles of the review renders), figure (class derived from Figure) and base_scales: the kit is modelled on R.Rig(base_scales) and R.place carries it
+    onto R.Rig(scales); scales must be base_scales times one common factor."""
 
     def __init__(self, D, cfg):
         self.D, self.c = D, cfg
+        self.review_date, self.sheet = cfg.get("review_date", "2026-12-29"), cfg.get("sheet", "enemy-humanoids-20261229")
+        self.test, self.stand_arms = cfg.get("test", "tests/enemy-toy.test.mjs"), cfg.get("stand_arms", STAND_POSE_ARMS)
+        self.figure, self.base_scales = cfg.get("figure", Figure), cfg.get("base_scales", cfg["scales"])
         self.cap = cfg.get("maxTriangles", MAX_TOTAL_TRIANGLES)
         self.preset_ids = list(cfg["presets"])
 
     def build_kit(self, rig, picked):
-        g = Figure(rig)
+        g = self.figure(rig)
         kit = R.Kit()
         for pid in picked:
             fn, opt = self.c["builders"][pid]
@@ -534,7 +540,7 @@ class Model:
         return kit
 
     def part_mesh_names(self):
-        rig = R.Rig(self.c["scales"])
+        rig = R.Rig(self.base_scales)
         self.c["palette"].update(self.c["tiers"][self.c["presets"][self.c["default"]][0]])
         out = {}
         for pid in self.c["builders"]:
@@ -552,7 +558,8 @@ class Model:
         c["palette"].clear()
         c["palette"].update(c["tiers"][preset["tier"]])
         rig = R.Rig(c["scales"])
-        meshes = self.D.X.bake_kit(self.build_kit(rig, picked), rig, rig)
+        base = rig if self.base_scales is c["scales"] else R.Rig(self.base_scales)
+        meshes = self.D.X.bake_kit(self.build_kit(base, picked), base, rig)
         rig.picked = picked
         EC.check_part_meshes(preset, parts, picked, meshes)
         return rig, meshes, preset
@@ -596,12 +603,12 @@ class Model:
         parts = []
         for pid in c["builders"]:
             if pid in default:
-                blender = {"state": "done", "blend": c["blend_rel"], "evidence": "Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on 2026-12-29 (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."}
+                blender = {"state": "done", "blend": c["blend_rel"], "evidence": f"Built in Blender and reviewed on front, side, rear and three-quarter renders against the owner's sheet by the Claude worker on {self.review_date} (not by the owner); in the .blend of the default preset. For the upload state see states.uploaded."}
             else:
-                blender = {"state": "in-progress", "evidence": "Built by the Claude worker on 2026-12-29 for another tier; its meshes are not in the default .blend and it was not render-reviewed on its own."}
+                blender = {"state": "in-progress", "evidence": f"Built by the Claude worker on {self.review_date} for another tier; its meshes are not in the default .blend and it was not render-reviewed on its own."}
             parts.append({"id": pid, "slot": pid.split(".")[0], "fits": [c["race"]],
                           "fitting": {c["race"]: f"Own R15 rig R.Rig(SCALES) with the head part top at {c['target']} studs, built in final studs, no post-scaling; mesh origins at the R15 part centres; see assets/specs/{c['id']}.json."},
-                          "sheet": "enemy-humanoids-20261229", "note": c["notes"][pid], "owner": "enemies", "meshes": names[pid],
+                          "sheet": self.sheet, "note": c["notes"][pid], "owner": "enemies", "meshes": names[pid],
                           "states": {"blender": blender, "uploaded": uploaded if any(pid in ids for _, ids in c["presets"].values()) else {"state": "none"}, "usable": {"state": "none"}}})
         self._dump(c["parts_rel"], {**head, "parts": parts})
         pres = []
@@ -639,7 +646,7 @@ class Model:
             "base": {"status": "PROVISIONAL", "sourceCommit": EC.DEPS_COMMIT, "sourceBranch": "feat/robelior-characters", "blobHashes": dict(sorted(EC.EXPECTED_BLOBS.items())),
                      "reused": ["R15 rig and frame (robelior_human.Rig with the own SCALES, Frame, Kit, fist)", "bake_kit (export_robelior_kit)", "toy helpers (toy_lib)"], "newlyBuilt": ["all other meshes"]},
             "sharedHead": {"sourceCommit": HEAD_COMMIT, "blobHashes": dict(sorted(HEAD_BLOBS.items())), "module": "robelior_head.Form (widths lower = upper = 1)",
-                           "reused": ["head form, brows, smirk mouth, front laying (on)"], "lighter": ["head mesh", "eyes", "neck"], "crownLiftStuds": round(Figure(rig).lift, 4)},
+                           "reused": ["head form, brows, smirk mouth, front laying (on)"], "lighter": ["head mesh", "eyes", "neck"], "crownLiftStuds": round(self.figure(rig).lift, 4)},
             "tierPalette": {"tier": preset["tier"], "tiers": c["tiers"]},
             "partsFile": c["parts_rel"], "presetsFile": c["presets_rel"], "preset": preset["id"], "presets": summaries,
             "referenceRig": "assets/specs/r15-reference-rig.json (joint pivots = its *RigAttachment positions multiplied by partScales)",
@@ -654,7 +661,7 @@ class Model:
             "partScales": {p: [round(x, 6) for x in rig.s[p]] for p in D.PARTS},
             "jointPivotsStuds": {p: rob(v) for p, v in rig.pivot.items()}, "partCentresStuds": {p: rob(v) for p, v in rig.centre.items()},
             "r15Parts": list(D.PARTS), "weapons": [], "weaponNote": c["weapon_note"],
-            "validation": f"assets prepare was NOT run; replaced by the generator asserts (15 R15 parts, feet at z = 0, head part and head mesh top {c['target']} studs, triangle caps, mesh name length, no absolute paths in the .blend) and tests/enemy-toy.test.mjs; nonManifoldEdges are measured per mesh",
+            "validation": f"assets prepare was NOT run; replaced by the generator asserts (15 R15 parts, feet at z = 0, head part and head mesh top {c['target']} studs, triangle caps, mesh name length, no absolute paths in the .blend) and {self.test}; nonManifoldEdges are measured per mesh",
             "collision": "none defined (visual parts only); for gameplay use the standard R15 hit boxes",
             "meshes": [{"name": n, "r15Part": m["key"][2], "slot": m["key"][0], "option": m["key"][1], "kind": m["key"][3], "triangles": tri[n],
                         "sizeStuds": D.X.part_info(rig, m, n)["size"], "nonManifoldEdges": EC.non_manifold_edges(D, m)} for n, m in sorted(meshes.items())],
@@ -673,7 +680,7 @@ class Model:
             ap.add_argument(k, action="store_true")
         a = ap.parse_args(argv)
         views = (a.views or "all").split(",")
-        stand = {**D.X.BASE_POSE, "LeftUpperArm": STAND_POSE_ARMS, "RightUpperArm": STAND_POSE_ARMS, "LeftLowerArm": (-6, 0, 0), "RightLowerArm": (-6, 0, 0), "LeftUpperLeg": (0, -1, 0), "RightUpperLeg": (0, -1, 0)}
+        stand = {**D.X.BASE_POSE, "LeftUpperArm": self.stand_arms, "RightUpperArm": self.stand_arms, "LeftLowerArm": (-6, 0, 0), "RightLowerArm": (-6, 0, 0), "LeftUpperLeg": (0, -1, 0), "RightUpperLeg": (0, -1, 0)}
         D.bpy.ops.wm.read_factory_settings(use_empty=True)
         if a.write_data:
             self.write_data()
