@@ -1,4 +1,4 @@
-// Axe knight (toy style, after the owner's cardboard figure): data files, spec and sidecar. Runs plain Node, no Blender.
+// Axe knight: pieces of the modular Robelior human kit (after the owner's cardboard figure). Data files, spec and sidecar. Runs plain Node, no Blender.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,38 +7,48 @@ import {fileURLToPath} from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const json = rel => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
-const R15 = ['Head', 'UpperTorso', 'LowerTorso', ...['Left', 'Right'].flatMap(s => ['UpperArm', 'LowerArm', 'Hand', 'UpperLeg', 'LowerLeg', 'Foot'].map(p => s + p))];
 const id = 'enemy-axe-knight-v1';
 const spec = json(`assets/specs/${id}.json`);
-const parts = json('assets/characters/robelior-axe-knight.parts.json').parts;
-const presets = json('assets/characters/robelior-axe-knight.presets.json').presets;
+const {parts} = json('assets/characters/robelior-axe-knight.parts.json');
+const human = json('assets/specs/robelior-human-m-v1.json');
 
-test('spec: 15 R15 parts, head top 5.3 studs, triangle caps, source present, no absolute paths', () => {
-  assert.equal(spec.id, id);
-  assert.deepEqual([...new Set(spec.meshes.map(m => m.r15Part))].sort(), [...R15].sort());
-  assert.ok(Math.abs(spec.headMeshTopStuds - 5.3) < 0.01);
-  assert.equal(spec.triangles, spec.meshes.reduce((a, m) => a + m.triangles, 0));
-  assert.ok(spec.triangles <= 19000 && spec.meshes.every(m => m.triangles <= 8000));
+test('built on the human man of the kit: same part scales and joints, so the pieces fit the player', () => {
+  assert.equal(spec.baseBody, human.id);
+  assert.deepEqual(spec.partScales, human.partScales);
+  assert.equal(spec.heightStuds, human.heightStuds);
+});
+
+test('helmet, armour and axe are separate items; every mesh is in exactly one, only the arm hair is in none', () => {
+  assert.deepEqual(Object.keys(spec.items), ['helmet', 'cuirass', 'shoulders', 'wrist_straps', 'belt', 'leg_armour', 'shoes', 'axe']);
+  const all = Object.values(spec.items).flatMap(i => i.meshes);
+  assert.equal(new Set(all).size, all.length);
+  const loose = spec.meshes.map(m => m.name).filter(n => !all.includes(n));
+  assert.ok(loose.length === 2 && loose.every(n => n.startsWith('body__axe_knight_armhair__')), String(loose));
+  for (const m of spec.meshes) {
+    assert.match(m.name, /^[a-z]+__axe_knight[a-z_]*__[A-Za-z]+__fixed$/);
+    assert.ok(m.name.length <= 63);
+    assert.equal(m.item === null ? 'body' : m.wearSlot, m.wearSlot);
+  }
+  assert.deepEqual(spec.items.axe.meshes, ['weapon__axe_knight__RightHand__fixed']);
+});
+
+test('parts file lists the same items and meshes; ids do not collide with the kit', () => {
+  assert.deepEqual(parts.map(p => [p.item, p.meshes]), Object.entries(spec.items).map(([k, v]) => [k, v.meshes]));
+  const kit = ['kit', 'clothing'].flatMap(k => json(`assets/characters/robelior-${k}.parts.json`).parts.map(p => p.id));
+  for (const p of parts) assert.ok(!kit.includes(p.id), p.id);
+});
+
+test('triangle totals add up and stay under the cap; the source exists; no absolute paths', () => {
+  assert.equal(spec.pieceTriangles, spec.meshes.reduce((a, m) => a + m.triangles, 0));
+  assert.ok(spec.triangles <= spec.maxTriangles);
   assert.ok(fs.existsSync(path.join(root, spec.source)));
   assert.doesNotMatch(JSON.stringify(spec), /[A-Za-z]:[\\/]|\/home\//);
 });
 
-test('the axe is one separate mesh on the right hand and no other gear sits on the hands', () => {
-  assert.deepEqual(spec.weapons, ['weapon__axe_knight_axe__RightHand__fixed']);
-  assert.deepEqual(spec.meshes.filter(m => m.r15Part.endsWith('Hand') && m.slot !== 'body').map(m => m.name), spec.weapons);
-});
-
-test('preset picks resolve to the parts and exactly the meshes of the spec', () => {
-  assert.deepEqual(presets.map(p => p.id), ['axe_knight_uncommon']);
-  const byId = new Map(parts.map(p => [p.id, p]));
-  const meshes = Object.values(presets[0].picks).flatMap(p => byId.get(p).meshes);
-  assert.deepEqual([...meshes].sort(), spec.meshes.map(m => m.name).sort());
-});
-
-test('nothing claims an upload or wiring that did not happen', () => {
+test('nothing claims an upload, loot or wiring that did not happen', () => {
   const side = json(`assets/catalog/models/${id}.json`);
   assert.deepEqual(side.ids, []);
-  assert.match(spec.status, /not uploaded.*not wired into the game/);
+  assert.match(spec.status, /not uploaded.*not wired into the game.*no loot entries/);
   assert.match(side.notes, /Not uploaded/);
-  for (const p of parts) assert.equal(p.states.uploaded.state, 'none');
+  for (const p of parts) assert.deepEqual([p.states.uploaded.state, p.states.usable.state], ['none', 'none']);
 });

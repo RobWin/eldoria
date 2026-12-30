@@ -25,7 +25,7 @@ from toy_lib import A, Block, ball, box, plate, sweep
 import enemy_common as EC
 
 MAX_MESH_TRIANGLES, MAX_TOTAL_TRIANGLES = 8000, 16000
-SLOT_ORDER = ["body", "head", "ears", "hair", "eyes", "face", "hood", "goggles", "torso", "mantle", "cape", "shoulders", "bracers", "belt", "tasset", "accessory", "boots", "helmet", "legs", "weapon"]
+SLOT_ORDER = ["body", "head", "ears", "hair", "eyes", "face", "hood", "goggles", "torso", "mantle", "cape", "shoulders", "bracers", "belt", "tasset", "accessory", "boots"]
 MANDATORY = ("body", "head", "face")
 # Part scales (w, h, d) before the heights are fitted to the head-top target: big head, short legs, chunky limbs.
 BASE_SCALES = {"Head": (1.15, 1.15, 1.1), "UpperTorso": (.85, .95, .9), "LowerTorso": (.9, .9, .9), "UpperArm": (.85, .9, .85), "LowerArm": (.85, .85, .85),
@@ -674,7 +674,6 @@ class Model:
         a = ap.parse_args(argv)
         views = (a.views or "all").split(",")
         stand = {**D.X.BASE_POSE, "LeftUpperArm": STAND_POSE_ARMS, "RightUpperArm": STAND_POSE_ARMS, "LeftLowerArm": (-6, 0, 0), "RightLowerArm": (-6, 0, 0), "LeftUpperLeg": (0, -1, 0), "RightUpperLeg": (0, -1, 0)}
-        stand.update(c.get("stand", {}))                       # optional own render pose, e.g. a bent weapon arm
         D.bpy.ops.wm.read_factory_settings(use_empty=True)
         if a.write_data:
             self.write_data()

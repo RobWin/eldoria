@@ -1,6 +1,6 @@
 {
   "id": "enemy-axe-knight-v1",
-  "summary": "Enemy knight with an axe in the blocky toy style, after the owner's hand-made cardboard figure: flat-topped barrel helm with an angry V-shaped eye and nose slit, V-shaped cuirass and legs of curved overlapping plates, boxy shoulder caps, bare hairy forearms, red cloth and a long axe with one horned crescent blade in the right hand. 15 rigid R15 parts plus separate gear meshes; head part top 5.3 studs, the helm reaches higher.",
+  "summary": "Enemy knight with an axe after the owner's cardboard figure, built from pieces of the modular Robelior human kit: base body of the human man plus helmet, cuirass, shoulders, wrist straps, belt with red cloth, leg armour, shoes and axe as separate items that fit the male human player.",
   "category": "character-body",
   "realms": [
     "human"
@@ -10,7 +10,9 @@
     "knight",
     "axe",
     "toy-style",
-    "r15"
+    "r15",
+    "robelior",
+    "modular"
   ],
   "ids": [],
   "usage": {
@@ -18,6 +20,6 @@
       "enemy-axe-knight"
     ]
   },
-  "notes": "Not uploaded, not imported into Studio, not wired into the game, no animation. Design: the owner's hand-made cardboard figure (four photos, 2026-12-30, not in the repository); colours, brass trims, belt, red cloth and steel shoes are additions in the game's toy style, and the mark drawn on the side of the helm was read as a small wing. Built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined; use the standard R15 hit boxes). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-axe-knight.test.mjs. Triangles: 18940 of 19000. Head part top 5.3 studs, figure top 5.43 studs. The axe is a separate mesh on the RightHand part (slot weapon), about 4.5 studs long; in the rest pose it points forward. Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-30 (not reviewed by the owner).",
+  "notes": "Not uploaded, not imported into Studio, no item definitions, no loot entries, no animation. Design: the owner's hand-made cardboard figure (four photos, 2026-12-30, not in the repository). Built as pieces of the modular Robelior human kit: base body of the human man (robelior-human-m-v1), same fit spec and part scales, so the pieces fit the male human player; elf, dwarf, orc and the human woman need their own fit. Items: helmet, cuirass, shoulders, wrist straps, belt, leg armour, shoes, axe (one collection each in the .blend). The helm hides hair, beard and ears; that has to be switched at runtime. Front -Y in Blender, mesh origins at the R15 part centres, the axe at the right grip point; no collision defined (use the standard R15 hit boxes). `assets prepare` was NOT run; checked by the generator (--qa: in the bent, raised, swinging and crouching poses of the kit skin leaves the clothes by at most 0.08 studs, bare hands not counted; shoulders stay out of the helm; the face stays inside it) and node --test tests/enemy-axe-knight.test.mjs. Triangles: 58268 for the dressed enemy, 31684 of them in the pieces. Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-30 (not reviewed by the owner).",
   "parts": "assets/characters/robelior-axe-knight.parts.json"
 }
