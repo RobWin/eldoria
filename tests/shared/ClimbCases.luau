@@ -276,6 +276,7 @@ local function guard(s: any): any
 				Running = "Running",
 				RunningNoPhysics = "RunningNoPhysics",
 				Landed = "Landed",
+				Freefall = "Freefall",
 			},
 			RaycastFilterType = { Exclude = 1 },
 		},
@@ -288,6 +289,7 @@ local function guard(s: any): any
 			end,
 		},
 		workspace = {
+			Gravity = 196.2,
 			Raycast = function(_: any, _origin: any, _down: any): any
 				return if world.normal
 					then { Normal = { Y = world.normal }, Position = { Y = world.ground } }
@@ -331,6 +333,9 @@ local function guard(s: any): any
 			{ Health = 100, HipHeight = 2, MaxSlopeAngle = 89, state = "Running", enabled = {} }
 		function humanoid.GetState(self: any): string
 			return self.state
+		end
+		function humanoid.ChangeState(self: any, state: string)
+			self.state = state
 		end
 		function humanoid.SetStateEnabled(self: any, state: string, on: boolean)
 			self.enabled[state] = on
@@ -406,6 +411,30 @@ add("guard stops a jump high up a wall without ground, and starts anew in the wa
 	humanoid.state = "Running"
 	w.step(0.01)
 	expect(humanoid.enabled.Jumping == true, "out of the water")
+end)
+
+add("guard ends the push of a jump along a wall", function(s)
+	local w = guard(s)
+	local humanoid, root = w.spawn()
+	w.step()
+	humanoid.state = "Jumping"
+	local step, height = 1 / 60, 0
+	for _ = 1, 60 do
+		if humanoid.state == "Jumping" then
+			root.AssemblyLinearVelocity.Y = 53 -- the engine, as long as it touches the wall
+		else
+			root.AssemblyLinearVelocity.Y -= 196.2 * step
+		end
+		w.step(step)
+		height += math.max(0, root.AssemblyLinearVelocity.Y) * step
+	end
+	expect(humanoid.state == "Freefall" and height > 6 and height < 8, "height " .. height)
+	root.AssemblyLinearVelocity.Y = 90
+	w.step(step)
+	expect(root.AssemblyLinearVelocity.Y == 90, "a push in free flight stays")
+	humanoid.state = "Jumping"
+	w.step(0.1) -- one slow frame must not stop a jump
+	expect(humanoid.state == "Jumping" and root.AssemblyLinearVelocity.Y == 90, "the next jump starts anew")
 end)
 
 add("guard allows climbing only at a truss", function(s)

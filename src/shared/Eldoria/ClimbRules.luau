@@ -4,6 +4,7 @@
 
 	  local footing = ClimbRules.newFooting()                 one per character
 	  ClimbRules.mayJump(footing, sample)                     call it before every physics step
+	  ClimbRules.riseLimit(takeoff, time, gravity)            highest upward speed `time` seconds after a jump, nil = any
 	  ClimbRules.stand(footing, feet)                         swimming, on a ladder, in a seat: the climb starts anew here
 	  ClimbRules.fallingWater(columns, y)  is the water at height y falling (waterfall, rapid) and not calm?
 
@@ -26,7 +27,10 @@ ClimbRules.MAX_SLOPE = 50
 ClimbRules.MAX_GAIN = 3 -- studs above the last broad ground from which a jump off poor footing still works
 ClimbRules.WALL_GAIN = 1
 ClimbRules.START_SLOPE = 45 -- degrees; steeper ground still carries a character, but is no new start
-ClimbRules.STAND_SECONDS = 0.2 -- on the ground before it is a new start
+ClimbRules.STAND_SECONDS = 0.1 -- on the ground before it is a new start; longer, and quick taps get lost on stairs
+-- The engine keeps a character in the Jumping state, rising at full speed, as long as it touches something: up to 28
+-- studs along a wall (Studio, 2026-12-30). On flat ground that state is shorter than this.
+ClimbRules.TAKEOFF_SECONDS = 0.05
 ClimbRules.CARRY_SPEED = 14 -- studs per second falling water moves a swimmer down
 
 local CELL = 4
@@ -97,6 +101,11 @@ function ClimbRules.mayJump(footing: Footing, sample: Sample): boolean
 		return false -- only steep ground
 	end
 	return feet - (footing.base :: number) <= (if onFlat then ClimbRules.MAX_GAIN else ClimbRules.WALL_GAIN)
+end
+
+-- takeoff = the highest upward speed seen so far in this jump: afterwards it rises like a thrown stone.
+function ClimbRules.riseLimit(takeoff: number, time: number, gravity: number): number?
+	return if time <= ClimbRules.TAKEOFF_SECONDS then nil else math.max(0, takeoff - gravity * time)
 end
 
 local function isWater(cell: Cell): boolean

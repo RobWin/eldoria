@@ -791,6 +791,16 @@ local cases: { Case } = {
 			character:SetAttribute("EldoriaWaterFooting", true) -- set by EldoriaBreath over the bed
 			h.tick()
 			expect(h.energy[player] > rested, "but with the bed under the feet")
+			h.remotes:FindFirstChild("SprintIntent"):Fire(player, true)
+			humanoid.MoveDirection = { Magnitude = 1 }
+			local held = h.energy[player]
+			character:SetAttribute("EldoriaSinking", true)
+			h.tick()
+			expect(h.energy[player] > held, "a held sprint key uses nothing up while sinking")
+			character:SetAttribute("EldoriaSinking", nil)
+			held = h.energy[player]
+			h.tick()
+			expect(h.energy[player] < held, "and works again afterwards")
 		end,
 	},
 	{

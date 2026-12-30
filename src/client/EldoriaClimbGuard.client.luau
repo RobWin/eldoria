@@ -3,6 +3,7 @@
 
 	  slope   MaxSlopeAngle, no jump while only steep ground is under the feet, and no jump higher and higher from
 	          ledges or rough rock: a sliding character could otherwise hop up any mountain side
+	  rise    a jump along a wall rises no higher than one in the open
 	  climb   the Climbing state only near a TrussPart; Roblox also climbs stacks of thin parts that look like a ladder
 	  water   a swimmer in falling terrain water is carried down; one without Energy sinks (the server decides, see
 	          BreathRules) until the bed is close, where it rests until it can swim again
@@ -44,7 +45,7 @@ groundParams.IgnoreWater = true
 local ladderParams = OverlapParams.new()
 ladderParams.FilterType = Enum.RaycastFilterType.Exclude
 
-local body = nil -- { humanoid, root, footing, jump, climb, falling, lookAt }
+local body = nil -- { humanoid, root, footing, jump, climb, falling, lookAt, rising, takeoff }
 
 local function bodyOf(character)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -63,6 +64,8 @@ local function bodyOf(character)
 			climb = true,
 			falling = false,
 			lookAt = 0,
+			rising = 0, -- seconds in the Jumping state
+			takeoff = 0,
 		}
 	end
 	return body
@@ -132,6 +135,26 @@ local function inFallingWater(position)
 	return Rules.fallingWater({ own = own, around = around }, position.Y)
 end
 
+local function limitRise(state, doing, dt)
+	if doing ~= State.Jumping then
+		state.rising, state.takeoff = 0, 0
+		return
+	end
+	local velocity = state.root.AssemblyLinearVelocity
+	if state.takeoff > 0 then -- the time starts with the first frame that rises, also at a low frame rate
+		state.rising += dt
+	end
+	local limit = Rules.riseLimit(state.takeoff, state.rising, workspace.Gravity)
+	if limit == nil then
+		state.takeoff = math.max(state.takeoff, velocity.Y)
+		return
+	end
+	if velocity.Y > limit then
+		state.root.AssemblyLinearVelocity = Vector3.new(velocity.X, limit, velocity.Z)
+	end
+	state.humanoid:ChangeState(State.Freefall) -- otherwise the engine pushes on
+end
+
 local connection = RunService.PreSimulation:Connect(function(dt)
 	local state = bodyOf(player.Character)
 	if state == nil then
@@ -152,6 +175,7 @@ local connection = RunService.PreSimulation:Connect(function(dt)
 			{ dt = dt, standing = STANDING[doing] == true, feet = feet, centre = centre, ring = ring }
 		allow(state, "jump", State.Jumping, Rules.mayJump(state.footing, sample))
 	end
+	limitRise(state, doing, dt)
 	if doing ~= State.Swimming then
 		return
 	end
