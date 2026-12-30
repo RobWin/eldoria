@@ -144,7 +144,7 @@ Die env-veg-Sidecars haben leere `realms`; das Volk ergibt sich aus Name und Spe
 
 ### Gebaute Teile (2026-12-29, Aussehen ueberarbeitet 2026-12-30)
 
-Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..813 sind vergeben, weitere ab ENV-814. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: hochgeladen, nicht platziert. Sichtbare Netze und Kollisions-GLB sind nach Roblox hochgeladen (Ids: `assets/catalog/roblox-rock-successor-asset-ids.md`; ENV-793, 796-798 und 808-810 haben keine Kollision). Am 2026-12-30 wurden alle 44 sichtbaren Netze und die 7 geaenderten Kollisionen (ENV-770, 788, 789, 801, 802, 811, 812) unter denselben Ids auf den Quellstand dieses Tages ueberschrieben. Ladeprobe dieser Fassungen in Studio (2026-12-30, neues unveroeffentlichtes Baseplate, `InsertService:LoadAsset`): alle 44 sichtbaren Netze und alle 37 Kollisionen laden, Masse wie in der Spec; nicht platziert, nicht begangen. Die alten Module sind weiter im Einsatz.
+Die Formen tragen keine festen IDs; eine ENV-ID wird erst beim Bau vergeben. ENV-770..813 sind vergeben, weitere ab ENV-814. ENV-692..760 sind fuer die Kit-Sitzung reserviert. Generator `tools/gen/kit_rock_successors.py`, Spec `assets/specs/robelior-rock-successors.json`. Stand: hochgeladen, nicht platziert. Sichtbare Netze und Kollisions-GLB sind nach Roblox hochgeladen (Ids: `assets/catalog/roblox-rock-successor-asset-ids.md`; ENV-793, 796-798 und 808-810 haben keine Kollision). Am 2026-12-30 wurden alle 44 sichtbaren Netze und die 7 geaenderten Kollisionen (ENV-770, 788, 789, 801, 802, 811, 812) unter denselben Ids auf den Quellstand dieses Tages ueberschrieben. Ladeprobe dieser Fassungen in Studio (2026-12-30, neues unveroeffentlichtes Baseplate, `InsertService:LoadAsset`): alle 44 sichtbaren Netze und alle 37 Kollisionen laden, Masse wie in der Spec; nicht platziert, nicht begangen. Danach wurde die Quelle noch einmal geaendert (siehe unten "Noch nicht hochgeladen"): Bei ENV-770, 772, 787, 788, 789, 797-803, 805-807 und 810-812 ist das sichtbare Netz auf Roblox aelter als die Quelle, bei ENV-811 und 812 auch die Kollision; alle anderen Dateien stimmen ueberein (SHA256). Die alten Module sind weiter im Einsatz.
 
 | Form | gebaute ID | Teil | offen |
 | --- | --- | --- | --- |
@@ -191,7 +191,7 @@ Einzelteile (alte ID -> neue ID). Masse und Funktion wie das alte Modul, ausser 
 | Form J | `env-toypeak-brow-a`, `env-toypeak-crag-brow`, `env-dwarfkit-rock-brow` | ENV-811 (Variante A) + ENV-812 (Variante B) | fest; Reihe im 48er-Schritt |
 | Form K | `env-dwarfkit-rock-postern`, `env-toypeak-crag-postern` | ENV-813 | fest links, rechts und darueber; Durchgang 10x14x12 frei; nur Schneekappen, kein Gras |
 
-Felsueberhang (Form J): Teile im Abstand 48 nebeneinander setzen, gleiche Hoehe und Drehung, ENV-811 und ENV-812 im Wechsel. Ein Teil ist eine durchgehende Felsbank aus drei gebrochenen Lagen, jede ragt ueber die darunter hinaus. Auf jeder Fugenebene liegt in beiden Varianten derselbe Riss; dahinter laeuft eine schmalere Zunge 4 Studs in den Nachbarn (Teilbreite 56 statt 48). Drei Teile sind damit 152 breit (alt etwa 150 ohne Auslaeufer), freie Enden brauchen kein Endstueck. Ebener Fuss, 2 Studs einsenken. Der Generator prueft jede Reihenfolge beider Varianten auf Loecher an der Fuge. Abweichung: ein Zug ist 32 hoch, `env-dwarfkit-rock-brow` war 59 hoch und 70 tief; wer die alte Hoehe braucht, setzt eine zweite Reihe dahinter und darueber (nicht erprobt).
+Felsueberhang (Form J): Teile im Abstand 48 nebeneinander setzen, gleiche Hoehe und Drehung, ENV-811 und ENV-812 im Wechsel. Ein Teil ist eine durchgehende Felsbank aus drei gebrochenen Lagen, jede ragt ueber die darunter hinaus. Auf jeder Fugenebene liegt in beiden Varianten derselbe Riss; dahinter laeuft eine gerundete Nase 4 Studs in den Nachbarn (Teilbreite 56 statt 48). Drei Teile sind damit 152 breit (alt etwa 150 ohne Auslaeufer), freie Enden brauchen kein Endstueck. Ebener Fuss, 2 Studs einsenken. Der Generator prueft jede Reihenfolge beider Varianten auf Loecher an der Fuge. Abweichung: ein Zug ist 32 hoch, `env-dwarfkit-rock-brow` war 59 hoch und 70 tief; wer die alte Hoehe braucht, setzt eine zweite Reihe dahinter und darueber (nicht erprobt).
 
 Klippe mit Seitentuer (Form K): Der Drehpunkt ist die Tuermitte auf der Wandflaeche (x = 0, y = 0, Boden) und zugleich die Mitte der Grundflaeche. Frei ist 10x14x12 bei (0, -7, 6); die Oeffnung geht durch die ganze Tiefe. Ragt ein Fels oder eine Kollisionshuelle hinein, bricht der Generator ab. Der gemauerte Tuerrahmen mit Goldband und Raute ist verloren; ENV-813 ist reiner Fels. Wer den Rahmen braucht, stellt ihn als eigenes Prop in die Oeffnung, einen Nachfolger dafuer gibt es noch nicht.
 
@@ -212,12 +212,20 @@ Aenderungen vom 2026-12-30 (seit demselben Tag auch in den hochgeladenen Fassung
 - ENV-804: drei klare Farbtoene je Lavaschicht, Wellen im Relief, drei Krustenfloesse statt fuenf Platten, Ufersteine.
 - ENV-811 / ENV-812: neu als durchgehende Felsbank mit gegliederter Rueckseite. ENV-813: Schnee statt Gras.
 
+Noch nicht hochgeladen (Quelle vom 2026-12-30, nach dem Ueberschreiben geaendert):
+
+- Glutrisse von ENV-789, 797, 798, 801 und 802: dunkles Glutorange (`#D93C0E` bis `#F2651A`) statt Gelborange; heller als `#F57416` wirkt auf Neon gelb. Die Lava von ENV-804 bleibt, weil sie an die Kit-Kanaele ENV-610/673 mit gelbweissem Kern anschliesst; auch ihre Ufer behalten den Kit-Ton.
+- Schwefelkruste von ENV-788: Ocker und gebranntes Orange statt Gelb.
+- Basalt aller uebrigen Ork-Teile: dunkler und fast ohne Blau. Er ist damit dunkler als die Kit-Gebirgskette ENV-688..691 mit ihrem blaugrauen Ton; der Obsidian von ENV-800 ist unveraendert.
+- ENV-811 / ENV-812: Die Enden sind gerundet und geschlossen und in beiden Varianten Punkt fuer Punkt gleich (der Generator prueft das); die Schneelippe laeuft ruhiger durch. Pfeiler, Fuss und Bauch der Lagen haben ihre Form behalten, die Huellen der Endbloecke und der obersten Lage sind neu.
+- Notbehelf fuer die hochgeladenen Fassungen, bis neu hochgeladen ist: `MeshPart.Color` `#FF7878` auf den `_Neon`-Teilen der Risse von ENV-789, 797, 798, 801 und 802, sonst nirgends (in Studio gemessen, Standardbeleuchtung). Die neuen Dateien brauchen wieder Weiss.
+
 Bekannte Schwaechen (Stand 2026-12-30, Blender-Bilder und Studio-Bilder ohne Platzierung im Spiel):
 
 - Die alte Schmiedekrone `env-toyorc-spire-crown` ist lila, mit hellem Holz; das beisst sich mit dem neuen dunklen Basalt. Unter ihr bleibt ausserdem der ebene Sitz von ENV-802 als Kante sichtbar (Sitz 10,4 breit, Hals 7,2). Sie braucht eine Umfaerbung oder einen Nachfolger im neuen Stil; bis dahin passt nur die Spitze ENV-803 sauber.
 - Der Sitz von ENV-801 besteht aus sieben Saeulen, den Verlaengerungen der sieben Seitenfelsen des Schafts; an der Fuge auf 32 bleibt aus der Naehe eine haarfeine waagrechte Linie. Aendert sich ENV-802, muss ENV-801 mit gebaut werden, sein Umriss kommt von dort.
-- Die Risse zwischen den Lagen von ENV-811/812 wiederholen sich alle 96 Studs; an einem freien Ende ist die schmalere Zunge zu sehen.
-- Mit Material Neon und weisser Teilfarbe wirken die schmalen Glutrisse (ENV-789, 797, 798, 801, 802) und die Schwefelkruste in Studio gelb statt glutorange; beim Platzieren die Farbe der `_Neon`-Teile pruefen.
+- Die Risse zwischen den Lagen von ENV-811/812 wiederholen sich alle 96 Studs; ein freies Ende ist als gerundete, etwas schmalere Nase zu sehen. In der hochgeladenen Fassung ist es noch eine flache Schnittflaeche.
+- Mit Material Neon und weisser Teilfarbe wirken die schmalen Glutrisse (ENV-789, 797, 798, 801, 802) der hochgeladenen Fassung in Studio gelb statt glutorange. Die neuen Farben sind an Farbtafeln in Studio gemessen, aber noch nicht am hochgeladenen Teil gesehen. Die Schwefelkruste von ENV-788 ist kein Neon-Teil: Sie gehoert zum Felsnetz, ihr Gelb kam allein aus den Eckenfarben.
 - Die Lava von ENV-804 ist im Modell unbewegt; Bewegung kommt nur ueber die Effektmarken.
 - Die Schwefelkruste von ENV-788 hat keine eigene Kollision; die Huelle umfasst nur den Felsring. Sie ist geschlossen, das Loch ist also optisch offen, aber nicht betretbar.
 
@@ -249,7 +257,7 @@ Stand 2026-12-30, kurz fuer den Eigentuemer. Welche neue ID welches alte Modul e
 | Farbvarianten vom Kit | offen, Aufgabe der Kit-Sitzung: Aschefels (613 in Basalt), grosser Schneefels, graue Massivteile, Hoehle in Schnee/Eis; Liste im Abschnitt davor |
 | Montagen aus Kit-Teilen (Kulissen, Flanken, Schulter, Talus) | offen, kein Testaufbau gemacht |
 | Freigabe der neuen Teile durch den Eigentuemer | offen |
-| Hochladen nach Roblox | sichtbare Netze und Kollisions-GLB der neuen Teile hochgeladen (2026-12-29) und am 2026-12-30 mit der ueberarbeiteten Fassung unter denselben Ids ueberschrieben; Ladeprobe in Studio am 2026-12-30 fuer alle 44 Netze und 37 Kollisionen bestanden; nicht platziert, nicht begangen |
+| Hochladen nach Roblox | sichtbare Netze und Kollisions-GLB der neuen Teile hochgeladen (2026-12-29) und am 2026-12-30 mit der ueberarbeiteten Fassung unter denselben Ids ueberschrieben; Ladeprobe in Studio am 2026-12-30 fuer alle 44 Netze und 37 Kollisionen bestanden; 18 Netze und 2 Kollisionen sind seither in der Quelle neuer und noch nicht wieder hochgeladen; nicht platziert, nicht begangen |
 | Tausch in den Places und in den Studio-Listen | offen, die alten Module sind weiter im Einsatz |
 | Schmuck an den alten Modulen (Mauerwerk, Runen, Laternen, Tuerrahmen, Schmiedeherd, Ketten) | faellt weg, noch kein Nachfolger als eigenes Prop |
 

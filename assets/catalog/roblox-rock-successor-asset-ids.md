@@ -64,9 +64,36 @@ The collision geometry of all other modules is unchanged.
 | ENV-812 | Robelior rock brow b | 109212707747795 | Approved | 121749071083536 | Approved | yes (2026-12-30, current version) |
 | ENV-813 | Robelior postern cliff | 94317053748516 | Approved | 95243014156091 | Approved | yes (2026-12-30, current version) |
 
+## Local source newer than the upload
+
+Changed in the source on 2026-12-30 after the update above and not uploaded: 18 visual and 2 collision assets on Roblox are older than the local source. "older" = the GLB from the generator no longer has the SHA256 recorded below; "same" = it still has it. Every module that is not listed matches in both files. The load check and the revisions in this file belong to the uploaded versions.
+
+| Model | Visual asset | Collision asset | Change in the source |
+|---|---|---|---|
+| ENV-770 | older | same | basalt tone, mesh unchanged |
+| ENV-772 | older | same | basalt tone, mesh unchanged |
+| ENV-787 | older | same | basalt tone, mesh unchanged |
+| ENV-788 | older | same | basalt tone, sulfur colours, mesh unchanged |
+| ENV-789 | older | same | basalt tone, crack colours, mesh unchanged |
+| ENV-797 | older | none | basalt tone, crack colours, mesh unchanged |
+| ENV-798 | older | none | basalt tone, crack colours, mesh unchanged |
+| ENV-799 | older | same | basalt tone, mesh unchanged |
+| ENV-800 | older | same | basalt tone of the low rocks around it; obsidian as uploaded, mesh unchanged |
+| ENV-801 | older | same | basalt tone, crack colours, mesh unchanged |
+| ENV-802 | older | same | basalt tone, crack colours, mesh unchanged |
+| ENV-803 | older | same | basalt tone, mesh unchanged |
+| ENV-805 | older | same | basalt tone of the foot, mesh unchanged |
+| ENV-806 | older | same | basalt tone of the foot, mesh unchanged |
+| ENV-807 | older | same | basalt tone of the foot, mesh unchanged |
+| ENV-810 | older | none | basalt tone of the foot, mesh unchanged |
+| ENV-811 | older | older | mesh: closed ends, calmer crest; hulls `foot-1`, `foot-2`, `belly-1`, `belly-3` (nose points) and `crest-1` to `crest-3` |
+| ENV-812 | older | older | mesh: closed ends, calmer crest; hulls `foot-1`, `foot-2`, `belly-1`, `belly-3` (nose points) and `crest-1` to `crest-3` |
+
+Until the next upload the cracks of ENV-789, 797, 798, 801 and 802 look yellow on material Neon with a white part colour. Stopgap for the uploaded versions only: `MeshPart.Color` `#FF7878` on their `_Neon` part, everything else stays white (measured in Studio with default lighting). Not for ENV-804, whose lava has to match the kit channels. The new files need white again.
+
 ## Uploaded files
 
-SHA256 of the GLB behind the current revision of each asset (the 30 untouched collision files have the hash of their upload on 2026-12-29). The generator gave byte-identical files when run again on 2026-12-30.
+SHA256 of the GLB behind the current revision of each asset (the 30 untouched collision files have the hash of their upload on 2026-12-29). The generator gave byte-identical files when run again on 2026-12-30; since the later source change that holds for all files but the 20 marked "older" above, whose hashes stay here as the record of the upload.
 
 | File | SHA256 |
 |---|---|

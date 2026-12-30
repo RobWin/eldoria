@@ -21,6 +21,7 @@ Cliff set (ENV-773..779, with snow ENV-780..786): cell depth 16, height 16, back
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import random
@@ -50,8 +51,9 @@ BED = H - 0.66                           # flat green filling under the lumps, o
 JOINT_GAP = 0.12                         # own rocks of a module keep this distance from a joint plane
 TOP_SINK = 0.7                           # the visible top may lie this far below the walkable collision top
 
-# The only place where colours are chosen; everything is taken from the kit, so a new kit basalt arrives here by itself.
-PAL = {"grey": RK.STONE, "basalt": RK.DARK, "obsidian": {"dark": "#060709", "mid": "#17191F", "light": "#858EA2"}}      # obsidian (not in the kit): near black with a light sheen on the slopes
+# The grey is taken from the kit. The basalt is not: RK.DARK reads as ordinary blue-grey stone in Studio, because facet_tones() lifts it and the sky
+# light adds blue; this one is darker and nearly without blue. The lava tee keeps the kit tone ("channel"), it stands between kit modules.
+PAL = {"grey": RK.STONE, "basalt": {"dark": "#121112", "mid": "#2B2A2A", "light": "#656363"}, "channel": RK.DARK, "obsidian": {"dark": "#060709", "mid": "#17191F", "light": "#858EA2"}}      # obsidian (not in the kit): near black with a light sheen on the slopes
 
 
 # ------------------------------------------------------------------ pieces on a scratch part, then cut into the cell
@@ -552,7 +554,7 @@ def facet_tones(m):
                 pts = [P.V[i] for t, _a in tris for i in P.T[t]]
                 ln = max((p - pts[0]).length for p in pts)
                 az = math.atan2(key[1], key[0])
-                k = 0.20 * math.sin(5 * az + 0.6) + 0.12 * math.sin(9 * az + 2.1) if run_on else 0.24 * ((zlib.crc32(repr((m.base, c, key)).encode()) % 997) / 498 - 1)
+                k = 0.30 * math.sin(5 * az + 0.6) + 0.18 * math.sin(9 * az + 2.1) if run_on else 0.24 * ((zlib.crc32(repr((m.base, c, key)).encode()) % 997) / 498 - 1)
                 if run_on:
                     if abs(key[2]) < 0.35:                                                  # no darker foot and no random share here
                         col = list(RR.ramp(PAL["basalt"], RK._lum(Vector(key), random.Random(0), 0.0)))
@@ -564,9 +566,10 @@ def facet_tones(m):
 
 
 def vein(rng):
-    """Lava in a crack: orange walls, yellow top. Brighter than lava_colfn() of the kit, because a crack shows only a narrow strip of it."""
+    """Embers in a crack: dark orange walls, lighter top. Measured in Studio on material Neon with a white part colour: anything brighter than
+    #F57416 reads yellow there, so #F2651A is the hottest tone. Not used by the lava tee, whose core has to match the kit channels."""
     def f(n, _c):
-        lo, hi = ("#FF9216", "#FFD23E") if n.z > 0.5 else ("#FF6A0C", "#FFB52A")
+        lo, hi = ("#E85412", "#F2651A") if n.z > 0.5 else ("#D93C0E", "#E85412")
         return RR.mix(RR._srgb(lo), RR._srgb(hi), rng.random())
     return f
 
@@ -769,8 +772,8 @@ def m_rock_snow_small(m):
     to_snow(m)
 
 
-# not in the kit: the yellow of env-toyorc-sulfur-vent, with an old ochre and a fresh pale tone beside it
-SULFUR = ({"dark": "#A87F0C", "mid": "#DDAE16", "light": "#F6D648"}, {"dark": "#74490E", "mid": "#A96F16", "light": "#CF9426"}, {"dark": "#C4A22A", "mid": "#E8CC50", "light": "#FBEFA0"})
+# not in the kit: ochre, burnt orange and a sandy ochre. The crust is part of the Rock mesh (not Neon), so these are the colours seen in Roblox
+SULFUR = ({"dark": "#7E4A0E", "mid": "#B06F18", "light": "#D09434"}, {"dark": "#5E2A0A", "mid": "#964412", "light": "#BF6420"}, {"dark": "#8E6222", "mid": "#BE8C3A", "light": "#D8B066"})
 
 
 def sulfur_patches(p):
@@ -1133,7 +1136,7 @@ def m_lava_tee(m):
     RK.VK._lava_floor(m)
     LV.flow([(0, -16.3, PORT_Z, PORT), (0, -11.5, PORT_Z, PORT + 0.1), (0.6, -4.0, PORT_Z, PORT + 0.4), (-0.5, 5.0, PORT_Z, PORT + 0.4), (0, 11.5, PORT_Z, PORT + 0.1), (0, 16.3, PORT_Z, PORT)], fade=3.0, spacing=3.6)
     LV.flow([(1.2, 0.2, PORT_Z - 0.25, PORT * 0.8), (11.0, 0, PORT_Z, PORT + 0.1), (16.3, 0, PORT_Z, PORT)], fade=3.0, spacing=3.6)
-    b = Scratch(m.id, rng, PAL["basalt"])
+    b = Scratch(m.id, rng, PAL["channel"])
     for x, y, rx, ry, h in ((-11.6, -12.6, 4.1, 4.2, 8.2), (-11.5, -4.6, 4.0, 4.6, 9.8), (-11.7, 4.2, 4.1, 4.4, 7.6), (-11.5, 12.4, 4.0, 4.3, 9.2), (-14.6, -8.6, 2.3, 3.2, 5.2), (-14.6, 8.6, 2.3, 3.0, 5.0),
                             (11.6, -11.8, 4.2, 4.2, 9.4), (13.6, -9.0, 2.8, 1.7, 4.6), (9.0, -14.6, 1.7, 2.2, 4.8), (11.6, 11.8, 4.2, 4.2, 10.0), (14.2, 9.0, 2.4, 1.7, 5.2), (9.0, 14.6, 1.7, 2.2, 5.6)):
         RK.crag(b, RK._line, x, y, rx, ry, h, top=0.7, tilt=0.16, bevel=0.35)
@@ -1242,10 +1245,12 @@ STRATA = (("foot", 0.0, 10.6, -4.4, 14.6, 1.0), ("belly", 7.6, 23.6, -9.4, 13.0,
 
 
 def brow_colour(rng):
-    """Grey rock, thick snow on the crest and on the ledges of the back; the same tones as crag()."""
-    rock_ = RK._colour(rng, PAL["grey"], BROW_SNOW)
-
-    def f(n, c):
+    """Grey rock, thick snow on the crest and on the ledges of the back; the same tones as crag(). The tongues past the joint planes draw from the place
+    of the facet instead of from rng, so they have the same colours in every module."""
+    def f(n, c, rng=rng):
+        if abs(c.x) > BROW_PITCH / 2:
+            rng = random.Random(zlib.crc32(repr([round(v, 2) for v in (*c, *n)]).encode()))
+        rock_ = RK._colour(rng, PAL["grey"], BROW_SNOW)
         if n.z > 0.62 and c.z > 9.0:
             return RR.ramp(RR.SNOW, 0.45 + 0.4 * n.z + rng.uniform(-0.12, 0.12))
         return rock_(n, c)
@@ -1265,15 +1270,24 @@ def brow_ring(x, base, df=0.0, db=0.0, dz=0.0, crack=0.0, jit=None, low=0.0, lea
 
 def brow_bed(p, base, blocks, seed):
     """One closed bed of rock over the whole width: blocks (x from, x to, front, back, top) parted by cracks. On both joint planes lies the same crack in every
-    module; past it a short tongue narrows down into the neighbour, so nothing of the two modules lies in the same place."""
-    rng, j = random.Random(seed), BROW_PITCH / 2
-    jit = lambda: rng.uniform(-0.38, 0.38)                                                       # noqa: E731
-    joint = brow_ring(0.0, base, crack=1.5)
+    module; past it a rounded nose of 4 studs runs into the neighbour or closes a free end. The noses have their own random numbers and are the same in
+    every module. The crest is calmer than the lower beds, so its snow lip runs through."""
+    rng, j, name = random.Random(seed), BROW_PITCH / 2, base[0]
+    calm = 0.5 if name == "crest" else 1.0
+    jit = lambda: calm * rng.uniform(-0.38, 0.38)                                                # noqa: E731
+    joint = brow_ring(0.0, base, crack=1.5 * calm)
     mid = sum(joint, Vector()) / len(joint)
 
     def tongue(sg):
-        return [Vector((sg * (j + 4.0 * (1.0 if i in (2, 5, 8) else rng.uniform(0.35, 0.9))), mid.y + (v.y - mid.y) * 0.72, v.z if v.z < 0.01 else mid.z + (v.z - mid.z) * 0.78)) for i, v in enumerate(joint)]
-    rings, cuts = [tongue(-1), [v + Vector((-j, 0, 0)) for v in joint]], [-j]
+        """Three rings from the joint outwards: full, shoulder, blunt tip."""
+        own, out = random.Random(zlib.crc32(f"{KIT}:brow-end:{name}:{sg}".encode())), []
+        for x, ky, kz, a in ((1.5, 0.92, 0.95, 0.25), (3.0, 0.78, 0.83, 0.25), (4.0, 0.56, 0.62, 0.0)):
+            out.append([Vector((sg * (j + x + (own.uniform(-a, a) if a else 0.0 if i in (2, 5, 8) else own.uniform(-0.45, -0.1))),
+                                mid.y + (v.y - mid.y) * ky * own.uniform(0.97, 1.03), v.z if v.z < 0.01 else mid.z + (v.z - mid.z) * kz * own.uniform(0.97, 1.03))) for i, v in enumerate(joint)])
+        return out
+    for _ in range(7):
+        rng.random()                                                                             # numbers the end once drew here: the blocks keep their shape
+    rings, cuts = [*reversed(tongue(-1)), [v + Vector((-j, 0, 0)) for v in joint]], [-j]
     slant = [0.0] + [rng.uniform(1.4, 3.2) * rng.choice((-1, 1)) for _ in blocks[1:]] + [0.0]
     for k, (x0, x1, df, db, dz) in enumerate(blocks):
         low, belly = rng.uniform(-1.6, 1.6), rng.uniform(0.45, 0.78)
@@ -1281,13 +1295,13 @@ def brow_bed(p, base, blocks, seed):
         n = 2 if x1 - x0 > 13 else 1
         for i in range(n):                                                                       # broad facets inside a block: the front swells and falls back
             q = (i + rng.uniform(0.75, 1.25)) / (n + 1)
-            rings.append(brow_ring(x0 + (x1 - x0) * q, base, df + rng.uniform(-1.3, 0.9), db + rng.uniform(-0.2, 0.7), dz + rng.uniform(-0.6, 0.9), 0.0, jit, low + rng.uniform(-0.8, 0.8), slant[k] * (1 - q) + slant[k + 1] * q, belly + rng.uniform(-0.1, 0.1)))
+            rings.append(brow_ring(x0 + (x1 - x0) * q, base, df + calm * rng.uniform(-1.3, 0.9), db + rng.uniform(-0.2, 0.7), dz + calm * rng.uniform(-0.6, 0.9), 0.0, jit, low + rng.uniform(-0.8, 0.8), slant[k] * (1 - q) + slant[k + 1] * q, belly + rng.uniform(-0.1, 0.1)))
         rings.append(brow_ring(x1 - 1.0, base, df, db, dz, 0.0, jit, low, slant[k + 1], belly))
         if k < len(blocks) - 1:
-            rings.append(brow_ring(x1, base, (df + blocks[k + 1][2]) / 2, (db + blocks[k + 1][3]) / 2, min(dz, blocks[k + 1][4]), 1.3, None, 0.0, slant[k + 1]))
+            rings.append(brow_ring(x1, base, (df + blocks[k + 1][2]) / 2, (db + blocks[k + 1][3]) / 2, min(dz, blocks[k + 1][4]), 1.3 * calm, None, 0.0, slant[k + 1]))
         cuts.append(x1)
-    rings += [[v + Vector((j, 0, 0)) for v in joint], tongue(1)]
-    name, vs = base[0], [v for r in rings for v in r]
+    rings += [[v + Vector((j, 0, 0)) for v in joint], *tongue(1)]
+    vs = [v for r in rings for v in r]
     if name == "crest":                                                                         # the nominal box is touched exactly, so done() stretches nothing and all joints stay alike
         lo, hi = min(vs, key=lambda v: v.y), max(vs, key=lambda v: v.z)
         for v in vs:
@@ -1302,7 +1316,9 @@ def brow_bed(p, base, blocks, seed):
     bm.faces.new(grid[0])
     bm.faces.new(grid[-1])
     k = len(p.P.chunks)
-    p.P.add_bm(bm, brow_colour(p.rng))
+    p.P.add_bm(bm, brow_colour(random.Random(seed + 1)))
+    for _ in range(2 * n * (len(rings) - 4) - 4):
+        p.rng.random()                                                                           # as many numbers as the colours once drew: the spurs and props keep their shape
     RR.req(len(p.P.chunks) == k + 1 and RK.VK._closed(p.P), f"{p.id}: the {name} bed is not one closed shell")
     return name, k, cuts
 
@@ -1335,7 +1351,7 @@ def m_brow(m, beds, spurs, props):
 def m_brow_a(m):
     m_brow(m, (((-24, -3, 0.6, 0.0, 1.4), (-3, 24, -0.6, -0.4, -1.2)),
                ((-24, -13, -0.8, -0.4, 2.2), (-13, 8, 1.6, 0.5, -2.4), (8, 24, -1.6, -0.6, 1.8)),
-               ((-24, -8, 1.4, 0.6, -3.4), (-8, 13, -1.0, -0.8, 0.6), (13, 24, 2.0, 0.8, -2.2))),
+               ((-24, -8, 0.4, 0.6, -1.2), (-8, 13, -1.0, -0.8, 0.6), (13, 24, 0.3, 0.8, -0.8))),
            ((-17.5, 12.2, 3.6, 3.2, 17.5), (-4.0, 12.6, 3.0, 2.9, 11.0), (4.6, 12.0, 4.2, 3.4, 21.0), (17.6, 12.6, 3.4, 2.9, 14.0)),
            ((-16.4, -3.0, 5.6, 4.0, 15.0), (-7.2, -4.0, 4.2, 2.9, 7.0), (4.2, -2.8, 6.2, 4.2, 18.0), (16.4, -3.6, 5.2, 3.4, 11.0)))
 
@@ -1343,7 +1359,7 @@ def m_brow_a(m):
 def m_brow_b(m):
     m_brow(m, (((-24, 6, -0.5, 0.2, -0.8), (6, 24, 0.6, -0.4, 1.6)),
                ((-24, -5, 1.4, 0.4, -1.8), (-5, 10, -1.5, -0.7, 2.4), (10, 24, 0.6, 0.1, -0.6)),
-               ((-24, -14, -0.4, 0.4, -1.2), (-14, 4, 1.8, 0.9, -4.0), (4, 24, -1.0, -0.4, 0.5))),
+               ((-24, -14, -0.4, 0.4, -0.6), (-14, 4, 0.5, 0.9, -1.4), (4, 24, -1.0, -0.4, 0.5))),
            ((-18.2, 12.4, 3.2, 3.0, 13.0), (-9.6, 12.0, 4.0, 3.4, 20.0), (7.4, 12.5, 3.2, 3.0, 12.0), (15.8, 12.1, 4.0, 3.3, 18.0)),
            ((-14.0, -3.0, 6.2, 4.2, 16.5), (-2.6, -4.0, 4.6, 3.0, 8.0), (8.4, -2.8, 5.2, 4.1, 17.0), (17.4, -3.8, 4.4, 3.1, 9.0)))
 
@@ -1351,8 +1367,12 @@ def m_brow_b(m):
 def check_brows(mods):
     """Every order of two brows: no hole at the joint seen from the front or from above; the foot lies back under the crest."""
     brows = [m for m in mods if hasattr(m, "brow")]
+    def ends(m):
+        P = m.part()
+        return sorted(tuple(round(q, 3) + 0.0 for q in v) for v in P.V if abs(v.x) > BROW_PITCH / 2 - 0.01), sorted(tuple(round(q, 3) for q in c) for t, c in zip(P.T, P.col) if min(abs(P.V[i].x) for i in t) > BROW_PITCH / 2 - 0.01)
     for m in brows:
         P = m.part()
+        RR.req(ends(m) == ends(brows[0]), f"{m.id}: its ends are not those of {brows[0].id}")
         m.overhang = round(min(v.y for v in P.V if v.z < 1.0) - min(v.y for v in P.V), 2)
         RR.req(m.overhang >= 8.0, f"{m.id}: overhang only {m.overhang} studs")
         RR.req(len(_flat(m, 0.0)) > 12, f"{m.id}: no flat base")
@@ -1459,7 +1479,7 @@ _SMALL = "any ground, may be sunk by up to a quarter of its height"
 MODULES += [
     ("ENV-787", "successor_rock_small", "Robelior small basalt rocks", (7.9, 6.4, 3.6), "Small group of upright basalt rocks, three grown together and four stones at the foot",
      ["volcano", "basalt", "small-rock"], m_rock_small, "orc", _SMALL, ["env-toyorc-rock-small"], 20, ["ENV-609", "ENV-772"]),
-    ("ENV-788", "successor_sulfur_vent", "Robelior sulfur vent", (10.1, 8.7, 3.8), "Ring of basalt rocks around an open dark vent hole, broken yellow and ochre sulfur plates on the rim and in patches down the flanks; smoke anchor over the hole",
+    ("ENV-788", "successor_sulfur_vent", "Robelior sulfur vent", (10.1, 8.7, 3.8), "Ring of basalt rocks around an open dark vent hole, broken ochre and burnt orange sulfur plates on the rim and in patches down the flanks; smoke anchor over the hole",
      ["volcano", "basalt", "sulfur", "vent"], m_sulfur_vent, "orc", "flat ash or rock ground, not sunk (the hole must stay open)", ["env-toyorc-sulfur-vent"], 5, ["ENV-609", "ENV-787"]),
     ("ENV-789", "successor_lava_crust_hump", "Robelior lava crust hump", (22.5, 17, 4), "Low hump of broken basalt crust plates over glowing seams, upright basalt rocks at the edge; walkable",
      ["volcano", "basalt", "lava", "crust"], m_crust_hump, "orc", "flat ash or rock ground, may be sunk by up to 0.5 studs", ["env-ashlands-lava-crust-rock", "env-toyorc-lava-crust-rock"], 8, ["ENV-609", "ENV-798"]),
@@ -1741,13 +1761,37 @@ CHECKED = "2026-12-30"                                       # uploaded assets u
 UPDATED_COLLISION = ("ENV-770", "ENV-788", "ENV-789", "ENV-801", "ENV-802", "ENV-811", "ENV-812")
 STATUS = ("hochgeladen, nicht platziert: visual mesh and, where the module has collision, collision GLB uploaded to Roblox 2026-12-29, "
           f"visual meshes and the changed collision assets updated in place {CHECKED} (same asset ids), load-checked and measured in Studio {CHECKED}, not placed, not walk-tested in Roblox.")
+RECORD = "assets/catalog/roblox-rock-successor-asset-ids.md"          # holds the SHA256 of every uploaded GLB
 
 
-def status(mid):
+def not_uploaded(mods, out):
+    """Exported GLBs that are not the uploaded ones: {id: ["visual", "collision"]}, from the recorded SHA256 of each upload."""
+    known = dict(re.findall(r"^\| (ENV-\S+\.glb) \| ([0-9a-f]{64}) \|", (REPO / RECORD).read_text(encoding="utf-8"), re.M))
+    found = {}
+    for m in mods:
+        for part, name in (("visual", f"{m.id}-{m.key}.glb"), ("collision", f"{m.id}-{m.key}-collision.glb")):
+            if part == "visual" or m.proxies:
+                if hashlib.sha256((out / name).read_bytes()).hexdigest() != known[name]:
+                    found.setdefault(m.id, []).append(part)
+    return found
+
+
+def status_all(newer):
+    if not newer:
+        return STATUS
+    ids = {part: ", ".join(i for i in sorted(newer) if part in newer[i]) or "none" for part in ("visual", "collision")}
+    return STATUS + f" The uploaded asset is older than the local source (GLB differs from the recorded SHA256) for visual: {ids['visual']}; collision: {ids['collision']}."
+
+
+def status(mid, newer=()):
     what = "visual mesh and collision GLB uploaded to Roblox" if mid in COLLISION_IDS else "visual mesh uploaded to Roblox, collision none"
     col = "" if mid not in COLLISION_IDS else " and collision asset" if mid in UPDATED_COLLISION else " (collision asset unchanged since 2026-12-29)"
-    return (f"hochgeladen, nicht platziert: {what}, not placed, not walk-tested in Roblox. Visual asset{col} updated in place {CHECKED} (same asset id). "
-            f"Load check {CHECKED}: InsertService:LoadAsset in a new unpublished Baseplate, loads and measures as in the spec.")
+    text = (f"hochgeladen, nicht platziert: {what}, not placed, not walk-tested in Roblox. Visual asset{col} updated in place {CHECKED} (same asset id). "
+            f"Load check {CHECKED}: InsertService:LoadAsset in a new unpublished Baseplate, loads and measures as in the spec{' of that version' if newer else ''}.")
+    if newer:
+        rest = "" if mid not in COLLISION_IDS or "collision" in newer else " The uploaded collision asset matches the local source."
+        text += f" The uploaded {' and '.join(newer)} asset is older than the local source: later changes are not uploaded and not loaded in Studio.{rest}"
+    return text
 
 
 NOT_UPLOADED = "Blender only: not uploaded, not imported into Studio, not placed, not walk-tested in Roblox."
@@ -1759,7 +1803,16 @@ def bounds(m):
 
 
 def write(mods, report, qa):
-    assets = []
+    out = REPO / "assets/export" / KIT
+    for m in mods:
+        g = RR.export_glb(m, m._root, m._visual, out / f"{m.id}-{m.key}.glb")
+        assert g["with_COLOR_0"] == g["primitives"], f"vertex colours lost in {m.id}"
+        m.res["glb"] = g
+        lo, hi, _n = RR.glb_bounds_and_nodes(out / f"{m.id}-{m.key}.glb")
+        if m._col:
+            RR.export_collision_glb(m, m._root, m._col, out / f"{m.id}-{m.key}-collision.glb", (lo, hi))
+    newer, assets = not_uploaded(mods, out), []
+    print("not uploaded:", newer)
     for m, q in zip(mods, qa):
         realm, _ground, replaces = m.row[7:10]
         a = {"id": m.id, "kind": "ENV", "name": m.name, "category": "environment", "status": "new-v1", "owner": "rock successors (tools/gen/kit_rock_successors.py)",
@@ -1796,7 +1849,7 @@ def write(mods, report, qa):
         "units": "1 Blender unit = 1 m, Z up, front -Y; the saved .blend is in metres, GLB exports are scaled by 1/0.28 (1 GLB unit = 1 stud) and carry per-corner vertex colours (COLOR_0)",
         "provenance": "procedural", "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
         "reuseDecision": "extends the modular rock kit: crag() and palettes of robelior_ridge_kit.py, cap(), checks and exporters of robelior_rock.py; no external asset or dependency",
-        "approval": "candidate, built " + BUILT + ", renders reviewed by agent only, no owner sign-off. " + STATUS,
+        "approval": "candidate, built " + BUILT + ", renders reviewed by agent only, no owner sign-off. " + status_all(newer),
         "budgets": {"module": [100, RR.TRI_LIMIT_MESH], "perMeshMax": RR.TRI_LIMIT_MESH}, "assets": assets})
     for m in mods:
         realm, ground, _rep, slope, near = m.row[7:12]
@@ -1812,15 +1865,7 @@ def write(mods, report, qa):
                      + getattr(m, "place_note", "")
                      + (f"{'Snow' if m.snow else 'Grass'} lumps and front lip have no collision; the walkable top is flat at 16 studs, the visible {'snow' if m.snow else 'grass'} lies up to "
                         f"{m.top_gap} studs lower. Does not join the old env-toydwarf-cliff modules: replace whole runs only. "
-                        + ("Same mesh as its grass sibling " + f"ENV-{int(m.id[4:]) - 7}, only the cap colour differs. " if m.snow else "") if hasattr(m, "seams") else "") + (status(m.id) if m.id in ASSET_IDS else NOT_UPLOADED)})
-    out = REPO / "assets/export" / KIT
-    for m in mods:
-        g = RR.export_glb(m, m._root, m._visual, out / f"{m.id}-{m.key}.glb")
-        assert g["with_COLOR_0"] == g["primitives"], f"vertex colours lost in {m.id}"
-        m.res["glb"] = g
-        lo, hi, _n = RR.glb_bounds_and_nodes(out / f"{m.id}-{m.key}.glb")
-        if m._col:
-            RR.export_collision_glb(m, m._root, m._col, out / f"{m.id}-{m.key}-collision.glb", (lo, hi))
+                        + ("Same mesh as its grass sibling " + f"ENV-{int(m.id[4:]) - 7}, only the cap colour differs. " if m.snow else "") if hasattr(m, "seams") else "") + (status(m.id, newer.get(m.id, ())) if m.id in ASSET_IDS else NOT_UPLOADED)})
     blend = REPO / "assets/source" / BLEND
     C.save_blend(blend)
     hits = C.scan_blend_for_absolute_paths(blend)
