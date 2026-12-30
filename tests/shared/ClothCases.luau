@@ -1,5 +1,5 @@
 --!strict
--- Tests for the swinging elf cloak: ClothSim (pure), the cloth entry of the figure manifest, FigureLibrary and
+-- Tests for the swinging elf cloak and knight cape: ClothSim (pure), the cloth entries of the manifests, FigureLibrary and
 -- CharacterKitWear with it on Lune's Roblox Instances with fake assets, and the client script over a fake CollectionService.
 -- No Studio run: the import of a skinned mesh, its deformation and the look are NOT covered.
 -- Subject: { sim, figures = subject of FigureLibraryCases, roblox, runClient(environment) }.
@@ -9,6 +9,8 @@ local FRAME = 1 / 60
 local ELF = "robelior_elf_m"
 local PRESET = "robelior_elf_m_v1"
 local CLOAK_ASSET = 4242
+local CAPE_ASSET = 4343 -- the skinned cape of the Robelior knight
+local RIGID_CAPE = { "cape__lion_blue__UpperTorso__fixed", "cape__lion_blue__LowerTorso__fixed" }
 local CLOTH = {
 	kind = "cloak",
 	assetId = CLOAK_ASSET,
@@ -86,13 +88,14 @@ local function fakeFigure(s: any, races: any): any
 	return asset
 end
 
--- mode: nil a good one, "unnamed", "boneless", "metres".
-local function fakeCloak(s: any, mode: string?): any
+-- mode: nil a good one, "unnamed", "boneless", "metres". size: nil the one of the elf.
+local function fakeCloak(s: any, mode: string?, size: { number }?): any
 	local Instance, Vector3 = s.roblox.Instance, s.roblox.Vector3
 	local asset = Instance.new("Model")
 	local mesh = Instance.new("MeshPart")
 	mesh.Name = if mode == "unnamed" then "something" else CLOTH.mesh
-	mesh.Size = Vector3.new(3.5713, 3.7966, 0.8706) * (if mode == "metres" then 0.28 else 1)
+	local studs: { number } = size or CLOTH.size
+	mesh.Size = Vector3.new(studs[1], studs[2], studs[3]) * (if mode == "metres" then 0.28 else 1)
 	mesh.Parent = asset
 	Instance.new("Script").Parent = mesh
 	Instance.new("Decal").Parent = mesh
@@ -159,6 +162,110 @@ local function boneCount(mesh: any): number
 		end
 	end
 	return count
+end
+
+-- A bare R15 character that wears the plan.
+local function wearOn(s: any, library: any, plan: any, source: any): any
+	local Instance = s.roblox.Instance
+	local model = Instance.new("Model")
+	for _, name in { "HumanoidRootPart", table.unpack(library.PARTS) } do
+		local part = Instance.new("MeshPart")
+		part.Name = name
+		part.Parent = model
+		for attachmentName in if plan.parts[name] then plan.parts[name].attachments else {} do
+			local attachment = Instance.new("Attachment")
+			attachment.Name = attachmentName
+			attachment.Parent = part
+		end
+	end
+	Instance.new("Humanoid").Parent = model
+	local ok, reason = s.figures.wear.wear(model, plan, source, {
+		onDestroying = function(): any
+			return { Disconnect = function() end }
+		end,
+	})
+	assert(ok, reason)
+	return model
+end
+
+-- The base or knight asset of the Robelior man, facing +Z as in its file, so that the kit has to be turned.
+local function fakeKit(s: any, kitData: any): any
+	local Instance, Vector3, CFrame = s.roblox.Instance, s.roblox.Vector3, s.roblox.CFrame
+	local where: { [string]: any } = {
+		body__base__LeftUpperArm__skin = { 1, 3 },
+		body__base__RightUpperArm__skin = { -1, 3 },
+		body__base__LeftFoot__skin = { 0.5, 0 },
+	}
+	local asset = Instance.new("Model")
+	for name, spec in kitData.meshes do
+		local at = where[name] or { 0, if spec.part == "Head" then 5 else 2 }
+		local mesh = Instance.new("MeshPart")
+		mesh.Name = name
+		mesh.Size = Vector3.new(spec.size[1], spec.size[2], spec.size[3]) * 0.28
+		mesh.CFrame = CFrame.new(at[1], at[2], 0)
+		mesh.Parent = asset
+	end
+	return asset
+end
+
+local function capeEntry(s: any): any
+	return s.figures.robeliorKnight.slots.cape.options.lion_blue.cloth
+end
+
+-- A started library in which only the Robelior man loads. capeId: the asset id of his skinned cape in the manifest;
+-- cape(): that asset, or it errors; knightFails: the rigid pieces do not load.
+local function startKnight(
+	s: any,
+	capeId: number,
+	cape: () -> any,
+	knightFails: boolean?
+): (any, { string }, any)
+	local library = s.figures.load(nil, nil, capeId)
+	local warnings: { string } = {}
+	local asked: { [number]: number } = {}
+	library.start({
+		assets = s.roblox.Instance.new("Folder"),
+		loadAsset = function(id: number): any
+			asked[id] = (asked[id] or 0) + 1
+			if id == library.ROBELIOR_BASE_ASSET_ID then
+				return fakeKit(s, s.figures.robeliorBase)
+			elseif id == library.ROBELIOR_KNIGHT_ASSET_ID and not knightFails then
+				return fakeKit(s, s.figures.robeliorKnight)
+			elseif id == capeId then
+				return cape()
+			end
+			error("not in this test")
+		end,
+		spawn = function(fn: () -> ())
+			assert(coroutine.resume(coroutine.create(fn)))
+		end,
+		wait = function() end,
+		warn = function(message: string)
+			if not string.find(message, "not in this test", 1, true) then
+				table.insert(warnings, message)
+			end
+		end,
+	})
+	return library, warnings, asked
+end
+
+local function layersByKey(plan: any): { [string]: any }
+	local found = {}
+	for _, layer in plan.layers do
+		assert(found[layer.key] == nil, layer.key .. " twice")
+		found[layer.key] = layer
+	end
+	return found
+end
+
+local function manChoice(s: any): any
+	return s.figures.lookData.kitChoice("Human", { kitBody = "m" })
+end
+
+local function bandit(library: any): any
+	return library.enemyModel("Bandit", function(): number
+		return 0
+	end)
 end
 
 local cases: { Case } = {
@@ -380,7 +487,6 @@ local cases: { Case } = {
 	{
 		name = "cloth: a player wears it as a layer at its own size; the race preview shows it without bones and tag",
 		run = function(s)
-			local Instance = s.roblox.Instance
 			local library = startLibrary(s, function()
 				return fakeCloak(s)
 			end)
@@ -391,24 +497,7 @@ local cases: { Case } = {
 				"last layer"
 			)
 			assert(layer.slot == nil, "no head slot")
-			local model = Instance.new("Model")
-			for _, name in { "HumanoidRootPart", table.unpack(library.PARTS) } do
-				local part = Instance.new("MeshPart")
-				part.Name = name
-				part.Parent = model
-				for attachmentName in if plan.parts[name] then plan.parts[name].attachments else {} do
-					local attachment = Instance.new("Attachment")
-					attachment.Name = attachmentName
-					attachment.Parent = part
-				end
-			end
-			Instance.new("Humanoid").Parent = model
-			local ok, reason = s.figures.wear.wear(model, plan, template, {
-				onDestroying = function(): any
-					return { Disconnect = function() end }
-				end,
-			})
-			assert(ok, reason)
+			local model = wearOn(s, library, plan, template)
 			local worn = model:FindFirstChild("CharacterKitLayers"):FindFirstChild("Skin_Cloak")
 			assert(worn and worn:HasTag("EldoriaCloth") and boneCount(worn) == 10, "tag and bones")
 			assert(worn.Size == template:FindFirstChild("Skin_Cloak").Size, "never resized")
@@ -496,6 +585,165 @@ local cases: { Case } = {
 			local last = angle(near1)
 			frames(30, 60)
 			assert(angle(near1) == last, "no longer driven")
+		end,
+	},
+	{
+		name = "knight cape: the manifest entry is one mesh with the box of the two rigid pieces, and never listed as a kit mesh",
+		run = function(s)
+			local base, knight = s.figures.robeliorBase, s.figures.robeliorKnight
+			local cloth = capeEntry(s)
+			assert(
+				cloth.kind == "cloak" and cloth.part == "UpperTorso" and cloth.mesh == "flex_cloak",
+				"entry"
+			)
+			local id = cloth.assetId
+			assert(type(id) == "number" and id >= 0 and id % 1 == 0, "0 or an asset id")
+			assert(knight.meshes[cloth.mesh] == nil and knight.meshes.Skin_Cloak == nil, "no kit mesh")
+			-- Centre of the LowerTorso from the centre of the UpperTorso, over the waist joint.
+			local up = base.body.UpperTorso.attachments.WaistRigAttachment
+			local down = base.body.LowerTorso.attachments.WaistRigAttachment
+			for axis = 1, 3 do
+				local low, high = math.huge, -math.huge
+				for _, key in RIGID_CAPE do
+					local mesh = knight.meshes[key]
+					local centre = mesh.offset[axis]
+						+ (if mesh.part == "LowerTorso" then up[axis] - down[axis] else 0)
+					low = math.min(low, centre - mesh.size[axis] / 2)
+					high = math.max(high, centre + mesh.size[axis] / 2)
+				end
+				assert(near(cloth.size[axis], high - low, 1e-3), `size {axis}: {high - low}`)
+				assert(near(cloth.offset[axis], (high + low) / 2, 1e-3), `offset {axis}: {(high + low) / 2}`)
+			end
+			local library = s.figures.load()
+			local merged = library.mergeRobelior(base, knight)
+			local carried = merged.slots.outfit.options.knight_lion.cloth
+			assert(carried.mesh == cloth.mesh and #carried.replaces == 2, "carried through the merge")
+			for _, key in RIGID_CAPE do
+				assert(table.find(carried.replaces, key) and merged.meshes[key], key .. ": still a fallback")
+			end
+			assert(cloth.replaces == nil, "the fragment is not changed")
+			assert(#s.figures.kitRules.problems(merged) == 0, "a usable manifest")
+		end,
+	},
+	{
+		name = "knight cape: loaded, a player wears it instead of both rigid pieces, not turned and not resized",
+		run = function(s)
+			local size = capeEntry(s).size
+			-- Slightly off the manifest: the imported size counts.
+			local imported = { size[1], size[2] + 0.01, size[3] }
+			local asset = fakeCloak(s, nil, imported)
+			local library, warnings, asked = startKnight(s, CAPE_ASSET, function()
+				return asset
+			end)
+			assert(#warnings == 0, table.concat(warnings, "\n"))
+			assert(
+				asked[CAPE_ASSET] == 1 and not pcall(asset.GetDescendants, asset),
+				"loaded once, destroyed"
+			)
+			local plan, source = library.kitPlan("Human", manChoice(s))
+			local layers = layersByKey(plan)
+			local cape = layers.Skin_Cloak
+			assert(cape and cape.part == "UpperTorso" and cape.slot == "outfit", "the cape")
+			assert(near(cape.size[2], imported[2], 1e-4), "imported size, got " .. cape.size[2])
+			for _, key in RIGID_CAPE do
+				assert(layers[key] == nil, key .. " is replaced")
+			end
+			assert(
+				layers.outfit__knight_lion__UpperTorso__fixed.frame.LookVector.Z > 0.99,
+				"the kit is turned"
+			)
+			assert(cape.frame.LookVector.Z < -0.99, "the cape is not")
+			assert(near(cape.frame.Position.Z, capeEntry(s).offset[3], 1e-4), "behind the back")
+
+			local model = wearOn(s, library, plan, source)
+			local worn = model:FindFirstChild("CharacterKitLayers"):FindFirstChild("Skin_Cloak")
+			assert(near(worn.Size.Y, imported[2], 1e-4), "never resized")
+			assert(worn:HasTag("EldoriaCloth") and boneCount(worn) == 10, "tag and bones")
+			for _, name in { "CloakRoot", table.unpack(s.sim.BONES) } do
+				local bone = worn:FindFirstChild(name, true)
+				assert(bone and bone:IsA("Bone"), "bone " .. name)
+			end
+			assert(worn:FindFirstChildWhichIsA("Weld").Part0 == model:FindFirstChild("UpperTorso"), "host")
+			s.figures.wear.release(model)
+
+			local shown = library.previewModel("Human", manChoice(s))
+			assert(shown:FindFirstChild("Skin_Cloak") == nil, "the preview keeps the rigid cape")
+			for _, key in RIGID_CAPE do
+				assert(shown:FindFirstChild("Skin_" .. key), "preview: " .. key)
+			end
+		end,
+	},
+	{
+		name = "knight cape: loaded, a bandit of the kit wears it too, with its bones and the outfit tint",
+		run = function(s)
+			local size = capeEntry(s).size
+			local library = startKnight(s, CAPE_ASSET, function()
+				return fakeCloak(s, nil, size)
+			end)
+			for _ = 1, 2 do -- the second one shows that the library keeps its mesh
+				local model = bandit(library)
+				local cape = model:FindFirstChild("Skin_Cloak")
+				assert(cape and cape:HasTag("EldoriaCloth") and boneCount(cape) == 10, "tag and bones")
+				assert(near(cape.Size.X, size[1], 1e-4) and near(cape.Size.Y, size[2], 1e-4), "size")
+				local tint = library.ENEMY_KITS.Bandit.outfitTint
+				assert(cape.Color == s.roblox.Color3.fromRGB(tint[1], tint[2], tint[3]), "tint")
+				local weld, torso = cape:FindFirstChild("SkinWeld"), model:FindFirstChild("UpperTorso")
+				assert(weld.Part0 == torso and weld.Part1 == cape, "weld")
+				assert(weld.C0.LookVector.Z < -0.99, "not turned")
+				for _, key in RIGID_CAPE do
+					assert(model:FindFirstChild("Skin_" .. key) == nil, key .. " is replaced")
+				end
+				model:Destroy()
+			end
+		end,
+	},
+	{
+		name = "knight cape: not uploaded (id 0) is silent, a failed or unusable one warns once; the kit keeps the rigid pair",
+		run = function(s)
+			for _, mode in { "not uploaded", "failed", "none", "unnamed", "boneless", "metres" } do
+				local id = if mode == "not uploaded" then 0 else CAPE_ASSET
+				local library, warnings, asked = startKnight(s, id, function(): any
+					if mode == "failed" then
+						error("moderated")
+					end
+					return if mode == "none" then nil else fakeCloak(s, mode, capeEntry(s).size)
+				end)
+				assert(asked[0] == nil, mode .. ": id 0 is not loaded")
+				assert(
+					#warnings == (if id == 0 then 0 else 1),
+					`{mode}: {#warnings} warnings {table.concat(warnings, "\n")}`
+				)
+				assert(library.kitId("Human", "m") == "Human_m_robelior", mode .. ": the kit is built")
+				assert(library.settled("Bandit"), mode .. ": settled")
+				local layers = layersByKey(library.kitPlan("Human", manChoice(s)))
+				local model = bandit(library)
+				assert(
+					layers.Skin_Cloak == nil and not model:FindFirstChild("Skin_Cloak"),
+					mode .. ": no cloth"
+				)
+				for _, key in RIGID_CAPE do
+					assert(layers[key] and model:FindFirstChild("Skin_" .. key), `{mode}: {key}`)
+				end
+			end
+		end,
+	},
+	{
+		name = "knight cape: one that never loads is given up; a kit that fails leaves no cape behind",
+		run = function(s)
+			local library, warnings = startKnight(s, CAPE_ASSET, function(): any
+				return coroutine.yield()
+			end)
+			assert(
+				library.kitId("Human", "m") == "Human_m_robelior" and #warnings == 1,
+				"built after the timeout"
+			)
+			assert(layersByKey(library.kitPlan("Human", manChoice(s)))[RIGID_CAPE[1]], "rigid")
+			local cape = fakeCloak(s, nil, capeEntry(s).size)
+			library = startKnight(s, CAPE_ASSET, function()
+				return cape
+			end, true)
+			assert(library.kitId("Human", "m") == "Human_m" and library.settled("Bandit"), "no kit")
+			assert(not pcall(cape.GetDescendants, cape), "the cape is destroyed")
 		end,
 	},
 }
