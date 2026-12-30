@@ -800,11 +800,15 @@ local cases: { Case } = {
 			local allowed = {
 				["src/shared/Eldoria/PoseSample.luau"] = {},
 				["src/shared/Eldoria/CombatClips.luau"] = {
+					"DirectionalMeleeRules",
 					"MeleePoseData",
 					"PoseSample",
 					"AnimationClips.CombatSliceDiagonal",
 					"AnimationClips.CombatSliceHorizontal",
 					"AnimationClips.CombatChop",
+					"AnimationClips.CombatSwordRight",
+					"AnimationClips.CombatSwordLeft",
+					"AnimationClips.CombatSwordOverhead",
 				},
 				["src/shared/Eldoria/MeleePoseDriver.luau"] = {
 					"CombatClips",
