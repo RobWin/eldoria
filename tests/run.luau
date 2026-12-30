@@ -3063,6 +3063,7 @@ local transitSubject = {
 	Record = transitRecord,
 	Transit = transit,
 	RealmReturn = loadPure("src/server/RealmReturn.luau", "RealmReturn"),
+	RealmLeave = loadPure("src/server/RealmLeave.luau", "RealmLeave"),
 	TravelRules = loadPure("src/server/TravelRules.luau", "TravelRules"),
 	Loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
 	Session = settlementSession,
