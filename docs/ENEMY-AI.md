@@ -93,6 +93,25 @@ How the moves look: [CREATURE-DESIGN.md](CREATURE-DESIGN.md#looks-of-the-moves).
 
 **Cover.** Shot from a place it cannot fight at (a rock without a way up, or beyond its area), an enemy takes cover: it looks for a place the shooter cannot see, in its area, goes there and waits 2.5 to 5 s. It remembers the shooter for 12 s after the last hit, however short its memory. All enemy types do this, also those that never retreat or step back (stone creature, forest guardian, Grave Knight); otherwise they could be shot for free. Somebody beside it on its own level is still fought. With nothing to hide behind it backs off, never beyond 1.3 times the area. The group remembers an unreachable place for 25 s plus 0 to 6 s for each enemy, so they do not all leave cover in the same moment.
 
+### Ranged enemies
+
+**Switch `EldoriaEnemyRanged`** (boolean attribute on `ServerStorage`, **ships off**, read once at server start, works only together with `EldoriaEnemyRigs`): the skeleton archer shoots arrows; orc shaman, shadow cultist and necromancer cast bolts (storm, arcane, nature). Off, no remote exists and the four fight in melee as before. Bosses do not shoot. **Lune-tested only, never run in Studio**; all numbers are placeholders.
+
+| | Arrow | Bolt |
+| --- | --- | --- |
+| Wind-up / open afterwards | 0.9 s / 0.8 s | 1.0 s / 0.8 s |
+| Damage factor | 0.9 | 1.0 |
+| Seconds from one shot to the next | 3 | 3.5 |
+| Half width of the hit | 1.2 studs | 1.6 studs |
+| Chosen up to | 45 studs | 45 studs |
+
+- **Behaviour:** they keep 24 to 28 studs away and shoot when they see the target and it is their turn (the same two turns per player as for blows). Only somebody within 7 studs, in sight and on their level, is struck instead. Whoever sees its target does not hide from it on a rock, and shoots back from the border of its area. Out of its sight or range it takes cover like the others.
+- **The shot:** the aim is fixed at the end of the wind-up and never turns afterwards, so stepping aside avoids it. 60 studs/s, 80 studs, at most 24 shots at once in the whole place (one more is not released). It ends at the first player or solid thing; enemies are not in its way. Death, a player's combo hit or removal before the release cancels it; afterwards it flies on without its shooter.
+- **Damage:** once, on the server, through `IncomingDamage` with the source `bow` or `magic` and the place of the release. A shield in that direction stops both, a raised sword guard neither. A hit slows like a blow.
+- **Code:** `EnemyMoves.shots`, `EnemyPersonalities.ranged`, `Mobs.strike` (release), `EnemyShots` (flight), `EnemyShotService` (rays, remote), `EnemyShotRules` (numbers shared with the client), `EldoriaEnemyShots` (view, with `BowArrowView` and `SpellFx`). The one remote `EldoriaEnemyShot` goes from the server to the clients near the shot; clients send nothing. Own flight code instead of FastCast2: a straight line without gravity needs one ray per frame and no dependency.
+- **Deviation from #34:** that issue plans spells through a learned spellbook, slots and mana, for players. Enemies cast without any of it: a bolt is an enemy move with a cooldown. When #34 brings a shared ability system, the bolts should move there.
+- **Known:** while no rig model of a type is built, its stand-in shoots without a bow. The bow string does not move.
+
 To change a character, change its numbers. The tests check that every type keeps the fairness rules; they do not check whether it is fun.
 
 ## Sneaking

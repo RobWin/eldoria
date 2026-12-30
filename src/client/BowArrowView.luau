@@ -192,6 +192,7 @@ function BowArrowView.start()
 			entry.position, entry.direction, entry.joining = from.Position, from.LookVector, true
 		end
 		add(entry, now)
+		return entry -- for view.clear
 	end
 
 	function view.predict(from, target, speed, seconds, ammoId)

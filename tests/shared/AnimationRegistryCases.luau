@@ -29,8 +29,8 @@ local cases: { Case } = {
 			local r = s.registry
 			eq(
 				#r.ids(),
-				43,
-				"id count (3 harvest + 7 movement + 6 combat + 1 combo + 2 shield + 13 enemy + 6 reaction + 5 attack)"
+				45,
+				"id count (3 harvest + 7 movement + 6 combat + 1 combo + 2 shield + 15 enemy + 6 reaction + 5 attack)"
 			)
 			for id, clip in pairs({
 				["harvest.chop"] = "HarvestChop",
@@ -220,6 +220,8 @@ local cases: { Case } = {
 				overheadAttack = { clip = "EnemyOverheadAttack", loop = false, markers = "Impact,End" },
 				smashAttack = { clip = "EnemySmashAttack", loop = false, markers = "Impact,End" },
 				sweepAttack = { clip = "EnemySweepAttack", loop = false, markers = "Impact,End" },
+				bowAttack = { clip = "EnemyBowAttack", loop = false, markers = "Impact,End" },
+				spellAttack = { clip = "EnemySpellAttack", loop = false, markers = "Impact,End" },
 				hit = { clip = "EnemyHit", loop = false, markers = "End" },
 			}) do
 				local id = "enemy." .. name

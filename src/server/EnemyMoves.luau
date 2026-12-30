@@ -21,6 +21,12 @@
 	the one before. One turn has at most MAX_BLOWS blows, the first one included, and at most MAX_TURN_DAMAGE as the sum
 	of their factors.
 
+	EnemyMoves.shots are not blows: at the end of the wind-up an arrow or a bolt is released (EnemyShotRules). Only a
+	personality with `shot` uses one, instead of its blows while the target is not close; never in a combo.
+	shot      kind of EnemyShotRules
+	to        farthest distance to the target at which it is chosen
+	cooldown  seconds from the beginning of one shot to the next
+
 	Fairness (tested): every blow is visible for at least MIN_WARNING seconds and leaves the enemy open afterwards.
 ]]
 
@@ -38,6 +44,16 @@ export type Move = {
 	feint: number?,
 	tier: string?,
 	directions: { string },
+}
+
+export type Shot = {
+	id: string,
+	shot: string,
+	windup: number,
+	damage: number,
+	recover: number,
+	to: number,
+	cooldown: number,
 }
 
 export type Combo = { weight: number, moves: { string } }
@@ -110,6 +126,11 @@ EnemyMoves.byId = {
 		directions = ANY,
 	},
 } :: { [string]: Move }
+
+EnemyMoves.shots = {
+	arrow = { id = "arrow", shot = "arrow", windup = 0.9, damage = 0.9, recover = 0.8, to = 45, cooldown = 3 },
+	bolt = { id = "bolt", shot = "bolt", windup = 1, damage = 1, recover = 0.8, to = 45, cooldown = 3.5 },
+} :: { [string]: Shot }
 
 -- One of the moves in `weights` (move id -> weight) that fits the distance; nil when none does. `roll` is 0..1.
 function EnemyMoves.pick(weights: { [string]: number }, distance: number, roll: number): Move?

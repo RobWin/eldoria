@@ -245,6 +245,8 @@ class Jobs(unittest.TestCase):
             "enemy.overheadAttack": ("EnemyOverheadAttack", "quaternius-ual2", "Sword_Regular_C", False),
             "enemy.smashAttack": ("EnemySmashAttack", "quaternius-ual2", "Sword_Heavy_Combo", False),
             "enemy.sweepAttack": ("EnemySweepAttack", "quaternius-ual2", "Sword_Heavy_Combo", False),
+            "enemy.bowAttack": ("EnemyBowAttack", "kaykit", "Ranged_Bow_Draw", False),
+            "enemy.spellAttack": ("EnemySpellAttack", "quaternius-ual1", "Spell_Simple_Enter", False),
         }
         self.assertEqual({k: (j["module"], j["source"], j["clip"], j["loop"]) for k, j in by_id.items()}, want)
         for id_, job in by_id.items():
@@ -255,7 +257,9 @@ class Jobs(unittest.TestCase):
             "enemy.attack": "Sword_Regular_A_Rec", "enemy.backhandAttack": "Sword_Regular_B_Rec",
             # the rest of the same action: the strike is searched in frameRange only
             "enemy.crossAttack": "Punch_Cross", "enemy.slashAttack": "Sword_Attack",
-            "enemy.overheadAttack": "Sword_Regular_C", "enemy.smashAttack": "Sword_Heavy_Combo"})
+            "enemy.overheadAttack": "Sword_Regular_C", "enemy.smashAttack": "Sword_Heavy_Combo",
+            "enemy.bowAttack": "Ranged_Bow_Release", "enemy.spellAttack": "Spell_Simple_Shoot"})
+        self.assertEqual([k for k, j in by_id.items() if j.get("release")], ["enemy.bowAttack", "enemy.spellAttack"])
         self.assertEqual({k: j["strikingHand"] for k, j in by_id.items() if "strikingHand" in j},
                          {"enemy.jabAttack": "LeftHand"})
 
@@ -319,6 +323,13 @@ class Jobs(unittest.TestCase):
         cv.validate_job(dict(attack, strikingHand="LeftHand"), None)
         self.assertEqual(cv.striking_hand(attack), "RightHand")
         self.assertEqual(cv.striking_hand(dict(attack, strikingHand="LeftHand")), "LeftHand")
+        release = dict(attack, recovery={"clip": "r", "frameRange": [0, 5]}, release=True)
+        cv.validate_job(release, None)
+        for bad in (dict(release, release=1), dict(attack, release=True), dict(release, strikingHand="LeftHand"),
+                    {"id": "movement.x", "category": "movement", "loop": False, "frameRange": [0, 10],
+                     "markers": {"End": 10}, "release": True}):
+            with self.assertRaises(ValueError):
+                cv.validate_job(bad, None)
         for bad in (dict(attack, strikingHand="LeftFoot"), dict(attack, strikingHand=""),
                     dict(attack, id="enemy.hit", markers={"End": 10}, strikingHand="LeftHand"),
                     dict(attack, id="attack.x", category="attack", strikingHand="LeftHand")):
@@ -342,6 +353,8 @@ class Jobs(unittest.TestCase):
         times, joined = cv.join_samples([0.0, 0.5], a, [0.0, 0.25], b)
         self.assertEqual(times, [0.0, 0.5, 0.75])
         self.assertEqual(joined["b"], a["b"] + b["b"][1:])
+        times, joined = cv.join_samples([0.0, 0.5], a, [0.0, 0.25], b, 0.1)  # a release keeps both poses
+        self.assertEqual((times, joined["b"]), ([0.0, 0.5, 0.6, 0.85], a["b"] + b["b"]))
         with self.assertRaises(SystemExit):
             cv.check_join("t", a, {"b": [(am.rot_x(12), (0.0, 0.0, 1.0))]}, tol, 2.0)
         with self.assertRaises(SystemExit):
@@ -646,8 +659,10 @@ class CommittedClips(unittest.TestCase):
         for entry in MANIFEST["clips"]:
             if entry["category"] not in ("enemy", "attack") or "Impact" not in entry["markers"]:
                 continue
-            seen += 1
             job = next(j for j in JOBS["clips"] if j["id"] == entry["id"])
+            if job.get("release"):
+                continue  # see test_enemy_release_is_the_end_of_the_aim
+            seen += 1
             profile = load("tools", "anim", "profiles", job["profile"])
             parents = {k: s["parent"] for k, s in profile["parts"].items()}
             clip = parse_clip(read(entry["module"]))
@@ -658,6 +673,44 @@ class CommittedClips(unittest.TestCase):
             self.assertAlmostEqual(times[hands.index(min(hands))], clip["markers"]["Impact"], delta=1e-3, msg=entry["id"])
             self.assertEqual(entry.get("strikingHand"), job.get("strikingHand"))
         self.assertEqual(seen, 13)
+
+    def release_pose(self, id_, at=None):
+        """Forward kinematics of a release clip, at its Impact unless a time is given."""
+        job = next(j for j in JOBS["clips"] if j["id"] == id_)
+        clip = parse_clip(read(next(e for e in MANIFEST["clips"] if e["id"] == id_)["module"]))
+        profile = load("tools", "anim", "profiles", job["profile"])
+        parents = {k: s["parent"] for k, s in profile["parts"].items()}
+        at = clip["markers"]["Impact"] if at is None else at
+        loc = cv.reconstruct(clip["keyframes"], list(profile["parts"]), [at])[0]
+        return job, clip, am.r15_forward(profile["r15Rig"], parents, loc)
+
+    def test_enemy_release_is_the_end_of_the_aim(self):
+        for id_ in ("enemy.bowAttack", "enemy.spellAttack"):
+            job, clip, pose = self.release_pose(id_)
+            aim_ends = (job["frameRange"][1] - job["frameRange"][0]) / 24.0
+            self.assertAlmostEqual(clip["markers"]["Impact"], aim_ends - 1 / 30.0, delta=1e-3, msg=id_)
+            impact = pose["LeftHand"][1][2]
+            self.assertLess(impact, -1.8, "%s: the left hand points forward" % id_)
+            for index in range(int(aim_ends * 30) + 1):
+                self.assertLess(impact, self.release_pose(id_, index / 30.0)[2]["LeftHand"][1][2] + 0.15, id_)
+        pose = self.release_pose("enemy.bowAttack")[2]
+        self.assertGreater(pose["RightHand"][1][2] - pose["LeftHand"][1][2], 2, "the string is drawn")
+
+    def test_enemy_bow_and_staff_are_held_upright(self):
+        text = read("src", "server", "EnemyRangedWeapon.luau")
+
+        def turned(pose, hand, pitch, yaw, roll):
+            place = am.mmul(am.mmul(am.rot_y(yaw), am.rot_x(pitch)), am.rot_z(roll))
+            turn = am.mmul(pose[hand][0], place)
+            return am.mvec(turn, (0, 0, -1)), am.mvec(turn, (0, 1, 0))
+
+        hold = re.search(r'item = "Shortbow", hand = "Left", pitch = (-?\d+), yaw = (-?\d+), roll = (-?\d+)', text)
+        ahead, up = turned(self.release_pose("enemy.bowAttack")[2], "LeftHand", *map(float, hold.groups()))
+        self.assertLess(ahead[2], -0.98, "the arrow direction is forward")
+        self.assertGreater(up[1], 0.8, "the upper limb is up")
+        hold = re.search(r'hand = "Right", pitch = (-?\d+), yaw = (-?\d+), roll = (-?\d+)', text)
+        tip, _ = turned(self.release_pose("enemy.spellAttack")[2], "RightHand", *map(float, hold.groups()))
+        self.assertGreater(tip[1], 0.8, "the tip of the staff is up")
 
     def test_manifest_matches_jobs_and_sources_table(self):
         by_id = {j["id"]: j for j in JOBS["clips"]}
@@ -703,9 +756,10 @@ class CommittedClips(unittest.TestCase):
         text = read("THIRD-PARTY-NOTICES.md")
         kay = text[text.index("## KayKit Character Animations"):]
         kay = kay.split("\n## ")[0]
-        modules = ("HarvestMine", "CombatChop", "CombatSliceDiagonal", "CombatSliceHorizontal")
-        self.assertEqual(sorted(set(re.findall(r"(?:Harvest|Combat|Movement)[A-Z]\w+", kay))), sorted(modules))
-        for name in ("Melee_1H_Attack_Chop", "Melee_1H_Attack_Slice_Diagonal", "Melee_1H_Attack_Slice_Horizontal"):
+        modules = ("HarvestMine", "CombatChop", "CombatSliceDiagonal", "CombatSliceHorizontal", "EnemyBowAttack")
+        self.assertEqual(sorted(set(re.findall(r"(?:Harvest|Combat|Movement|Enemy)[A-Z]\w+", kay))), sorted(modules))
+        for name in ("Melee_1H_Attack_Chop", "Melee_1H_Attack_Slice_Diagonal", "Melee_1H_Attack_Slice_Horizontal",
+                     "Ranged_Bow_Draw", "Ranged_Bow_Release"):
             self.assertIn(name, kay)
         self.assertNotIn("HarvestChop", kay)
         self.assertNotIn("HarvestGather", kay)
@@ -737,7 +791,7 @@ class CommittedClips(unittest.TestCase):
             self.assertIn(name, q)
         self.assertEqual(sorted(set(re.findall(r"Movement[A-Z]\w+", q))), sorted(modules))
         self.assertEqual(sorted(set(re.findall(r"Enemy[A-Z]\w+", q))),
-                         ["EnemyCrossAttack", "EnemyHit", "EnemyJabAttack", "EnemySlashAttack"])
+                         ["EnemyCrossAttack", "EnemyHit", "EnemyJabAttack", "EnemySlashAttack", "EnemySpellAttack"])
         for name in ("ReactionHitChest", "ReactionHitHead"):
             self.assertIn(name, q)
         self.assertNotIn("Harvest", q)

@@ -47,6 +47,8 @@ local schedulerRunning = false
 -- { adopt(model, mind), step(model), struck(model, source), push(model, from, studs, force?), interrupt(model, seconds),
 -- forget(model, died) }; see Mobs.setBrain.
 local brain: any = nil
+-- { launch({ kind, model, from, direction, hit }) -> boolean }; see Mobs.setShots.
+local shots: any = nil
 
 -- Asks the brain and returns its answer. A mistake in it must never stop a hit, a death or the loot after it: nil then.
 local function think(what: string, ...: any): any
@@ -215,20 +217,25 @@ end
 
 -- Damage the target and fire the `mob:attack` lifecycle (Hooks + Reactions + EventBridge). `direction` only in the
 -- directional melee prototype, else nil. `tier` = how strong the blow is (move.tier), for the hook only.
+-- `shot` = { source, origin } when an arrow or a bolt hit: where it was released counts, not where the mob stands now.
 local function landHit(
 	s: any,
 	target: Player,
 	position: Vector3,
 	attackDamage: number,
 	direction: string?,
-	tier: string?
+	tier: string?,
+	shot: any?
 )
 	local hum = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
 	-- Incoming-damage hook (i-frames, shield block, armor): mitigated once, when the hit resolves. `position` is
 	-- the victim's; the block arc needs the mob's. The model goes last: the hook may know this very mob (quest guard).
 	local root = mobRoot(s.model)
-	local dealt =
-		IncomingDamage.apply(target, attackDamage, "mob", root and root.Position, direction, s.model, tier)
+	local source, from = "mob", root and root.Position
+	if shot then
+		source, from = shot.source, shot.origin
+	end
+	local dealt = IncomingDamage.apply(target, attackDamage, source, from, direction, s.model, tier)
 	if hum and hum.Health > 0 then
 		hum:TakeDamage(dealt)
 	end
@@ -340,6 +347,49 @@ local function resolveWindup(s: any, token: number, target: Player, blow: any)
 	end
 end
 
+-- The end of the wind-up of a move with a `shot`: it is released at where the target stands now and never turns after
+-- that. Ignored like a blow when the token is stale (death, interrupt, removal); afterwards the shot no longer needs
+-- the mob. Whoever got out of the arc in front of the mob is not aimed at: it goes straight on. The ray of the shot
+-- starts inside the body, so it cannot begin behind a wall.
+local function releaseShot(s: any, token: number, target: Player, shot: any)
+	if s.windToken ~= token then
+		return
+	end
+	s.winding = false
+	local root = mobRoot(s.model)
+	if s.dead or not s.model.Parent or s.humanoid.Health <= 0 or not root then
+		return
+	end
+	local char = target.Character
+	local targetHum = char and char:FindFirstChildOfClass("Humanoid")
+	local targetRoot = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local origin = root.Position + Vector3.new(0, 1, 0)
+	local released = false
+	if targetHum and targetHum.Health > 0 and targetRoot then
+		local look, aim = root.CFrame.LookVector, targetRoot.Position - origin
+		if not AttackWindup.inArc(look.X, look.Z, aim.X, aim.Z, BLOW_ARC) then
+			aim = look
+		end
+		released = shots.launch({
+			kind = shot.kind,
+			model = s.model,
+			from = origin,
+			direction = aim,
+			hit = function(player: Player, position: Vector3, source: string)
+				landHit(s, player, position, shot.damage, nil, nil, { source = source, origin = origin })
+			end,
+		})
+	end
+	if not released then
+		Hooks.run("mob:whiff", {
+			instance = s.model,
+			mobType = s.mobType,
+			player = target,
+			position = root.Position,
+		})
+	end
+end
+
 -- What the clients may know of a move. A feint looks like an ordinary strike, the fake and the real blow after it.
 local function shownMove(id: any): string?
 	if id == "feint" then
@@ -397,9 +447,10 @@ end
 -- For the brain: one blow at a player. move = { id?, windup?, reach?, damage (factor), sweep?, dash?, tier? }; a missing value
 -- is the mob type's own. After a dash it does not turn to the target any more. The blow resolves after the wind-up via task.delay (land -> `mob:attack`, else `mob:whiff`).
 -- direction: where the blow comes from, only in the directional melee prototype. False when the mob cannot strike now.
+-- move.shot ("arrow", "bolt"): nothing is hit at the end of the wind-up, the shot is released (Mobs.setShots, else false).
 function Mobs.strike(model: Model, target: Player, move: any, direction: string?): boolean
 	local s, targetRoot = strikeTarget(model, target)
-	if not s or not targetRoot then
+	if not s or not targetRoot or (move.shot and not shots) then
 		return false
 	end
 	local windup = math.max(move.windup or s.attackWindup, 0.05)
@@ -407,9 +458,14 @@ function Mobs.strike(model: Model, target: Player, move: any, direction: string?
 	local token = (s.windToken or 0) + 1
 	s.windToken = token
 	windUp(s, target, targetRoot, windup, move.id, move.dash ~= nil, direction)
+	local damage = math.max(1, math.round(s.attackDamage * (move.damage or 1)))
+	if move.shot then
+		task.delay(windup, releaseShot, s, token, target, { kind = move.shot, damage = damage })
+		return true
+	end
 	task.delay(windup, resolveWindup, s, token, target, {
 		reach = move.reach or s.attackReach,
-		damage = math.max(1, math.round(s.attackDamage * (move.damage or 1))),
+		damage = damage,
 		sweep = move.sweep == true,
 		direction = direction,
 		tier = move.tier,
@@ -802,6 +858,12 @@ end
 -- Installs the mind of hostile mobs; before the first adopt. No call of it may yield.
 function Mobs.setBrain(newBrain: any)
 	brain = newBrain
+end
+
+-- Installs what lets mobs shoot (Eldoria: EnemyShots). launch may not yield; it calls hit(player, position, source) at
+-- most once per shot. Without it no mob shoots.
+function Mobs.setShots(newShots: any)
+	shots = newShots
 end
 
 function Mobs.start(_options: { [string]: any }?)

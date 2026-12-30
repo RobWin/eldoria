@@ -4597,6 +4597,306 @@
       "module": "src/shared/Eldoria/AnimationClips/EnemySweepAttack.luau"
     },
     {
+      "id": "enemy.bowAttack",
+      "displayName": "Enemy: bow shot",
+      "category": "enemy",
+      "weaponType": "none",
+      "source": "kaykit",
+      "sourceUrl": "https://kaylousberg.itch.io/kaykit-character-animations",
+      "author": "Kay Lousberg",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Free 1.1",
+      "sourceSha256": "65882f31f905ad2e953819648a59287cdeab8f623908d5ef701971d3758be20f",
+      "sourceClip": "Ranged_Bow_Draw",
+      "sourceFile": "Animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb",
+      "sourceFrameRange": [
+        0,
+        32
+      ],
+      "sourceFrames": {
+        "Impact": 31.2,
+        "End": 32
+      },
+      "sourceNote": null,
+      "skeletonProfile": "kaykit-medium-to-r15",
+      "duration": 2.0667,
+      "frameRate": 30,
+      "loop": false,
+      "rootMotion": "none",
+      "priority": "Action",
+      "markers": {
+        "Impact": 1.3,
+        "End": 2.0667
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 57,
+        "moduleChars": 28962,
+        "rootTravelMetres": 0.0,
+        "positionScale": 4.668,
+        "loopSeamDegrees": 92.91,
+        "rootRaisedStuds": 0.022,
+        "parts": {
+          "LowerTorso": {
+            "keys": 19,
+            "maxErrorDeg": 0.486,
+            "maxErrorStuds": 0.005
+          },
+          "UpperTorso": {
+            "keys": 17,
+            "maxErrorDeg": 0.387,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 24,
+            "maxErrorDeg": 0.497,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 47,
+            "maxErrorDeg": 0.409,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 37,
+            "maxErrorDeg": 0.455,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 48,
+            "maxErrorDeg": 0.472,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 50,
+            "maxErrorDeg": 0.312,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 43,
+            "maxErrorDeg": 0.403,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 48,
+            "maxErrorDeg": 0.394,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 27,
+            "maxErrorDeg": 0.481,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 28,
+            "maxErrorDeg": 0.429,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 27,
+            "maxErrorDeg": 0.392,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 20,
+            "maxErrorDeg": 0.498,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 15,
+            "maxErrorDeg": 0.484,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 19,
+            "maxErrorDeg": 0.47,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": 0.003,
+            "centreDriftXZ": 0.525
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.021,
+            "soleMaxAboveGround": 0.083,
+            "centreDriftXZ": 1.595
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)",
+        "recoveryJoinDegrees": 9.049,
+        "recoveryJoinStuds": 0.1101
+      },
+      "module": "src/shared/Eldoria/AnimationClips/EnemyBowAttack.luau",
+      "release": true,
+      "recovery": {
+        "clip": "Ranged_Bow_Release",
+        "frameRange": [
+          0,
+          16
+        ]
+      }
+    },
+    {
+      "id": "enemy.spellAttack",
+      "displayName": "Enemy: spell bolt",
+      "category": "enemy",
+      "weaponType": "none",
+      "source": "quaternius-ual1",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+      "sourceClip": "Spell_Simple_Enter",
+      "sourceFile": "Unreal-Godot/UAL1_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        12.8
+      ],
+      "sourceFrames": {
+        "Impact": 12,
+        "End": 12.8
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 1.1,
+      "frameRate": 30,
+      "loop": false,
+      "rootMotion": "none",
+      "priority": "Action",
+      "markers": {
+        "Impact": 0.5,
+        "End": 1.1
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 32,
+        "moduleChars": 14632,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 93.73,
+        "rootRaisedStuds": 0.0,
+        "parts": {
+          "LowerTorso": {
+            "keys": 11,
+            "maxErrorDeg": 0.414,
+            "maxErrorStuds": 0.004
+          },
+          "UpperTorso": {
+            "keys": 6,
+            "maxErrorDeg": 0.427,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 12,
+            "maxErrorDeg": 0.468,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 13,
+            "maxErrorDeg": 0.428,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 17,
+            "maxErrorDeg": 0.475,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 9,
+            "maxErrorDeg": 0.441,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 26,
+            "maxErrorDeg": 0.428,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 24,
+            "maxErrorDeg": 0.404,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 27,
+            "maxErrorDeg": 0.432,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 8,
+            "maxErrorDeg": 0.5,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 11,
+            "maxErrorDeg": 0.396,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 11,
+            "maxErrorDeg": 0.422,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 9,
+            "maxErrorDeg": 0.405,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 10,
+            "maxErrorDeg": 0.42,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 5,
+            "maxErrorDeg": 0.491,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.02,
+            "soleMaxAboveGround": -0.005,
+            "centreDriftXZ": 0.161
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.022,
+            "soleMaxAboveGround": -0.007,
+            "centreDriftXZ": 0.183
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)",
+        "recoveryJoinDegrees": 25.995,
+        "recoveryJoinStuds": 0.0787
+      },
+      "module": "src/shared/Eldoria/AnimationClips/EnemySpellAttack.luau",
+      "release": true,
+      "recovery": {
+        "clip": "Spell_Simple_Shoot",
+        "frameRange": [
+          0,
+          12
+        ]
+      }
+    },
+    {
       "id": "enemy.hit",
       "displayName": "Enemy: hit reaction",
       "category": "enemy",

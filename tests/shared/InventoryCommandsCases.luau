@@ -1514,7 +1514,8 @@ local cases: { Case } = {
 			-- 11: the Studio-only weapon picker (TestPickerCases).
 			-- 12: the tutorial switch (TutorialSetting, TutorialCases).
 			-- 13: the Studio-only combat test corner (EldoriaArenaServer, ArenaCases).
-			expect(remotes == 13, "remote count stays 13, got " .. remotes)
+			-- 14: the shots of enemies (EnemyShotService, server to client, behind a switch, EnemyShotCases).
+			expect(remotes == 14, "remote count stays 14, got " .. remotes)
 			expect(count(port, "Port.add(") == 2, "Port.add( exactly twice")
 			local _, subs = string.gsub(port, 'on%("inventory:changed"', "")
 			expect(subs == 1, "one inventory:changed subscription")

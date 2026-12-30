@@ -25,6 +25,8 @@ local CLIPS = {
 	EnemyOverheadAttack = { duration = 1.2, markers = { Impact = 0.35 } },
 	EnemySmashAttack = { duration = 1.7, markers = { Impact = 0.45 } },
 	EnemySweepAttack = { duration = 0.7, markers = { Impact = 0.5 } },
+	EnemyBowAttack = { duration = 2, markers = { Impact = 1.3 } },
+	EnemySpellAttack = { duration = 1.1, markers = { Impact = 0.5 } },
 }
 local MOVES = { "strike", "quick", "heavy", "sweep", "charge" }
 
@@ -186,6 +188,15 @@ case("every move of every type plays exactly its clips, over the stamps", functi
 			assert(table.concat(names, " ") == moves[move], `{enemyType} {move}: {table.concat(names, " ")}`)
 		end
 	end
+end)
+
+case("an archer draws the bow, a caster casts with the hand, nobody else shoots", function(selector)
+	assert(selector.attackClip("SkeletonArcher", "arrow", 5) == "EnemyBowAttack", "archer")
+	for _, enemyType in { "OrcShaman", "ShadowCultist", "Necromancer" } do
+		assert(selector.attackClip(enemyType, "bolt", 5) == "EnemySpellAttack", enemyType)
+	end
+	assert(selector.attackClip("OrcRaider", "arrow", 5) == "EnemyAttack", "the plain swing")
+	assert(selector.attackClip("Bandit", "bolt", 5) == "EnemyAttack", "the plain swing")
 end)
 
 case("the impact lands at stamp plus windup in every attack clip", function(selector)

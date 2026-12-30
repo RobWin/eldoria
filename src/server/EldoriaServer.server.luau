@@ -36,6 +36,11 @@ local enemyRigs = ServerStorage:GetAttribute("EldoriaEnemyRigs") == true
 if enemyRigs then
 	EnemyRigBuilder.start() -- loaded in the background; after FigureLibrary, whose loader it uses
 end
+-- Archers and casters that shoot (docs/ENEMY-AI.md); default off, and only together with the switch above.
+local enemyRanged = require(ReplicatedStorage.Eldoria.EnemyShotRules).enabled(
+	enemyRigs,
+	ServerStorage:GetAttribute("EldoriaEnemyRanged")
+)
 require(script.Parent.WildlifeLibrary).start() -- registers the wolf model before the first spawn round
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 -- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
@@ -125,8 +130,17 @@ if not SurvivorCorePort.startCombat() then
 	error("[Eldoria] SurvivorCore combat failed to start – server halted (no fallback melee or enemy AI).")
 end
 -- The mind of every enemy (ADR 0026): senses, decisions, tactics and groups. Without it enemies stand still.
-if not SurvivorCorePort.setEnemyMind(require(script.Parent.EnemyHost).new) then
+if
+	not SurvivorCorePort.setEnemyMind(function(mobs, directional)
+		return require(script.Parent.EnemyHost).new(mobs, directional, enemyRanged)
+	end)
+then
 	error("[Eldoria] enemy mind not installed – server halted (no fallback enemy AI).")
+end
+if enemyRanged then
+	SurvivorCorePort.setEnemyShots(
+		require(script.Parent.EnemyShotService).start(SurvivorCorePort.shotRecipients)
+	)
 end
 if not SurvivorCorePort.startCrafting() then
 	error("[Eldoria] SurvivorCore crafting failed to start – server halted (no fallback crafting).")
@@ -1345,7 +1359,7 @@ local function buildEnemyWeapon(holder, itemId)
 	end
 	local mesh, codeEntry = CodeWeapons.get(itemId)
 	if codeEntry and codeEntry.bow then
-		return nil -- its mesh is not a Handle, and enemies carry no bows
+		return nil -- its mesh is not a Handle; the bow of an archer comes from EnemyRangedWeapon
 	end
 	if mesh and codeEntry then
 		mesh.Name = "Handle"
@@ -1589,7 +1603,22 @@ local function makeEnemy(config, position, post)
 	local source = template and template:GetAttribute("Source")
 	local figure = source ~= nil and (source == FigureLibrary.SOURCE or source == EnemyRigBuilder.SOURCE)
 	if figure then
-		attachFigureWeapon(model, config, position)
+		local armed = enemyRanged
+			and not config.Boss
+			and require(script.Parent.EnemyRangedWeapon).attach(model, config.Template, {
+				mesh = CodeWeapons.get,
+				bow = function(holder, mesh, entry)
+					local built = Instance.new("Tool") -- the builder sets its Grip
+					buildMeshBow(built, mesh, entry, CFrame.identity)
+					for _, part in ipairs(built:GetChildren()) do
+						part.Parent = holder
+					end
+					built:Destroy()
+				end,
+			})
+		if not armed then
+			attachFigureWeapon(model, config, position)
+		end
 	end
 	if not template then
 		local swingStyle = attachEnemyWeapon(model, root, config, position)
@@ -2120,7 +2149,7 @@ local ELFROGUE = {
 }
 
 -- Toy enemies that exist only as jointed models (EnemyRigBuilder; its STAND_IN model while none is built). They stand in the
--- camps only with EldoriaEnemyRigs (RealmEnemies). Melee only: no bow, no staff, no spells. PLACEHOLDER numbers.
+-- camps only with EldoriaEnemyRigs (RealmEnemies). They shoot only with EldoriaEnemyRanged. PLACEHOLDER numbers.
 local ZOMBIE = {
 	Template = "Zombie",
 	Name = "Zombie",

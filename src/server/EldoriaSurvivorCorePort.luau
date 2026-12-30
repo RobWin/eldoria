@@ -714,6 +714,16 @@ function Port.setEnemyMind(create)
 	return true
 end
 
+-- Installs the shots of enemies (EnemyShotService, switch EldoriaEnemyRanged); without them no enemy shoots.
+-- Returns false before Port.startCombat succeeded.
+function Port.setEnemyShots(shots)
+	if not combatStarted or Mobs == nil or type(shots) ~= "table" then
+		return false
+	end
+	Mobs.setShots(shots)
+	return true
+end
+
 -- Installs the inventory half of a thrown spear, { rules, prepare, commit } (vendor Combat.setThrowProvider). Without it
 -- every throw is refused. Returns false before Port.startCombat succeeded.
 function Port.setThrowProvider(provider)
