@@ -645,16 +645,15 @@ imported MeshPart does not move its bones, so export 1 unit = 1 stud. Tested in 
 | spike_flexcloak_elf_studs glb | 124875844856472 | superseded (still metre scale) | ede6b5432c4b93de9971b459dac278f522780a3f84ac9b3e030554eab9fb95ba |
 | spike_flexcloak_elf_v3 glb | 132502298747002 | stud scale, tested | 616ecd0eb147f8aeee70321526efd340a973a00598f6210c35c08f349183a254 |
 
-## Flexible cape of the Robelior human knight (2026-12-30, NOT uploaded)
+## Flexible cape of the Robelior human knight (2026-12-30)
 
-Own work, `tools/gen/characters/export_robelior_cloak.py --figure human_m_knight`. No asset id yet: `CAPE_CLOTH_ASSET_ID` in
-`tools/gen/characters/export_robelior_kit.py` is 0, so the game keeps the two rigid cape meshes of the knight kit. After the upload set
-that constant, run the exporter (it rewrites `src/server/KitManifestRobeliorHumanMKnight.luau`) and add the id here and in
-`assets/catalog/models/characters-robelior-human-knight-cape-v1.json`. Never seen in Studio.
+Own work, `tools/gen/characters/export_robelior_cloak.py --figure human_m_knight`, named by `CAPE_CLOTH_ASSET_ID` in
+`tools/gen/characters/export_robelior_kit.py`; the two rigid cape meshes stay as the fallback. Creator 12232298137, moderation Approved.
+Play session of the Hub on 2026-12-30 with the code loaded at runtime (nothing saved, one client): worn by the player, one piece under a 55 degree waist twist with bend, while running, turning, jumping and dodging; the belt strap shows through at times while running; synced boot, enemies and many capes at once not tested.
 
-| File | SHA-256 |
-|---|---|
-| robelior_cloak_human_m_knight-v1-20261230.glb | c4a5786ca5360102b68e57ca0e0bd81e748f115cc02f6056028b247d5ad5b543 |
+| Asset | Id | GLB SHA-256 |
+|---|---|---|
+| robelior_cloak_human_m_knight-v1-20261230 | 114153927399013 | c4a5786ca5360102b68e57ca0e0bd81e748f115cc02f6056028b247d5ad5b543 |
 
 ## Enemy models v3 (2026-12-29)
 

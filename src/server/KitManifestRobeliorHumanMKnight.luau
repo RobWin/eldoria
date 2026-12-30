@@ -347,7 +347,7 @@ return {
 					},
 					cloth = {
 						kind = "cloak",
-						assetId = 0,
+						assetId = 114153927399013,
 						mesh = "flex_cloak",
 						part = "UpperTorso",
 						offset = { 0.0, -1.0575, 0.6547 },
