@@ -8,12 +8,37 @@
     "bandit",
     "r15"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "79430215977619",
+      "state": "current",
+      "name": "bandit_common"
+    },
+    {
+      "type": "Model",
+      "id": "131212014907459",
+      "state": "current",
+      "name": "bandit_uncommon"
+    },
+    {
+      "type": "Model",
+      "id": "84646406025020",
+      "state": "current",
+      "name": "bandit_rare"
+    },
+    {
+      "type": "Model",
+      "id": "99274227483977",
+      "state": "current",
+      "name": "bandit_legendary"
+    }
+  ],
   "usage": {
     "characters": [
       "enemy-bandit"
     ]
   },
-  "notes": "Not uploaded, not imported or tested in Studio; not wired into the game, no rig or animation. PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-toy.test.mjs. Head part top 5.3 studs; figure top 5.744 studs. Triangles: common 16932, uncommon 17364, rare 17364, legendary 17364 against a cap of 19000. Head: the common head of the player races (robelior_head.Form of commit f27af97b, plain widths), in the smooth head mesh of the player. Only the default preset is in the .blend. Hands stay empty, the daggers of the sheet are not baked and nothing attaches them to this model. Gaps against the sheet: no daggers (hands empty), scarf is simpler with fewer folds, no lacing or wear detail, the hood has a pointed peak and a pointed drape but no cloth folds, bare upper arms show a tan band as on the back view of the sheet. Flat vertex colours, no wear texture. Walking was checked only with a static posed Blender render, not with a game animation. Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-29 (not reviewed by the owner).",
+  "notes": "Uploaded 2026-12-29 (moderation Approved) as static v1 Models, loaded in a Studio edit view (static; throwaway local place, front and back, all meshes present). Uploaded only: not wired into the game, not playtested, no rig or animation. PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-toy.test.mjs. Head part top 5.3 studs; figure top 5.744 studs. Triangles: common 16932, uncommon 17364, rare 17364, legendary 17364 against a cap of 19000. Head: the common head of the player races (robelior_head.Form of commit f27af97b, plain widths), in the smooth head mesh of the player. Only the default preset is in the .blend. Hands stay empty, the daggers of the sheet are not baked and nothing attaches them to this model. Gaps against the sheet: no daggers (hands empty), scarf is simpler with fewer folds, no lacing or wear detail, the hood has a pointed peak and a pointed drape but no cloth folds, bare upper arms show a tan band as on the back view of the sheet. Flat vertex colours, no wear texture. Walking was checked only with a static posed Blender render, not with a game animation. Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-29 (not reviewed by the owner).",
   "parts": "assets/characters/robelior-bandit.parts.json"
 }

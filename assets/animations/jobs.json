@@ -339,6 +339,142 @@
       ]
     },
     {
+      "id": "combat.swordRight",
+      "module": "CombatSwordRight",
+      "displayName": "Combat: sword cut from the right",
+      "weaponType": "sword",
+      "clip": "Sword_Regular_A",
+      "description": "one-handed cut from the right to the left",
+      "frameRange": [
+        0,
+        8
+      ],
+      "markers": {
+        "TrailOn": 4.8,
+        "Hit": 6.4,
+        "TrailOff": 7.2,
+        "End": 8
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "combat",
+      "grip": "sword",
+      "trailOnShare": 0.5,
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "combat.swordLeft",
+      "module": "CombatSwordLeft",
+      "displayName": "Combat: sword cut from the left",
+      "weaponType": "sword",
+      "clip": "Sword_Regular_B",
+      "description": "one-handed cut from the left to the right",
+      "frameRange": [
+        0,
+        12.8
+      ],
+      "markers": {
+        "TrailOn": 4.8,
+        "Hit": 6.4,
+        "TrailOff": 7.2,
+        "End": 12.8
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "combat",
+      "grip": "sword",
+      "trailOnShare": 0.5,
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "combat.swordOverhead",
+      "module": "CombatSwordOverhead",
+      "displayName": "Combat: overhead sword cut",
+      "weaponType": "sword",
+      "clip": "Sword_Heavy_Combo",
+      "description": "overhead cut, the last strike of the heavy combo",
+      "frameRange": [
+        54.4,
+        69.6
+      ],
+      "markers": {
+        "TrailOn": 60.8,
+        "Hit": 63.2,
+        "TrailOff": 64,
+        "End": 69.6
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "combat",
+      "grip": "sword",
+      "trailOnShare": 0.3,
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "combo.sword",
+      "module": "ComboSword",
+      "displayName": "Combo: three sword cuts",
+      "weaponType": "sword",
+      "clip": "Sword_Regular_Combo",
+      "description": "cut from the right, cut from the left, spin without damage, cut from above",
+      "frameRange": [
+        0,
+        60.8
+      ],
+      "markers": {
+        "TrailOn1": 4.8,
+        "Hit1": 6.4,
+        "TrailOff1": 7.2,
+        "TrailOn2": 16,
+        "Hit2": 17.6,
+        "TrailOff2": 18.4,
+        "TrailOn3": 36,
+        "Hit3": 38.4,
+        "TrailOff3": 40.8,
+        "End": 60.8
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "combo",
+      "grip": "sword",
+      "trailOnShare": 0.5,
+      "strikes": [
+        [
+          0,
+          9.6
+        ],
+        [
+          10.4,
+          23.2
+        ],
+        [
+          33.6,
+          44.8
+        ]
+      ],
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
       "id": "shield.idle",
       "module": "ShieldIdle",
       "displayName": "Shield: idle",

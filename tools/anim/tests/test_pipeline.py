@@ -62,12 +62,12 @@ def parse_clip(text):
 def registry_entries():
     text = read("src", "shared", "Eldoria", "AnimationRegistry.luau")
     found = {}
-    for m in re.finditer(r'\["((?:harvest|movement|combat|shield|enemy|reaction|attack)\.\w+)"\] = \{(.*?)\n\t\},', text, re.S):
+    for m in re.finditer(r'\["((?:harvest|movement|combat|combo|shield|enemy|reaction|attack)\.\w+)"\] = \{(.*?)\n\t\},', text, re.S):
         body = m.group(2)
         speed = re.search(r"speed = (-?[\d.]+),", body)
         found[m.group(1)] = {
             "clip": re.search(r'clip = "(\w+)"', body).group(1),
-            "markers": re.findall(r'"(\w+)"', re.search(r"markers = \{(.*?)\}", body).group(1)),
+            "markers": re.findall(r'"(\w+)"', re.search(r"markers = \{(.*?)\}", body, re.S).group(1)),
             "loop": re.search(r"loop = (true|false)", body).group(1) == "true",
             "category": re.search(r'category = "(\w+)"', body).group(1),
             "speed": float(speed.group(1)) if speed else None,
@@ -154,7 +154,7 @@ class Jobs(unittest.TestCase):
                 self.assertIs(job["loop"], False, job["id"])
                 self.assertTrue(lo < job["markers"]["GatheringImpact"] < hi, job["id"])
             else:
-                self.assertIn(job["category"], ("movement", "combat", "shield", "enemy", "reaction", "attack"))
+                self.assertIn(job["category"], ("movement", "combat", "combo", "shield", "enemy", "reaction", "attack"))
                 self.assertTrue(job["id"].startswith(job["category"] + "."))
 
     def test_loop_tolerance_is_fixed_in_jobs_json_and_never_widened(self):
@@ -261,7 +261,7 @@ class Jobs(unittest.TestCase):
             job = by_id[id_]
             self.assertEqual((job["source"], job["clip"]), (source, clip))
             self.assertIs(job["loop"], False)
-            self.assertNotIn("grip", job)  # the UAL has no weapon bone: a grip or blade check is impossible
+            self.assertNotIn("grip", job)  # the gripped cuts of the same source clips are combat.* and combo.* jobs
             self.assertNotIn("rmFile", job)
 
     def test_validate_reaction_and_attack_rules(self):
@@ -322,27 +322,72 @@ class Jobs(unittest.TestCase):
     def test_combat_jobs(self):
         by_id = {j["id"]: j for j in JOBS["clips"] if j["category"] == "combat"}
         want = {
-            "combat.chop": "Melee_1H_Attack_Chop",
-            "combat.sliceDiagonal": "Melee_1H_Attack_Slice_Diagonal",
-            "combat.sliceHorizontal": "Melee_1H_Attack_Slice_Horizontal",
+            "combat.chop": ("kaykit", "Melee_1H_Attack_Chop"),
+            "combat.sliceDiagonal": ("kaykit", "Melee_1H_Attack_Slice_Diagonal"),
+            "combat.sliceHorizontal": ("kaykit", "Melee_1H_Attack_Slice_Horizontal"),
+            "combat.swordRight": ("quaternius-ual2", "Sword_Regular_A"),
+            "combat.swordLeft": ("quaternius-ual2", "Sword_Regular_B"),
+            "combat.swordOverhead": ("quaternius-ual2", "Sword_Heavy_Combo"),
         }
-        self.assertEqual({k: j["clip"] for k, j in by_id.items()}, want)
+        self.assertEqual({k: (j["source"], j["clip"]) for k, j in by_id.items()}, want)
         for job in by_id.values():
-            self.assertEqual(job["source"], "kaykit")
+            # the UAL2 cuts swing out of a fast wind-up, so they set their own start share; KayKit keeps STRIKE_SHARE
+            self.assertEqual("trailOnShare" in job, job["source"] == "quaternius-ual2", job["id"])
+            self.assertNotIn("strikes", job)
             self.assertEqual(job["grip"], "sword")
             self.assertEqual(job["weaponType"], "sword")
             self.assertIs(job["loop"], False)
             self.assertNotIn("rmFile", job)
+
+    def test_combo_job(self):
+        by_id = {j["id"]: j for j in JOBS["clips"] if j["category"] == "combo"}
+        self.assertEqual(sorted(by_id), ["combo.sword"])
+        job = by_id["combo.sword"]
+        self.assertEqual((job["source"], job["clip"], job["grip"]), ("quaternius-ual2", "Sword_Regular_Combo", "sword"))
+        self.assertEqual(len(job["strikes"]), 3, "the spin before the third strike does no damage")
+
+    def test_validate_combo_rules(self):
+        marks = {"TrailOn1": 2, "Hit1": 3, "TrailOff1": 4, "TrailOn2": 7, "Hit2": 8, "TrailOff2": 9, "End": 10}
+        base = {"id": "combo.x", "category": "combo", "loop": False, "grip": "sword", "trailOnShare": 0.5,
+                "frameRange": [0, 10], "strikes": [[0, 5], [6, 10]], "markers": marks}
+        cv.validate_job(base, None)
+        for change in ({"loop": True}, {"rmFile": "a_RM.glb"}, {"grip": None}, {"trailOnShare": None}, {"trailOnShare": 1},
+                       {"strikes": None}, {"strikes": [[0, 10]]}, {"strikes": [[0, 7], [6, 10]]},
+                       {"strikes": [[0, 5], [6, 11]]}, {"strikes": [[0, 5], [8, 10]]},
+                       {"strikes": [[0, 3], [4, 5], [6, 10]]}):
+            with self.assertRaises(ValueError, msg=str(change)):
+                cv.validate_job(dict(base, **change), JOBS["loopTolerance"])
+        for change in ({"TrailOn1": 0}, {"Hit1": 2}, {"Hit2": 9}, {"TrailOff1": 6}, {"Hit": 3}, {"End": 9}):
+            with self.assertRaises(ValueError, msg=str(change)):
+                cv.validate_job(dict(base, markers=dict(marks, **change)), None)
+        for name in marks:
+            with self.assertRaises(ValueError, msg="without " + name):
+                cv.validate_job(dict(base, markers={k: v for k, v in marks.items() if k != name}), None)
+
+    def test_blade_marker_shares(self):
+        # tip at x along these positions, one sample per second; the blade is most forward in the last moving sample
+        def track(xs, forward):
+            return [{"tip": (float(x), 0.0, 0.0), "blade": (0.0, 0.0, -1.0 if i == forward else 0.0)}
+                    for i, x in enumerate(xs)]
+
+        xs = [0, 2, 4, 14, 24, 24, 24]  # speeds 2, 2, 10, 10, 0, 0
+        times = [float(i) for i in range(len(xs))]
+        self.assertEqual(cv.blade_markers(times, track(xs, 3)), {"TrailOn": 0.0, "Hit": 3.0, "TrailOff": 4.0})
+        self.assertEqual(cv.blade_markers(times, track(xs, 3), 0.5), {"TrailOn": 2.0, "Hit": 3.0, "TrailOff": 4.0})
+        # a strike that stops dead at contact: only a job with its own share may hit in the end sample
+        self.assertEqual(cv.blade_markers(times, track(xs, 4))["Hit"], 1.0)
+        self.assertEqual(cv.blade_markers(times, track(xs, 4), 0.5), {"TrailOn": 2.0, "Hit": 4.0, "TrailOff": 5.0})
 
     def test_validate_combat_rules(self):
         base = {"id": "combat.x", "category": "combat", "loop": False, "grip": "sword", "frameRange": [0, 10],
                 "markers": {"TrailOn": 2, "Hit": 4, "TrailOff": 6, "End": 10}}
         cv.validate_job(base, None)
         cv.validate_job(dict(base, markers=dict(base["markers"], TrailOff=10)), None)  # TrailOff may be End
-        for change in ({"loop": True}, {"rmFile": "a_RM.glb"}, {"grip": None}):
+        cv.validate_job(dict(base, trailOnShare=0.5), None)
+        for change in ({"loop": True}, {"rmFile": "a_RM.glb"}, {"grip": None}, {"trailOnShare": 0}, {"trailOnShare": 1}):
             with self.assertRaises(ValueError, msg=str(change)):
                 cv.validate_job(dict(base, **change), JOBS["loopTolerance"])
-        for change in ({"Hit": 2}, {"Hit": 6}, {"TrailOn": 5}, {"TrailOn": -1}, {"TrailOff": 11}, {"End": 9},
+        for change in ({"Hit": 2}, {"Hit": 6}, {"TrailOn": 5}, {"TrailOn": 0}, {"TrailOn": -1}, {"TrailOff": 11}, {"End": 9},
                        {"GatheringImpact": 4}):
             with self.assertRaises(ValueError, msg=str(change)):
                 cv.validate_job(dict(base, markers=dict(base["markers"], **change)), None)
@@ -439,8 +484,12 @@ class Profiles(unittest.TestCase):
         # The hand is turned so that OUR Handle rule puts blade and forward edge where the source weapon has them.
         text = read("src", "shared", "Eldoria", "WeaponGrips.luau")
         pitch = float(re.search(r"^\tsword = \{ gripPitchDeg = (-?[\d.]+)", text, re.M).group(1))
-        p = load("tools", "anim", "profiles", "kaykit_medium_to_r15.json")
+        for name in self.PROFILES:
+            self.check_sword_grip(load("tools", "anim", "profiles", name), pitch)
+
+    def check_sword_grip(self, p, pitch):
         grip = p["grips"]["sword"]
+        self.assertIn(grip["part"], p["parts"])
         self.assertEqual(grip["gripPitchDeg"], pitch)
         self.assertEqual(grip["correctionDeg"], [pitch + 90, 0, 0])
         align = p["align"][p["parts"][grip["part"]]["align"]]
@@ -507,7 +556,13 @@ class CommittedClips(unittest.TestCase):
                 marks = clip["markers"]
                 self.assertEqual(sorted(marks), sorted(cv.COMBAT_MARKERS))
                 self.assertEqual(reg[entry["id"]]["markers"], list(cv.COMBAT_MARKERS))
-                self.assertTrue(0 <= marks["TrailOn"] < marks["Hit"] < marks["TrailOff"] <= marks["End"], entry["id"])
+                self.assertTrue(0 < marks["TrailOn"] < marks["Hit"] < marks["TrailOff"] <= marks["End"], entry["id"])
+            elif job["category"] == "combo":
+                names = list(cv.combo_markers(len(job["strikes"])))
+                self.assertEqual(sorted(clip["markers"]), sorted(names))
+                self.assertEqual(reg[entry["id"]]["markers"], names)
+                values = [clip["markers"][n] for n in names]
+                self.assertTrue(values[0] > 0 and values == sorted(set(values)), "markers ascend strictly")
             elif "Impact" in job["markers"]:
                 self.assertEqual(sorted(clip["markers"]), ["End", "Impact"])
                 self.assertEqual(reg[entry["id"]]["markers"], ["Impact", "End"])
@@ -522,7 +577,7 @@ class CommittedClips(unittest.TestCase):
     def test_combat_markers_and_edge_come_from_the_committed_blade_motion(self):
         seen = 0
         for entry in MANIFEST["clips"]:
-            if entry["category"] != "combat":
+            if entry["category"] not in ("combat", "combo"):
                 self.assertNotIn("grip", entry)
                 continue
             seen += 1
@@ -532,18 +587,31 @@ class CommittedClips(unittest.TestCase):
             clip = parse_clip(read(entry["module"]))
             times = am.sample_times(clip["duration"], 30)
             track = cv.blade_track(profile, grip, clip["keyframes"], times)
-            for name, value in cv.blade_markers(times, track).items():
+            found = cv.job_blade_markers(job, 24.0, times, track)  # both packs import at 24 source frames per second
+            self.assertEqual(sorted([*found, "End"]), sorted(clip["markers"]), entry["id"])
+            for name, value in found.items():
                 self.assertAlmostEqual(clip["markers"][name], value, delta=1e-3, msg=entry["id"] + name)
-            hit = min(range(len(times)), key=lambda i: abs(times[i] - clip["markers"]["Hit"]))
-            velocity = tuple(track[hit]["tip"][k] - track[hit - 1]["tip"][k] for k in range(3))
-            across = am.unit(tuple(velocity[k] - am.dot(velocity, track[hit]["blade"]) * track[hit]["blade"][k] for k in range(3)))
-            self.assertLess(cv.angle_deg(track[hit]["edge"], across), 25.0, entry["id"] + " forward edge leads the cut")
+            hits = [value for name, value in clip["markers"].items() if name.startswith("Hit")]
+            self.assertEqual(len(hits), len(job.get("strikes", [0])), entry["id"])
+            for at in hits:
+                hit = min(range(len(times)), key=lambda i: abs(times[i] - at))
+                velocity = tuple(track[hit]["tip"][k] - track[hit - 1]["tip"][k] for k in range(3))
+                across = am.unit(tuple(velocity[k] - am.dot(velocity, track[hit]["blade"]) * track[hit]["blade"][k] for k in range(3)))
+                self.assertLess(cv.angle_deg(track[hit]["edge"], across), 25.0, "%s forward edge leads the cut at %s" % (entry["id"], at))
+            if job.get("strikes"):  # no strike is missing: outside the windows the tip stays below half of the weakest one
+                speeds = cv.tip_speeds(times, track)
+                windows = [[(f - job["frameRange"][0]) / 24.0 for f in w] for w in job["strikes"]]
+                peaks = [max(v for v, t in zip(speeds, times) if a - 1e-4 <= t < b - 1e-4) for a, b in windows]
+                rest = [v for v, t in zip(speeds, times) if not any(a - 1e-4 <= t < b - 1e-4 for a, b in windows)]
+                self.assertLess(max(rest), min(peaks) / 2, entry["id"])
+            self.assertEqual(entry.get("trailOnShare"), job.get("trailOnShare"))
+            self.assertEqual(entry.get("strikes"), job.get("strikes"))
             report = entry["validation"]["grip"]
             self.assertEqual(entry["grip"], job["grip"])
             self.assertEqual(report["correctionDeg"], grip["correctionDeg"])
             self.assertLessEqual(report["bladeMaxErrorDeg"], 1.5, entry["id"])
             self.assertLessEqual(report["edgeMaxErrorDeg"], 1.5, entry["id"])
-        self.assertEqual(seen, 3)
+        self.assertEqual(seen, 7)
 
     def test_enemy_impact_is_the_most_forward_right_hand(self):
         seen = 0
@@ -617,7 +685,8 @@ class CommittedClips(unittest.TestCase):
                        "HarvestGather", "EnemyZombieIdle", "EnemyZombieWalk", "EnemyZombieAttack", "EnemyAttack"):
             self.assertIn(needle, q)
         for name in ("ReactionKnockback", "ReactionGetUp", "ReactionShieldBreak", "ReactionSwordBlock", "AttackSwordA",
-                     "AttackSwordARec", "AttackSwordB", "AttackSwordBRec", "AttackSwordC"):
+                     "AttackSwordARec", "AttackSwordB", "AttackSwordBRec", "AttackSwordC", "CombatSwordRight",
+                     "CombatSwordLeft", "CombatSwordOverhead", "ComboSword", "Sword_Heavy_Combo", "Sword_Regular_Combo"):
             self.assertIn(name, q)
         self.assertNotIn("HarvestMine", q)
         self.assertNotIn("Movement", q)

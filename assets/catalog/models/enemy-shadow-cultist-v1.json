@@ -9,12 +9,37 @@
     "caster",
     "r15"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "131622287473923",
+      "state": "current",
+      "name": "shadow_cultist_common"
+    },
+    {
+      "type": "Model",
+      "id": "122755892021538",
+      "state": "current",
+      "name": "shadow_cultist_uncommon"
+    },
+    {
+      "type": "Model",
+      "id": "119295462064384",
+      "state": "current",
+      "name": "shadow_cultist_rare"
+    },
+    {
+      "type": "Model",
+      "id": "112781661470317",
+      "state": "current",
+      "name": "shadow_cultist_legendary"
+    }
+  ],
   "usage": {
     "characters": [
       "enemy-shadow-cultist"
     ]
   },
-  "notes": "Not uploaded, not imported or tested in Studio; not wired into the game, no rig or animation. PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-toy.test.mjs. Head part top 5.3 studs; figure top 5.744 studs. Triangles: common 17740, uncommon 18620, rare 18620, legendary 18620 against a cap of 21000. Head: the common head of the player races (robelior_head.Form of commit f27af97b, plain widths), in the smooth head mesh of the player. Only the default preset is in the .blend. Hands stay empty, the flame of the sheet is not baked and nothing attaches one. Gaps against the sheet: no flame in the hand, the hood has a pointed peak and a pointed drape but no cloth folds, simpler gold trim and emblem, the robe is flared with a hip piece over the leg shells (faint shading lines at hips and knees), the back tabard ends in a pointed hem like the front, its emblem sits higher and smaller than on the sheet. Walking at +/-32 degrees of leg swing (static posed Blender render): the leg meshes stay inside their robe shells, but the raised leg shell swings out of the hip piece and cuts the belt flap, the rear leg shell pushes through the back of the hip piece, and the step between hip piece and leg shells shows from the side; a skinned moving robe is a later slice. Flat vertex colours, no wear texture. Walking was checked only with a static posed Blender render, not with a game animation. Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-29 (not reviewed by the owner).",
+  "notes": "Uploaded 2026-12-29 (moderation Approved) as static v1 Models, loaded in a Studio edit view (static; throwaway local place, front and back, all meshes present). Uploaded only: not wired into the game, not playtested, no rig or animation. PROVISIONAL, built on the pinned R15 rig code of commit aceea9a9 (front -Y in Blender, each mesh origin at its R15 part centre, no collision defined). `assets prepare` was NOT run; replaced by the generator asserts and node --test tests/enemy-toy.test.mjs. Head part top 5.3 studs; figure top 5.744 studs. Triangles: common 17740, uncommon 18620, rare 18620, legendary 18620 against a cap of 21000. Head: the common head of the player races (robelior_head.Form of commit f27af97b, plain widths), in the smooth head mesh of the player. Only the default preset is in the .blend. Hands stay empty, the flame of the sheet is not baked and nothing attaches one. Gaps against the sheet: no flame in the hand, the hood has a pointed peak and a pointed drape but no cloth folds, simpler gold trim and emblem, the robe is flared with a hip piece over the leg shells (faint shading lines at hips and knees), the back tabard ends in a pointed hem like the front, its emblem sits higher and smaller than on the sheet. Walking at +/-32 degrees of leg swing (static posed Blender render): the leg meshes stay inside their robe shells, but the raised leg shell swings out of the hip piece and cuts the belt flap, the rear leg shell pushes through the back of the hip piece, and the step between hip piece and leg shells shows from the side; a skinned moving robe is a later slice. Flat vertex colours, no wear texture. Walking was checked only with a static posed Blender render, not with a game animation. Front, side, rear and three-quarter renders reviewed by: Claude worker, 2026-12-29 (not reviewed by the owner).",
   "parts": "assets/characters/robelior-shadow-cultist.parts.json"
 }
