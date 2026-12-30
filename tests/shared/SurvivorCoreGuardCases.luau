@@ -1627,7 +1627,8 @@ local cases: { Case } = {
 			local _, adjusts = string.gsub(vendor, "SurvivalStats%.adjust%(", "")
 			assert(
 				adjusts == 7,
-				"Energy writes: jump, sprint drain, regen, dodge, blocked hit, combo spend, swimming; got " .. adjusts
+				"Energy writes: jump, sprint drain, regen, dodge, blocked hit, combo spend, swimming; got "
+					.. adjusts
 			)
 			local setupDodge = section("local function setupCharacter(", "\nend\n")
 			assert(
