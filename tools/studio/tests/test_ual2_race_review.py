@@ -18,7 +18,7 @@ end
 local Vector3 = {new=vector}
 local Vector2={new=function(x,z)return {Magnitude=math.sqrt(x*x+z*z)} end}
 local function frame(z)
- return setmetatable({ z=z, Position=vector(0,0,z), RightVector=vector(1,0,0), UpVector=vector(0,1,0), LookVector=vector(0,0,-1)}, {
+ return setmetatable({ z=z, PointToWorldSpace=function(a,b) return vector(b.X,b.Y,b.Z+a.z) end, Position=vector(0,0,z), RightVector=vector(1,0,0), UpVector=vector(0,1,0), LookVector=vector(0,0,-1)}, {
   __mul=function(a,b) return frame(a.z+b.z) end,
  })
 end
@@ -71,7 +71,8 @@ local function rig()
  function track:Destroy() self.dead=true end
  local animator={LoadAnimation=function(_,animation) assert(animation.AnimationId=="mock-id"); return track end}
  local humanoid={FindFirstChildOfClass=function()return animator end}
- local model={RightHand=rightHand,RightFoot=foot,LeftFoot=foot,GetDescendants=function()return {body} end,FindFirstChildOfClass=function()return humanoid end}
+ local left={FindFirstChild=function()return {IsA=function()return true end,WorldPosition=vector(0,0,0)} end}
+ local model={LeftHand=left,RightHand=rightHand,RightFoot=foot,LeftFoot=foot,GetDescendants=function()return {body} end,FindFirstChildOfClass=function()return humanoid end}
  return {rig=model,handle=handle,captureFloor=true},body
 end
 
@@ -85,10 +86,13 @@ assert(math.abs(bands[1].z + bands[1].size.Z/2 - 4.696/2) < 1e-8)
 assert(bands[4].size.Y < bands[2].size.Y)
 local a,bodyA=rig()
 local b,bodyB=rig()
+b.offhandTarget=vector(0,0,0.2)
 local poseData={MARKER_ORDER={"Original"}}
 local builder={buildSequence=function(_,_) assert(poseData.MARKER_ORDER[1]=="End");return Instance.new("KeyframeSequence")end}
 local results=Review.measureTogether(builder,poseData,{markers={End=.1},duration=.1},{a,b})
 assert(calls==1 and #results==2 and #probes==10)
+assert(not results[1].offhand and results[2].offhand.samplesOverTolerance==results[2].samples)
+assert(math.abs(results[2].offhand.maxStuds-0.2)<1e-8)
 assert(not bodyA.CanQuery and not bodyB.CanQuery and poseData.MARKER_ORDER[1]=="Original")
 for _,probe in probes do assert(probe.dead) end
 for _,result in results do

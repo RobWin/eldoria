@@ -108,6 +108,13 @@ local function prepare(entry, animation, order)
 		report.floorTrace = {}
 	end
 	local floorY = entry.floorY or 0
+	local leftGrip
+	if entry.offhandTarget then
+		leftGrip = rig.LeftHand:FindFirstChild("LeftGripAttachment")
+		assert(leftGrip and leftGrip:IsA("Attachment"), "Missing left grip attachment")
+		report.offhand = { maxStuds = 0, samplesOverTolerance = 0 }
+	end
+	report.minWorkingTipY = math.huge
 	local session = { track = track, report = report, listeners = {}, previousQuery = {}, probes = {} }
 	for _, name in ipairs(order) do
 		table.insert(session.listeners, track:GetMarkerReachedSignal(name):Connect(function()
@@ -179,6 +186,17 @@ local function prepare(entry, animation, order)
 			end
 			for region, hits in pairs(contacts) do
 				recordContact(report.weaponRegions[region], elapsed, hits)
+			end
+		end
+
+		local tip = handle.CFrame:PointToWorldSpace(Vector3.new(0, 0, -handle.Size.Z / 2))
+		report.minWorkingTipY = math.min(report.minWorkingTipY, tip.Y)
+		if leftGrip then
+			local target = handle.CFrame:PointToWorldSpace(entry.offhandTarget)
+			local errorStuds = (leftGrip.WorldPosition - target).Magnitude
+			report.offhand.maxStuds = math.max(report.offhand.maxStuds, errorStuds)
+			if errorStuds > 0.12 then
+				report.offhand.samplesOverTolerance += 1
 			end
 		end
 

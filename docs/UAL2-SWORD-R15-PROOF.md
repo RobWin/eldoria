@@ -266,3 +266,78 @@ The published hatchet mesh is 97240490765732. The provisional grip
 and wrist fit, actual model geometry, marker delivery and contacts
 need native testing on the four original Robelior rigs. No paid UAL
 edition was accessed.
+
+## Offline weapon slices and native test commands
+
+The verified CC0 KayKit Character Animations 1.1 Medium combat GLB
+contains both `Melee_2H_Attack_Chop` and `Melee_1H_Attack_Stab`.
+Medium also contains `Melee_2H_Attack_Stab`; the selected Eldoria spear
+has a one-handed registry entry. The Large GLB has `Melee_2H_Attack`,
+`Melee_2H_Slam` and `Melee_1H_Stab`, which would require its own
+rest-pose profile. UAL1 Standard's project GLB has `Sword_Attack`, but no
+named axe, dagger or spear action. UAL2 Standard adds sword combos and
+`TreeChopping_Loop`, a harvest action. It has no named axe attack, dagger
+attack or spear thrust. These results describe the verified GLBs, across
+the Standard root-motion and in-place editions inspected here.
+Paid Pro/Source files were neither acquired nor inspected.
+
+| Test case | Registered Eldoria model / mesh | Verified KayKit source | Result |
+| --- | --- | --- | --- |
+| Battle axe | `AxeOrcWar` / 121498115759447 | `Melee_2H_Attack_Chop`, 99 samples | 1.6333 s. Uses the -70° axe grip and the actual row's 3.9-stud mesh and grip translation. |
+| Dagger | `DaggerHumanHunting` / 89061487158987 | `Melee_1H_Attack_Stab`, 97 samples | 1.6000 s. Uses the -70° dagger grip and the 1.9-stud registered blade assembly. |
+| Spear | `SpearHuman` / 84420358714065 | `Melee_1H_Attack_Stab`, 97 samples | 1.6000 s. Standalone retarget with -20° pitch and the registered 4.8-stud mesh and 2-stud grip offset. |
+
+All share KayKit archive SHA-256
+`65882f31f905ad2e953819648a59287cdeab8f623908d5ef701971d3758be20f`
+and the project's Medium rest-pose conversion. The first Studio run for
+each case uses the identical shared candidate on all four R15 figures.
+Only End was authored. Neither the archive motion nor the proposed fit
+establishes gameplay hit timing.
+
+Separate variants use the actual Robelior attachment positions and part
+sizes from the registered Human Lion Knight, Elf, Dwarf and Orc
+manifests. The variants bake local pelvis lifts around low foot boxes.
+All 12 offline variants cleared the foot-box floor with minima of +0.0074
+to +0.0084 studs. These values do not establish planted contact on visible
+boots or in Studio.
+
+The battle-axe variant also solves the left elbow and wrist toward a
+point 0.65 studs along the registered haft from the right grip, with its
+source palm rotation and the original left arm lengths. The unchanged
+right-hand trajectory limits reach. Maximum off-hand errors improve from
+2.996 to 1.645 studs (Human), 2.697 to 1.306 (Elf), 3.107 to 1.555
+(Dwarf) and 3.524 to 1.858 (Orc). None meet the 0.12-stud review
+tolerance. The shared motion and these variants are review candidates,
+with the two-handed hold blocked pending changes to the right-arm route.
+
+Generate and bundle one weapon at a time:
+
+```sh
+# Pick one pair:
+case_name=battle-axe; module=KayKitBattleAxeReview
+# case_name=dagger; module=KayKitDaggerReview
+# case_name=spear; module=KayKitSpearReview
+
+mise exec -- blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python tools/anim/kaykit_weapon_review.py -- "$case_name" builds/weapon-review
+
+mise exec -- python -I tools/studio/bundle_kaykit_weapon_review.py \
+  "builds/weapon-review/$module.luau" "builds/weapon-review/$case_name-review.json" \
+  "builds/weapon-review/Studio-$case_name.luau"
+```
+
+Send the generated `Studio-<case>.luau` to Studio MCP `execute_luau`
+on the Server DataModel of the running, unpublished local
+`gegner-test.rbxl`. The payload checks the place identity, builds the
+original R15 figures with `FigureLibrary`, constructs the held asset
+with the existing code-mesh equip path, and measures the shared clip
+synchronously. It reuses the pre-inserted race assets when present.
+Otherwise it asks Studio for those registered model IDs. There are no
+new uploads. It identifies the four reports in Human, Elf, Dwarf, Orc
+order and removes its runtime fixtures on completion. Access and
+rendered weapon fit still need native verification.
+
+Generate again to `builds/weapon-review-repeat`, then use
+`python -I tools/anim/tests/verify_kaykit_weapon_exports.py builds/weapon-review builds/weapon-review-repeat --compiler /path/to/luau-compile`.
+The regression compares bytes, checks original registry mesh/grip
+identity and checks all four rig fit measurements per weapon.
