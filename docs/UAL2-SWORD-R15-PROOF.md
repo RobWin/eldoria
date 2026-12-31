@@ -196,3 +196,73 @@ and leaves the original clip intact. Foot-box clearance is a diagnostic
 measurement. The corrected Elf, Dwarf and Orc still need visual contact
 review for hovering. The Human retains a small floor dip, and weapon
 overlaps remain across all four races. These poses are review candidates.
+
+## Synchronized race comparison and KayKit hatchet
+
+For the local Studio comparison, equip all four registered Robelior R15
+figures with the production IronSword and the native RightGrip. Use
+`Review.measureTogether(builder, poseData, clip, entries)` in
+`tools/studio/ual2-race-review.luau`. Provide entries in Human, Elf, Dwarf,
+Orc order, each containing `rig`, `handle`, and the test floor's `floorY`
+(default zero). Set `captureFloor` if individual foot samples are useful.
+
+Use two separate runs, one with the same Sword A proof on all four
+rigs and one with the same full Heavy Combo. The helper registers one
+native sequence per run, waits for all tracks to load, and releases
+them in one simulation frame at speed 1. It reports maximum sampled
+playhead skew, marker arrival times, grip alignment, minimum foot
+box height and horizontal drift within the 0.06-stud support band.
+
+For the comparison videos use the same camera offset, look-at height,
+field of view and character framing for each angle and race, with
+clear race labels and a shared timeline. Keep original playback speed
+and show the full recovery. Repeat the side and three-quarter views
+on both clips. This capture has not yet been run.
+
+For IronSword mesh 140629651417842, the native test additionally checks
+blade and hilt volumes independently and reports time intervals and
+body parts. The five overlapping boxes follow the rings and overall
+extents in `tools/gen/build_longsword_v3.py`. They query Roblox
+collision geometry, so a flag needs a visual or surface-mesh check.
+The intentional gripping hand is excluded. No hit or damage is
+generated. Offline regression:
+
+```sh
+python3 -I tools/studio/tests/test_ual2_race_review.py --luau /path/to/luau
+```
+
+The project-verified UAL Standard Godot GLBs contain Sword_Attack and
+Sword_Idle in UAL1, and Sword_Block, Sword_Dash, Sword_Heavy_Combo,
+Sword_Regular_A/B/C, the A/B recovery clips, and Sword_Regular_Combo
+in UAL2. These are the names in the local animation data.
+
+The verified CC0 KayKit 1.1 Medium GLB contains
+`Melee_1H_Attack_Chop`, `Melee_1H_Attack_Slice_Diagonal`,
+`Melee_1H_Attack_Slice_Horizontal`, `Melee_1H_Attack_Stab`,
+`Melee_2H_Attack_Chop`, `Melee_2H_Attack_Slice`,
+`Melee_2H_Attack_Stab`, `Melee_2H_Attack_Spin` and
+`Melee_2H_Attack_Spinning`. The actual Large GLB uses different names,
+including `Melee_1H_Slash`, `Melee_1H_Stab`, `Melee_2H_Attack`
+and `Melee_2H_Slam`. Reuse the Medium profile, since its rest pose and
+weapon-bone hand correction are already pinned. Reserve the 2H chop
+for battle axe with a verified off-hand grip. For the dagger and spear
+compare the 1H and 2H stab after verifying each item's hand count.
+
+The first new weapon candidate is the Medium one-handed chop adapted
+for `AxeHumanHatchet`. It reuses Eldoria's retargeter and axe grip pitch,
+plus the actual asset's predicted head axis, edge axis, grip offset and
+working reach. The candidate itself stays local. Run:
+
+```sh
+mise exec -- python -I tools/anim/fetch.py kaykit
+mise exec -- blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python tools/anim/kaykit_hatchet_review.py -- builds/kaykit-hatchet
+```
+
+Blender 5.2.5 generated identical Luau and JSON on two runs. Duration
+1.0667 seconds, 65 samples, source directional error 1.00° for the
+working axis and 0.88° for the edge. Only End is authored for this test.
+The published hatchet mesh is 97240490765732. The provisional grip
+and wrist fit, actual model geometry, marker delivery and contacts
+need native testing on the four original Robelior rigs. No paid UAL
+edition was accessed.
