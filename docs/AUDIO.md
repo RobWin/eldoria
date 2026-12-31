@@ -31,6 +31,7 @@ The voice of the own character (cues `hero...`) also moves its mouth: [MOUTH-MOV
 | `shieldBlock`, `swordBlock`, `shieldBreak` | a hit blocked with a shield, blocked with a sword, or a guard break of any player (`EldoriaHitFeedback`), for attacker and victim alike. Both block cues have volume 1.4, at least 1.5 times `enemyAttack`; 1.7 clipped in Studio |
 | `weaponClash` | own melee hit, not blocked, on an armed enemy within 0.8 s of its attack start, there is no parry, this is sound only |
 | `swing` | melee request sent (`EldoriaCombat`) |
+| `arrowMiss` | Confirmed bow miss (`hit == false`) at the same ShotLead arrival as an impact. An empty list keeps `arrowHit` until permission and catalog entries exist. A dodge, block or rejected request never triggers this cue. |
 | `bowRelease`, `arrowHit` | shot sent (`EldoriaBow`), with an empty quiver or in the local cooldown only when the server answers `fired`; end of the arrow path in `CombatResult` when the visible arrow arrives (`ShotLead`), not for a blocked or dodged one; for a thrown spear the end of its shown flight (`EldoriaSpearThrow`), not for a blocked one, heard like every `arrowHit` (silent beyond 120 studs, for the thrower beyond 450, 0.1 s gap, 4 voices), so not by everyone who sees the flight |
 | `enemyAttack` | enemy `AttackStamp` changes (wind-up start), heard from its direction |
 | `<voice>Attack`, `<voice>Death`, `<voice>Idle` | the same moment, the `Dead` attribute, and every 5 to 12 s one living enemy within 70 studs |
@@ -53,7 +54,7 @@ their first use but not preloaded; a loop has a player of its own.
 ## Range of the own attacks
 
 A cue is silent beyond its `range`. The results of an own attack reach 450 studs instead (`SoundDefs.OWN_RANGE`): `hitEnemy`,
-the grunt, block and guard break, `arrowHit`, and `<voice>Death` of an own kill. So an archer hears what his shot did. For a
+the grunt, block and guard break, `arrowHit`, `arrowMiss`, and `<voice>Death` of an own kill. So an archer hears what his shot did. For a
 mob `LastDamagerUserId`, read at the health drop, tells whose hit it was. The fights of others keep the range of the cue.
 
 ## A run has no music

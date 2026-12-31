@@ -155,6 +155,8 @@ function SoundDefs.content(): any
 				{ "rbxassetid://9113161143", "rbxassetid://9113161146", "rbxassetid://9113161406" },
 				120
 			),
+			-- Unpublished. Keep the existing arrow landing until the passing-air clips are approved.
+			effect("arrowMiss", 0.55, 0.1, {}, 120),
 			effect("weaponClash", 0.8, 0.15, {
 				"rbxassetid://9119747138",
 				"rbxassetid://9119747120",

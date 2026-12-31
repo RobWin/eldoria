@@ -231,10 +231,12 @@ task.spawn(function()
 		-- Blocked or dodged: no hit sound (EldoriaHitFeedback plays the sound of a block).
 		local landed = HitFeedback.attackerView(payload) == "hit"
 		if payload.source == "bow" and type(payload.path) == "table" then
-			if landed or payload.hit ~= true then
+			local missed = HitFeedback.rangedMark(payload) == "combat.miss"
+			if landed or missed then
+				local cue = if missed and #cues.arrowMiss.ids > 0 then "arrowMiss" else "arrowHit"
 				-- The server decided at the release; the sound waits for the visible arrow.
 				task.delay(ShotLead.wait(payload), function()
-					sounds:play("arrowHit", payload.path[#payload.path], SoundDefs.OWN_RANGE)
+					sounds:play(cue, payload.path[#payload.path], SoundDefs.OWN_RANGE)
 				end)
 			end
 		elseif payload.source == "melee" and landed then
