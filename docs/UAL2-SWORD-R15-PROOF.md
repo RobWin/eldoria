@@ -341,3 +341,44 @@ Generate again to `builds/weapon-review-repeat`, then use
 `python -I tools/anim/tests/verify_kaykit_weapon_exports.py builds/weapon-review builds/weapon-review-repeat --compiler /path/to/luau-compile`.
 The regression compares bytes, checks original registry mesh/grip
 identity and checks all four rig fit measurements per weapon.
+
+### Battle-axe secondary grip comparison
+
+Eldoria's existing `axe2h` poses use 0.80 studs towards the head from the
+right grip (`MeleePoseData.luau`). The registered Orc war axe v3 spec puts
+that point inside the leather grip band, which extends 0.814 studs towards
+the head. The fit uses the registered Tool grip translation and the four
+Robelior rigs' actual hand and joint positions. The 0.80-stud point comes
+from the existing pose convention and mesh dimensions. A separate Studio
+attachment and finger contact have yet to be verified.
+
+Both experimental bakes retain the source weapon orientation and project
+the right palm into the shared reach of both wrists. One follows the source
+elbow poles. The other uses outward elbow poles and biases the primary
+grip forward. Both keep the previous pelvis and foot tracks. The table
+compares the outward-elbow trial with the existing left-arm-only fit,
+measured against the same 0.80-stud point after Luau quantization.
+
+| Race | Maximum off-hand error (studs) | Worst shaft clearance (studs) | Shaft overlap samples | Maximum wrist step (°) | Lowest foot box (studs) | Max planted foot step (studs) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Human | 1.6953 → 0.0285 | −0.0678 → −0.5325 | 89 → 133 | 6.935 → 18.374 | +0.0079 | 0.1508 |
+| Elf | 1.3593 → 0.0250 | −0.0582 → −0.3858 | 62 → 116 | 6.935 → 19.018 | +0.0084 | 0.1525 |
+| Dwarf | 1.6064 → 0.0279 | −0.0759 → −0.5630 | 57 → 128 | 6.935 → 19.215 | +0.0081 | 0.1460 |
+| Orc | 1.9062 → 0.0408 | +0.0462 → −0.6660 | 0 → 125 | 6.935 → 20.685 | +0.0076 | 0.1676 |
+
+The measurements cover 197 samples at 120 Hz across the 60 Hz exports.
+Negative clearance means a sampled point from the source haft geometry
+is inside a posed R15 part box. The shaft check excludes both hands
+because the grip is intentional. The blade check includes the hands.
+None of the measured blade samples entered those boxes. The measurements
+cover core part boxes. Armor, fingers and native engine interpolation
+still need visual verification. Adjacent foot positions count as planted
+when both foot boxes are within 0.05 studs of the floor.
+
+Both trials failed the shaft clearance and joint continuity gates. The
+source-elbow trial also missed the grip tolerance on Orc. The original
+review exports remain the available comparison. The next native check
+needs the registered axe on all four models with a close view of the
+left hand and shaft. To retain two-hand contact through the whole chop,
+the pose needs a coupled change to the weapon trajectory and upper-body
+motion with shaft clearance as a constraint.

@@ -36,6 +36,26 @@ def check(first, second, compiler):
             if case == "battle-axe":
                 assert fitted["offhandMaxStuds"] < shared["offhandMaxStuds"]
                 assert fitted["offhandOver0_12Studs"] < shared["offhandOver0_12Studs"]
+                assert report["axeGripComparisonSpacingStuds"] == 0.8
+                assert report["axeGripComparisonSampleCount"] == 197
+                comparison = measured["axeGripComparison"]
+                baseline = comparison["leftArmOnly"]
+                assert baseline["offhandOver0_12Studs"] > 0
+                outward = comparison["outwardElbows"]
+                assert outward["offhandMaxStuds"] < 0.05 and outward["offhandOver0_12Studs"] == 0
+                assert outward["bladeOverlapSamples"] == 0
+                assert outward["haftOverlapSamples"] > baseline["haftOverlapSamples"]
+                assert set(measured["axeGripRejections"]["outwardElbows"]) == {
+                    "joint continuity", "weapon clearance",
+                }
+                for label in ("bothArms", "outwardElbows"):
+                    trial = comparison[label]
+                    assert all(isfinite(value) for value in trial.values())
+                    assert trial["minFootBoxY"] == baseline["minFootBoxY"]
+                    assert trial["plantedFootMaxStepStuds"] == baseline["plantedFootMaxStepStuds"]
+                    assert trial["plantedFootSamplePairs"] == baseline["plantedFootSamplePairs"]
+                    assert measured["axeGripRejections"][label], "Recheck gate before exporting a replacement"
+                    assert not (first / f"{module}{race}-{label}.luau").exists()
         print(f"PASS: {case}, deterministic shared/four-race Luau and real-rig fit report")
 
 

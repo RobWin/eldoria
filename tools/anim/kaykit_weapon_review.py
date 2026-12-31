@@ -10,6 +10,7 @@ sys.path.insert(0, str(HERE))
 import animmath as am
 import convert as cv
 import emit_luau
+import kaykit_axe_fit as axe_fit
 from mathutils import Matrix, Vector
 from ual2_robelior_preview import rig_spec, triple
 
@@ -22,7 +23,8 @@ CASES = {
     "spear": ("SpearHuman", "Melee_1H_Attack_Stab", "KayKitSpearReview"),
 }
 RACES = {"Human": "", "Elf": "robelior_elf_m", "Dwarf": "robelior_dwarf", "Orc": "robelior_orc"}
-OFFHAND_SPACING = 0.65
+LEGACY_OFFHAND_SPACING = 0.65
+AXE_SPACING = 0.8  # MeleePoseData's axe2h convention, checked against the registered mesh below.
 
 
 def weapon_fields(item, expected_hands):
@@ -90,9 +92,9 @@ def handle_frame(fk, right_grip, weapon):
     return handle, origin
 
 
-def offhand_target(fk, right_grip, weapon):
+def offhand_target(fk, right_grip, weapon, spacing):
     handle, origin = handle_frame(fk, right_grip, weapon)
-    return origin + handle @ (vec(weapon["gripPosition"]) + Vector((0, 0, -OFFHAND_SPACING)))
+    return origin + handle @ (vec(weapon["gripPosition"]) + Vector((0, 0, -spacing)))
 
 
 def joint_point(fk, rig, parent, child):
@@ -133,7 +135,7 @@ def solve_offhand(rig, fk, target, left_grip):
     return [parent.transposed() @ upper, upper.transposed() @ lower, lower.transposed() @ hand]
 
 
-def fit_rig(clip, frames, times, rig, parents, weapon, floor_offset, right_grip, left_grip):
+def fit_rig(clip, frames, times, rig, parents, weapon, floor_offset, right_grip, left_grip, axe_fit_mode=None):
     """Preserve source poses and lift only around measured foot-box penetration."""
     floor_needs = []
     for frame in frames:
@@ -145,9 +147,16 @@ def fit_rig(clip, frames, times, rig, parents, weapon, floor_offset, right_grip,
         frame = dict(source_frame)
         if weapon["hands"] == 2:
             fk = am.r15_forward(rig, parents, frame)
-            target = offhand_target(fk, right_grip, weapon)
-            angles = solve_offhand(rig, fk, target, left_grip)
-            for part, local in zip(("LeftUpperArm", "LeftLowerArm", "LeftHand"), angles):
+            if axe_fit_mode:
+                handle, _ = handle_frame(fk, right_grip, weapon)
+                offset = handle @ Vector((0, 0, -AXE_SPACING))
+                rotations = axe_fit.solve(fk, rig, {"Left": left_grip, "Right": right_grip},
+                                          offset, joint_point, elbow_solution, outward=axe_fit_mode == "outward")
+            else:
+                target = offhand_target(fk, right_grip, weapon, LEGACY_OFFHAND_SPACING)
+                angles = solve_offhand(rig, fk, target, left_grip)
+                rotations = dict(zip(("LeftUpperArm", "LeftLowerArm", "LeftHand"), angles))
+            for part, local in rotations.items():
                 angle = am.to_euler_yxz(local)
                 if part in previous:
                     angle = am.unwrap_euler(previous[part], angle)
@@ -175,12 +184,78 @@ def metrics(frames, rig, parents, weapon, floor_offset, right_grip, left_grip):
         if weapon["hands"] == 2:
             turn, centre = fk["LeftHand"]
             palm = vec(centre) + Matrix(turn) @ left_grip
-            errors.append((palm - offhand_target(fk, right_grip, weapon)).length)
+            errors.append((palm - offhand_target(fk, right_grip, weapon, LEGACY_OFFHAND_SPACING)).length)
     report = {"minFootBoxY": round(min(foot_y), 4), "minWorkingTipY": round(min(tip_y), 4)}
     if errors:
         report["offhandMaxStuds"] = round(max(errors), 4)
         report["offhandOver0_12Studs"] = sum(value > 0.12 for value in errors)
     return report
+
+
+def axe_metrics(frames, rig, parents, weapon, floor_offset, right_grip, left_grip, geometry):
+    """Common sampled measurements for all exports, including the unmodified baseline."""
+    target, blade, haft = geometry
+    errors, steps, elbow_steps = [], [], []
+    blade_clearance, haft_clearance, heights = [], [], []
+    feet = {name: [] for name in ("LeftFoot", "RightFoot")}
+    previous = None
+    for frame in frames:
+        fk = am.r15_forward(rig, parents, frame)
+        handle, origin = handle_frame(fk, right_grip, weapon)
+        turn, centre = fk["LeftHand"]
+        palm = vec(centre) + Matrix(turn) @ left_grip
+        errors.append((palm - (origin + handle @ target)).length)
+        blade_clearance.append(axe_fit.clearance(fk, rig, handle, origin, blade, ()))
+        haft_clearance.append(axe_fit.clearance(fk, rig, handle, origin, haft, ("LeftHand", "RightHand")))
+        heights.append(min((origin + handle @ point).y for point in (*blade, *haft)) + floor_offset)
+        for name in feet:
+            y, xz = am.foot_sole_height(rig, fk, name)
+            feet[name].append((y + floor_offset, Vector(xz)))
+        if previous:
+            steps.append(max(axe_fit.step_angle(am_rotation(previous[p]), am_rotation(frame[p]))
+                             for p in ("LeftHand", "RightHand")))
+            elbow_steps.append(max(axe_fit.step_angle(am_rotation(previous[p]), am_rotation(frame[p]))
+                                   for p in ("LeftLowerArm", "RightLowerArm")))
+        previous = frame
+    planted_steps = [(b - a).length for values in feet.values()
+                      for (ya, a), (yb, b) in zip(values, values[1:]) if max(ya, yb) <= 0.05 ]
+    return {
+        "offhandMaxStuds": round(max(errors), 4),
+        "offhandOver0_12Studs": sum(value > 0.12 for value in errors),
+        "wristMaxStepDeg": round(max(steps), 3),
+        "elbowMaxStepDeg": round(max(elbow_steps), 3),
+        "bladeMinClearanceStuds": round(min(blade_clearance), 4),
+        "bladeOverlapSamples": sum(value < 0 for value in blade_clearance),
+        "haftMinClearanceStuds": round(min(haft_clearance), 4),
+        "haftOverlapSamples": sum(value < 0 for value in haft_clearance),
+        "minFootBoxY": round(min(y for values in feet.values() for y, _ in values), 4),
+        "plantedFootMaxStepStuds": round(max(planted_steps, default=0), 4),
+        "plantedFootSamplePairs": len(planted_steps),
+        "minWeaponY": round(min(heights), 4),
+    }
+
+
+def axe_rejections(baseline, candidate):
+    """Review gates relative to the existing floor-fitted candidate at 120 Hz."""
+    failures = []
+    if candidate["offhandOver0_12Studs"]:
+        failures.append("offhand error")
+    if any(candidate[key] > baseline[key] + 1
+           for key in ("wristMaxStepDeg", "elbowMaxStepDeg")):
+        failures.append("joint continuity")
+    if any(candidate[key] < baseline[key] - 0.002
+           for key in ("bladeMinClearanceStuds", "haftMinClearanceStuds", "minWeaponY")) or any(
+               candidate[key] > baseline[key] for key in ("bladeOverlapSamples", "haftOverlapSamples")):
+        failures.append("weapon clearance")
+    if (candidate["minFootBoxY"] < baseline["minFootBoxY"] - 0.002
+            or candidate["plantedFootMaxStepStuds"] > baseline["plantedFootMaxStepStuds"] + 0.002
+            or candidate["plantedFootSamplePairs"] != baseline["plantedFootSamplePairs"]):
+        failures.append("foot motion")
+    return failures
+
+
+def am_rotation(pose):
+    return Matrix(am.from_euler_yxz(*pose[:3]))
 
 
 def main():
@@ -231,7 +306,12 @@ def main():
         "gripDirection": cv.grip_report(profile, grip, keys, times, samples, rest), "races": {},
     }
     if weapon["hands"] == 2:
-        report["offhandSpacingStuds"] = OFFHAND_SPACING
+        report["offhandSpacingStuds"] = LEGACY_OFFHAND_SPACING
+        spec = cv.load_json(ROOT / "assets/specs/eldoria-weapon-orc-war-axe-v3.json")
+        geometry = axe_fit.model(spec, weapon, AXE_SPACING)
+        report["axeGripComparisonSpacingStuds"] = AXE_SPACING
+        measurement_times = am.sample_times(duration, FPS * 2)
+        report["axeGripComparisonSampleCount"] = len(measurement_times)
     for name, rig, floor_offset, right_grip, left_grip in race_rigs(parents):
         data = {"shared": metrics(frames, rig, parents, weapon, floor_offset, right_grip, left_grip)}
         variant = fit_rig(clip, frames, times, rig, parents, weapon, floor_offset, right_grip, left_grip)
@@ -240,6 +320,19 @@ def main():
         (out / f"{module}{name}.luau").write_text(
             emit_luau.emit(dict(variant, moduleName=module + name)), encoding="utf-8"
         )
+        if weapon["hands"] == 2:
+            trials = {label: fit_rig(clip, frames, times, rig, parents, weapon, floor_offset,
+                                     right_grip, left_grip, axe_fit_mode=mode)
+                      for label, mode in (("bothArms", "source"), ("outwardElbows", "outward"))}
+            data["axeGripComparison"] = {
+                label: axe_metrics(cv.reconstruct(source["keyframes"], parents, measurement_times), rig, parents,
+                                   weapon, floor_offset, right_grip, left_grip, geometry)
+                for label, source in {"shared": clip, "leftArmOnly": variant, **trials}.items()
+            }
+            comparison = data["axeGripComparison"]
+            data["axeGripRejections"] = {
+                label: axe_rejections(comparison["leftArmOnly"], comparison[label]) for label in trials
+            }
         report["races"][name] = data
     (out / f"{args.case}-review.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report))
