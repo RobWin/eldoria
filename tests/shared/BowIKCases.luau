@@ -5,6 +5,7 @@
 type Case = { name: string, run: (any) -> () }
 
 local RIGS = require("./BowRigs")
+local Robelior = require("./BowRobeliorRigs")
 local TYPES = { "bow", "bow/Orc" }
 local RACES = { "Human", "Elf", "Dwarf", "Orc" }
 local ARMS = { "UpperArm", "LowerArm", "Hand" }
@@ -45,13 +46,22 @@ local function measured(s: any, body: any): any
 	end
 	local g = body.grip
 	local turn = s.CFrame.fromEulerAnglesYXZ(math.rad(-90), 0, 0)
+	local right = body.rightGrip or { -g[1], g[2], g[3] }
+	local grip = body.toolGrip
+	local toolGrip = if grip
+		then s.CFrame.new(grip.gripPosX, grip.gripPosY, grip.gripPosZ) * s.CFrame.Angles(
+			0,
+			0,
+			math.rad(grip.gripRollDeg or 0)
+		) * s.CFrame.Angles(math.rad(grip.gripPitchDeg), 0, 0)
+		else s.CFrame.new(0, 0, 0.2)
 	return {
 		joints = joints,
 		headSize = vector(s, body.parts.Head[3]),
 		leftGrip = s.CFrame.new(g[1], g[2], g[3]) * turn,
-		rightGrip = s.CFrame.new(-g[1], g[2], g[3]) * turn,
-		toolGrip = s.CFrame.new(0, 0, 0.2),
-		stringZ = 0.45,
+		rightGrip = s.CFrame.new(vector(s, right)) * turn,
+		toolGrip = toolGrip,
+		stringZ = body.stringZ or 0.45,
 		leftHand = vector(s, body.parts.LeftHand[3]),
 		rightHand = vector(s, body.parts.RightHand[3]),
 	}
@@ -484,6 +494,62 @@ case("the arrow passes over the bow hand and along the top of the forearm", func
 		end
 	end)
 	expect(#failures == 0, table.concat(failures, "; "))
+end)
+
+case("Robelior: three bows preserve nock, cheek, aim and arrow clearance on every race", function(s)
+	-- The full box is an upper bound on the visible forearm. Keep the known overlap from growing and
+	-- require the line to clear the rounded core. These are measurements, not visual acceptance.
+	local forearmLimit =
+		{ Human = -0.054, Elf = -0.035, Dwarf = -0.090, Orc = -0.078 } :: { [string]: number }
+	for _, race in ipairs(RACES) do
+		local id = s.data.forRace("bow", race)
+		local below = ready(s, race)
+		for _, bow in Robelior.bows do
+			local body = Robelior.build(race, bow, s.grips)
+			local rig = assert(s.ik.rig(measured(s, body)), race .. " " .. bow)
+			local miss, off, draw, hand, forearm, core = 0, 0, math.huge, math.huge, math.huge, math.huge
+			for pitch = -30, 30, 5 do
+				for step = 30, 60 do
+					local poses = shown(s, rig, id, "drawing", step / 60, 1, { pitch = pitch, below = below })
+					local frames = kinematics(s, body, poses)
+					local angle, pull = arrowOf(s, frames, pitch)
+					off = math.max(off, angle)
+					if step == 30 then
+						local fingers = frames.handle:PointToObjectSpace(frames.fingers)
+						expect(
+							(fingers - s.Vector3.new(0, rig.arrow, body.stringZ)).Magnitude < 0.02,
+							race .. " " .. bow .. " nock at registered string"
+						)
+					elseif step == 60 then
+						miss = math.max(miss, (frames.fingers - frames.cheek).Magnitude)
+						draw = math.min(draw, pull)
+					end
+					local along = (frames.nock - frames.fingers).Unit
+					for i = 0, 52 do
+						local point = frames.fingers + along * (i / 20) -- same 2.6-stud trace as the existing case
+						hand = math.min(hand, outside(body, frames, "RightHand", 1, point))
+						forearm = math.min(forearm, outside(body, frames, "RightLowerArm", 1, point))
+						core = math.min(core, outside(body, frames, "RightLowerArm", 0.7, point))
+					end
+				end
+			end
+			local label = race .. " " .. bow
+			expect(
+				miss <= MISS and off <= 0.1 and draw >= DRAW,
+				string.format("%s: cheek %.4f, aim %.3f, draw %.4f", label, miss, off, draw)
+			)
+			expect(
+				hand >= 0.055 and core >= 0.015 and forearm >= forearmLimit[race],
+				string.format(
+					"%s: arrow centre to hand %.4f, forearm %.4f, forearm core %.4f",
+					label,
+					hand,
+					forearm,
+					core
+				)
+			)
+		end
+	end
 end)
 
 case("pitched: string hand and forearms keep off head and torso within the measured numbers", function(s)

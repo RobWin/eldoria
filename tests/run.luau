@@ -1081,7 +1081,7 @@ for _, case in ipairs(require("./shared/SpellPoseCases")) do
 		},
 	})
 end
--- The bow draw fitted to five measured bodies.
+-- The bow draw fitted to measured bodies and the registered Robelior figures.
 for _, case in ipairs(require("./shared/BowIKCases")) do
 	table.insert(suites, {
 		case = case,
@@ -1091,6 +1091,7 @@ for _, case in ipairs(require("./shared/BowIKCases")) do
 			data = rangedPoseData,
 			sample = poseSample,
 			guard = raceGuard,
+			grips = weaponGrips,
 			CFrame = roblox.CFrame,
 			Vector3 = roblox.Vector3,
 		},
