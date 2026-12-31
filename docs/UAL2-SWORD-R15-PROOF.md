@@ -47,3 +47,31 @@ Human with the real grip. Register a local KeyframeSequence through the
 existing builder, inspect marker counts, interrupt and chain into the stock
 hold at gameplay speed. Verify hit, block, miss and rejected duplicate input
 with two clients. The longer review End must not delay gameplay recovery.
+
+## Studio review tools
+
+Build the source with the usual Rojo entry point and review in a
+never-published local place. Add three temporary ModuleScripts to
+ServerStorage containing `tools/studio/melee-pose-builder.luau`,
+`tools/studio/ual2-sword-review.luau` and the generated
+`UAL2SwordRegularAProof.luau`. Use the real armored Human with the
+equipped sword in Workspace. From the server command bar in Play mode,
+substitute your actual rig and ModuleScript names:
+
+```luau
+local storage = game:GetService("ServerStorage")
+require(storage.SwordReview).play(
+    require(storage.MeleePoseBuilder), require(storage.UAL2SwordRegularAProof), workspace.ReviewHuman
+)
+```
+
+Record the eleven marker counts and any differences between observed and
+authored times. Repeat uninterrupted first, then interrupt at the hit and
+watch the transition back to the stock hold. An interrupted run will report
+the expected missing later markers. Observe the wrist, shoulder and right
+sole from the side and front. Use the existing integration scenario in
+[MELEE-ANIMATION.md](MELEE-ANIMATION.md) for the real combat path, then repeat
+with two local clients for hit, block, miss and duplicate input. The preview
+track exercises native animation and markers. The combat scenario exercises
+the stock client and server path until the candidate is wired for a
+disposable integration test.
