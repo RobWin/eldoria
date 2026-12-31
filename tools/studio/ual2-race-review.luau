@@ -10,7 +10,7 @@ local function lowY(part)
 		- math.abs(frame.UpVector.Y * half.Y) - math.abs(frame.LookVector.Y * half.Z)
 end
 
-function Review.measure(builder, poseData, clip, rig, handle)
+function Review.measure(builder, poseData, clip, rig, handle, captureFloor)
 	assert(RunService:IsStudio() and RunService:IsRunning() and game.PlaceId == 0 and game.GameId == 0)
 	local order = {}
 	for marker in pairs(clip.markers) do
@@ -49,6 +49,9 @@ function Review.measure(builder, poseData, clip, rig, handle)
 
 	local report = {counts = counts, samples = 0, contactSamples = 0, minFootY = math.huge,
 		maxGripJointError = 0, contacted = {}, minFootYBefore = math.min(lowY(rig.RightFoot), lowY(rig.LeftFoot))}
+	if captureFloor then
+		report.floorTrace = {}
+	end
 	local grip = rig.RightHand:FindFirstChild("RightGrip")
 	assert(grip and grip.Part1 == handle)
 	track:Play(0, 1, 1)
@@ -57,7 +60,11 @@ function Review.measure(builder, poseData, clip, rig, handle)
 		RunService.Heartbeat:Wait()
 		if track.IsPlaying and track.TimePosition > 0 then
 			report.samples += 1
-			report.minFootY = math.min(report.minFootY, lowY(rig.RightFoot), lowY(rig.LeftFoot))
+			local footY = math.min(lowY(rig.RightFoot), lowY(rig.LeftFoot))
+			report.minFootY = math.min(report.minFootY, footY)
+			if captureFloor then
+				table.insert(report.floorTrace, { t = track.TimePosition, y = footY })
+			end
 			local touching = workspace:GetPartsInPart(handle, options)
 			if #touching > 0 then
 				report.contactSamples += 1
@@ -98,6 +105,54 @@ function Review.liftPelvis(clip, studs)
 		end
 	end
 	return candidate
+end
+
+function Review.adjustArm(clip, shoulderRoll, wristPitch)
+ local clone=table.clone(clip)
+ clone.keyframes={}
+ for i, key in clip.keyframes do
+  local t=math.clamp(math.min(key.time,clip.duration-key.time)/0.3,0,1)
+  local weight=t*t*(3-2*t)
+  local k=table.clone(key)
+  k.poses=table.clone(key.poses)
+  if k.poses.RightUpperArm then
+   k.poses.RightUpperArm=table.clone(k.poses.RightUpperArm)
+   k.poses.RightUpperArm.rz=(k.poses.RightUpperArm.rz or 0)+shoulderRoll*weight
+  end
+  if k.poses.RightHand then
+   k.poses.RightHand=table.clone(k.poses.RightHand)
+   k.poses.RightHand.rx=(k.poses.RightHand.rx or 0)+wristPitch*weight
+  end
+  clone.keyframes[i]=k
+ end
+ return clone
+end
+
+-- Use the native run's time-stamped foot bounds to raise the pelvis only
+-- around samples where a foot box dipped below the floor.
+function Review.correctFloor(clip, trace)
+	local candidate = table.clone(clip)
+	candidate.keyframes = table.clone(clip.keyframes)
+	local maxLift = 0
+	for i, frame in ipairs(clip.keyframes) do
+		if frame.poses.LowerTorso then
+			local maximum = 0
+			for _, row in ipairs(trace) do
+				local distance = math.abs(row.t - frame.time)
+				local weight = math.clamp((0.095 - distance) / 0.065, 0, 1)
+				maximum = math.max(maximum, math.max(0, 0.008 - row.y) * weight)
+			end
+			if maximum > 0 then
+				local copy = table.clone(frame)
+				copy.poses = table.clone(frame.poses)
+				copy.poses.LowerTorso = table.clone(frame.poses.LowerTorso)
+				copy.poses.LowerTorso.y = (frame.poses.LowerTorso.y or 0) + maximum
+				candidate.keyframes[i] = copy
+				maxLift = math.max(maxLift, maximum)
+			end
+		end
+	end
+	return candidate, maxLift
 end
 
 return Review

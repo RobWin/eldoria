@@ -169,3 +169,30 @@ The test place has no stock combat code, so these checks cover playback,
 grip and fit. Damage, chain eligibility and replication require a
 game-enabled scratch place. The +0.15-stud dwarf candidate is retained
 for review pending forearm clearance and recovery checks.
+
+## Heavy combo floor comparison on four rigs
+
+Native Studio A/B on fresh anchored Robelior Human Lion Knight, Elf, Dwarf
+and Orc rigs with the registered IronSword and the same complete UAL2
+Sword_Heavy_Combo. Shoulder rolls of ±12 degrees and wrist-pitch variants
+up to ±16 degrees did not produce a meaningful reduction in observed
+weapon collision geometry on any rig. Those arm variants were rejected.
+
+The review helper records each native foot sample with its animation
+timestamp. It changes LowerTorso vertical translation around dips, with
+a 30 ms guard and a taper out to 95 ms around a low sample. Each trial
+keeps the original markers and retests on a pristine copy.
+
+| Figure | Minimum foot box Y before and after (studs) | Maximum lift (studs) | Weapon overlap before and after |
+| --- | --- | --- | --- |
+| Human | −0.050 → −0.017 | 0.058 | 123/258 → 120/255 |
+| Elf | −0.082 → +0.061 | 0.090 | 64/258 → 64/256 |
+| Dwarf | −0.182 → +0.037 | 0.190 | 219/258 → 214/256 |
+| Orc | −0.157 → +0.045 | 0.165 | 186/258 → 180/256 |
+
+End fired once in every corrected run. An in-Studio assertion verified
+that the correction changes only nearby pelvis keys, preserves markers
+and leaves the original clip intact. Foot-box clearance is a diagnostic
+measurement. The corrected Elf, Dwarf and Orc still need visual contact
+review for hovering. The Human retains a small floor dip, and weapon
+overlaps remain across all four races. These poses are review candidates.
