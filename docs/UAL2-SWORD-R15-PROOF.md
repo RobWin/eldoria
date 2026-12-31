@@ -75,3 +75,26 @@ with two local clients for hit, block, miss and duplicate input. The preview
 track exercises native animation and markers. The combat scenario exercises
 the stock client and server path until the candidate is wired for a
 disposable integration test.
+
+## Open Cloud sequence check
+
+Use a version of a separate private Roblox test experience containing
+`ReplicatedStorage.Eldoria`. Keep the test API key restricted to that
+experience and grant only Luau Execution access
+(`universe.place.luau-execution-session:write`). Set
+`ELDORIA_ROBLOX_TEST_API_KEY` through the cloud runner's secret environment.
+
+```sh
+mise exec -- python -I tools/anim/open_cloud_sword_review.py \
+  --universe TEST_UNIVERSE_ID --place TEST_PLACE_ID --version TEST_PLACE_VERSION \
+  --clip builds/ual2-sword/UAL2SwordRegularAProof.luau
+```
+
+Add `--emit-script` for offline inspection without a key. The task uses
+the Studio builder and review helper to check 85 Keyframes and all 11
+markers in Roblox's DataModel. It prints the task path and JSON result.
+It uses a versioned Luau Execution endpoint and never saves the place.
+A successful task verifies sequence construction. Playback, audio,
+combat and multi-client checks need a playtest.
+
+[Roblox Open Cloud Luau Execution](https://create.roblox.com/docs/cloud/reference/features/luau-execution)
