@@ -98,3 +98,30 @@ A successful task verifies sequence construction. Playback, audio,
 combat and multi-client checks need a playtest.
 
 [Roblox Open Cloud Luau Execution](https://create.roblox.com/docs/cloud/reference/features/luau-execution)
+
+## Registered Robelior preview
+
+The standard-R15 plate render above is for contact QC. For a visual review,
+use the Robelior render with the existing upload exports. The base and
+knight GLBs are the v4 assets registered by FigureLibrary (125711025222852
+and 101360452151432). The sword is the vertex-colour FBX export associated
+with the IronSword code mesh 140629651417842 in CodeWeaponMeshes.
+
+```powershell
+mise exec -- blender -b --factory-startup --disable-autoexec --python-exit-code 1 `
+  --python tools/anim/ual2_robelior_preview.py -- "$env:USERPROFILE/Documents/EldoriaUpload" `
+  builds/ual2-sword/ual2-sword-a-pose.json builds/robelior-sword
+```
+
+The renderer checks each mesh against the kit manifest dimensions, uses
+the selected Scout face, hair and skin tones, and assembles the registered
+knight outfit. It poses the meshes on the manifest's rig attachments.
+The sword uses the registered Handle dimensions, grip translation and
+pitch. The RightGripAttachment orientation follows the offline converter
+convention and still needs comparison against the actual equipped Tool.
+
+This is an offline Blender render of local game asset exports. The
+knight wears the runtime rigid cape fallback. Cloth simulation, native
+material rendering, the exact equipped grip and contacts on the new rig
+remain unverified in Studio. The standard-R15 QC reflects the original
+diagnostic rig only and runs independently from this visual review.
