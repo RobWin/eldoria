@@ -1,0 +1,49 @@
+# Human plate R15 sword review (#440, continuation of #442)
+
+Offline candidate only. Use the project mise environment. The [CC0 Standard
+archive](../THIRD-PARTY-NOTICES.md#quaternius-universal-animation-library-2-standard)
+is verified by the existing fetcher. No gameplay registry, live place, audio
+catalog, Roblox upload or damage rule changes.
+
+```sh
+mise exec -- python -I tools/anim/fetch.py quaternius-ual2
+mise exec -- blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python tools/anim/ual2_sword_proof.py -- builds/ual2-sword --render
+mise exec -- python -I tools/anim/check_sword_review.py builds/ual2-sword
+mise exec -- python -I tools/anim/tests/run.py
+cd builds/ual2-sword
+ffmpeg -framerate 60 -i three-quarter/%04d.png -framerate 60 -i side/%04d.png \
+  -filter_complex hstack -an -c:v libx264 -pix_fmt yuv420p sword-a.mp4
+ffmpeg -i sword-a.mp4 -vf "select='eq(n,0)+eq(n,9)+eq(n,12)+eq(n,14)+eq(n,16)+eq(n,18)+eq(n,21)+eq(n,26)+eq(n,34)+eq(n,41)+eq(n,60)+eq(n,84)',scale=480:240,tile=3x4" -frames:v 1 sheet.png
+```
+
+The Blender scene bakes editable part tracks for human_m_plate_v1. The Luau
+and JSON contain joint-local transforms. Compare both views at zero-based
+samples 0, 9, 12, 14, 16, 18, 21, 26, 34, 41, 60 and 84. The source attack
+runs through sample 26. The existing enemy.attack recovery range supplies
+Sword_Regular_A_Rec. The last 12 intervals ease the pelvis toward the
+starting tip. The right foot centre is anchored via pelvis translation at
+samples 13–41, with a smooth release. Neither foot is guaranteed planted
+outside that window. This does not solve toe roll or weight transfer.
+
+The generator uses main's sword grip correction, then checks the rendered
+4.4-stud tip against FK with a diagnostic -0.158 stud hand offset. The grip
+speed summary uses the profile hand centre before that offset. Shoulder and
+torso widths and forearm lengths are fitted to standard R15 dimensions.
+BVH tests cover the entire weapon surface against plate and body meshes
+except the gripping hand at every sample. They cannot rule out containment,
+between-sample contacts or seams on a different rig. The gate checks blade
+and edge direction, support deviation, floor, tip travel, recovery and event
+order. It does not certify Studio fit or implement an in-engine IK writer.
+
+Keep combat.swordRight presentation markers TrailOn, Hit and TrailOff at
+0.2, 0.2667 and 0.3 seconds. End is 1.4 seconds for this review only.
+Use #441's builder aliases TrailStart, HitStart, HitEnd/TrailEnd/ComboWindowOpen
+and ComboWindowClose/RecoveryEnd respectively. Do not dispatch both sets as
+separate sounds. Server hit and combo eligibility remain independent.
+
+Before activation, test in a disposable Studio place on the actual armored
+Human with the real grip. Register a local KeyframeSequence through the
+existing builder, inspect marker counts, interrupt and chain into the stock
+hold at gameplay speed. Verify hit, block, miss and rejected duplicate input
+with two clients. The longer review End must not delay gameplay recovery.
