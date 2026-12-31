@@ -125,3 +125,47 @@ knight wears the runtime rigid cape fallback. Cloth simulation, native
 material rendering, the exact equipped grip and contacts on the new rig
 remain unverified in Studio. The standard-R15 QC reflects the original
 diagnostic rig only and runs independently from this visual review.
+
+## Elf, Dwarf and Orc native review
+
+In the unpublished local `gegner-test.rbxl`, FigureLibrary assembled the
+registered Robelior Elf, Dwarf and Orc figure presets on R15. Each had
+15 Motor6Ds. The Elf's 10-bone cloak loaded. Trials used anchored review
+NPCs and native Animator playback. The IronSword used the production
+code-mesh size and Grip. The Elf shortsword, Dwarf broadsword and Orc
+war axe used the registered model exports with the weapon specs'
+provisional mesh dimensions and predicted grip offsets.
+
+`tools/studio/ual2-race-review.luau` builds via the existing sequence
+builder and records native marker counts, the two R15 foot bounding
+boxes and weapon collision-geometry overlaps. An overlap is a candidate
+for visual review, since the Roblox query tests collision shapes.
+
+| Model and weapon | Original UAL motion | Native result |
+| --- | --- | --- |
+| Elf and shortsword | UAL2 `Sword_Regular_B` | 4 markers once each. 14/31 samples flagged. Both ±12° yaw trials also flagged 14/31. |
+| Dwarf and broadsword | UAL2 `Sword_Heavy_Combo` final overhead | 4 markers once each. +0.15 studs on the pelvis raised the minimum foot-box height from −0.133 to +0.017 studs on fresh rigs. 7/37 frames still flagged the right forearm. +0.25 left +0.117 studs of clearance. |
+| Orc and war axe | UAL2 `Sword_Heavy_Combo` final overhead | 4 markers once each. 2/37 frames flagged and the second hand is off the haft. This sword-animation stress test is unsuitable as a two-handed axe move. |
+| Elf and IronSword | UAL1 `Sword_Attack` via `EnemySlashAttack` | Impact and End once each. 33/92 frames flagged the right forearm. |
+| Elf and IronSword | UAL2 `Sword_Regular_Combo` | 10 markers once each. 96/152 samples flagged. |
+| Dwarf and IronSword | UAL2 `Sword_Block` | End once. 29/73 samples flagged. |
+| Orc and IronSword | UAL2 `Sword_Regular_C` | Impact and End once each. 97/120 samples flagged. |
+| Dwarf and IronSword | UAL2 `Sword_Heavy_Combo`, full | End once. 217/259 samples flagged. Minimum foot-box height −0.147 studs. |
+| Orc and IronSword | UAL2 `Sword_Heavy_Combo`, full | End once. 184/259 samples flagged. Minimum foot-box height −0.195 studs. |
+
+The full CC0 heavy combo spans 4.3333 seconds (261 source samples at
+60 Hz). It uses the project grip-aware retargeter and standard R15
+floor clamp. Its only marker is End. Hit timings and integration as a
+super attack are pending. To generate the local candidate:
+
+```sh
+mise exec -- blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python tools/anim/ual2_heavy_combo_review.py -- builds/native-studio
+```
+
+The supported UAL1 Standard archive contains Sword_Attack and Sword_Idle
+as its sword-named clips. The native tests above cover the attack.
+The test place has no stock combat code, so these checks cover playback,
+grip and fit. Damage, chain eligibility and replication require a
+game-enabled scratch place. The +0.15-stud dwarf candidate is retained
+for review pending forearm clearance and recovery checks.
