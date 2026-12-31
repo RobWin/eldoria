@@ -736,6 +736,25 @@ add(
 	end
 )
 
+add("bow miss variants preload, alternate and respect the effects voice budget", function(s)
+	local cues = s.SD.build(s.DR)
+	local miss = table.clone(cues.arrowMiss)
+	miss.ids = { "airA", "airB" }
+	local backend = newBackend(s, { arrowMiss = miss })
+	assert(#backend.preloaded == 2, "both clips ready before the first shot")
+	local r = rig(s, { miss })
+	for i = 1, 4 do
+		r.time = i * 0.2
+		assert(r.player:play("arrowMiss", "end"), "allow overlapping tails")
+		assert(not r.player:play("arrowMiss", "end"), "ignore simultaneous duplicates")
+		if i > 1 then
+			assert(r.requests[i].assetId ~= r.requests[i - 1].assetId, "avoid immediate repeats")
+		end
+	end
+	r.time = 1
+	assert(not r.player:play("arrowMiss", "end"), "at most four voices")
+end)
+
 add("backend loads one player per effect clip at the start and grows to the voices that overlap", function(s)
 	local cues = s.SD.build(s.DR)
 	local clips, count = {}, 0

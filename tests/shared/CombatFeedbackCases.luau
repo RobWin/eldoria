@@ -238,7 +238,7 @@ local function feedback(s: any): any
 end
 
 -- Adds the real EldoriaAudio (its content and player are stubs that record cues) and the real bow client to feedback().
-local function withBow(s: any): any
+local function withBow(s: any, missIds: { string }?): any
 	local world = feedback(s)
 	local env = world.environment
 	env.task.spawn = function(run: (...any) -> (), ...: any)
@@ -268,7 +268,7 @@ local function withBow(s: any): any
 	stub(eldoria, "PlaceConfig", { role = nothing })
 	stub(eldoria, "SoundDefs", {
 		build = function(): any
-			return {}
+			return { arrowMiss = { ids = missIds or {} } }
 		end,
 		ENEMY_VOICES = { Goblin = "goblin" },
 		OWN_RANGE = s.client.modules.SoundDefs.OWN_RANGE,
@@ -611,6 +611,30 @@ local cases: { Case } = {
 			world.hurt(world.mob, 5)
 			world.frame()
 			eq(world.shown(), "5 hitEnemy goblinHurt", "the next hit is not delayed")
+		end,
+	},
+	{
+		name = "Combat feedback client: a confirmed bow miss selects one landing cue at arrival",
+		run = function(s)
+			local V3 = s.client.roblox.Vector3
+			for _, ready in ipairs({ false, true }) do
+				local world = withBow(s, if ready then { "fixture" } else {})
+				local finish = V3.new(0, 4, -50)
+				world.send("CombatResult", {
+					ok = true,
+					source = "bow",
+					hit = false,
+					path = { V3.new(0, 4, 0), finish },
+					speed = 100,
+				})
+				world.frame(0.48)
+				eq(#world.sounds, 0, "in flight")
+				world.frame(0.04)
+				eq(#world.sounds, 1, "one sound")
+				eq(world.sounds[1].cue, if ready then "arrowMiss" else "arrowHit", "approved or fallback")
+				eq(world.sounds[1].position, finish, "at the path end")
+				eq(world.sounds[1].range, s.client.modules.SoundDefs.OWN_RANGE, "audible to shooter")
+			end
 		end,
 	},
 	{
