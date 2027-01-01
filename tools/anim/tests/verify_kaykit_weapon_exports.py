@@ -48,7 +48,14 @@ def check(first, second, compiler):
                 assert set(measured["axeGripRejections"]["outwardElbows"]) == {
                     "joint continuity", "weapon clearance",
                 }
-                for label in ("bothArms", "outwardElbows"):
+                for label in ("chestLeft", "chestRight"):
+                    trial = comparison[label]
+                    assert trial["bladeOverlapSamples"] == 0
+                    assert trial["haftOverlapSamples"] > baseline["haftOverlapSamples"]
+                    assert "weapon clearance" in measured["axeGripRejections"][label]
+                    assert "joint continuity" in measured["axeGripRejections"][label]
+                assert comparison["chestRight"]["offhandOver0_12Studs"] == 0
+                for label in ("bothArms", "outwardElbows", "chestLeft", "chestRight"):
                     trial = comparison[label]
                     assert all(isfinite(value) for value in trial.values())
                     assert trial["minFootBoxY"] == baseline["minFootBoxY"]

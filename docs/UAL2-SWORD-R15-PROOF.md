@@ -382,3 +382,36 @@ needs the registered axe on all four models with a close view of the
 left hand and shaft. To retain two-hand contact through the whole chop,
 the pose needs a coupled change to the weapon trajectory and upper-body
 motion with shaft clearance as a constraint.
+
+### R15 skill trial and loot eligibility
+
+The project skill applies the same weapon and action to every supported
+playable R15 body, including different joint or grip layouts within a race.
+Loot provenance and equipment eligibility are checked separately from
+animation fit. The Lune loot suite exercises the registered melee loot
+definitions through the real equipment planner in both player weapon
+slots and checks that `AxeOrcWar` remains eligible for an Orc Raider drop.
+This exercise covers item and slot rules. Actual pickup, equip, holster and
+combat with each body still require the regular server flow in Studio.
+
+For the first animation trial, the reviewed CC0 KayKit axe clip kept the
+original timing, weapon orientation and floor-fitted foot tracks. Two
+further bakes turned the chest left or right by up to 20° before solving
+both wrists. The offset rises and falls smoothly and is zero at both clip
+boundaries. The right-turn trial kept every off-hand sample within the
+0.12-stud tolerance. Against the left-arm-only baseline it measured:
+
+| R15 body | Maximum off-hand error, baseline → trial (studs) | Shaft overlap samples, baseline → trial | Maximum wrist step, baseline → trial (°) |
+| --- | ---: | ---: | ---: |
+| Human | 1.6953 → 0.0360 | 89 → 122 | 6.935 → 21.002 |
+| Elf | 1.3593 → 0.0377 | 62 → 112 | 6.935 → 20.481 |
+| Dwarf | 1.6064 → 0.0355 | 57 → 120 | 6.935 → 20.301 |
+| Orc | 1.9062 → 0.0402 | 0 → 117 | 6.935 → 21.658 |
+
+Neither trial had blade-box overlap or changed the foot metrics. The
+left-turn trial also missed the grip tolerance on Orc (0.1321 studs).
+Both failed shaft clearance and joint continuity. Both stay in the
+deterministic measurement report and are excluded from the review
+exports. A subsequent fit must be allowed to change the weapon's route
+and orientation while keeping the same contact timing. Studio still
+needs to confirm actual armour, hands and visible clearance.

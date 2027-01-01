@@ -1,6 +1,7 @@
 """Make local KayKit R15 candidates for registered Eldoria weapons."""
 import argparse
 import json
+from math import pi, sin
 from pathlib import Path
 import re
 import sys
@@ -135,7 +136,8 @@ def solve_offhand(rig, fk, target, left_grip):
     return [parent.transposed() @ upper, upper.transposed() @ lower, lower.transposed() @ hand]
 
 
-def fit_rig(clip, frames, times, rig, parents, weapon, floor_offset, right_grip, left_grip, axe_fit_mode=None):
+def fit_rig(clip, frames, times, rig, parents, weapon, floor_offset, right_grip, left_grip,
+            axe_fit_mode=None, chest_yaw=0):
     """Preserve source poses and lift only around measured foot-box penetration."""
     floor_needs = []
     for frame in frames:
@@ -150,8 +152,18 @@ def fit_rig(clip, frames, times, rig, parents, weapon, floor_offset, right_grip,
             if axe_fit_mode:
                 handle, _ = handle_frame(fk, right_grip, weapon)
                 offset = handle @ Vector((0, 0, -AXE_SPACING))
+                source_fk = fk
+                if chest_yaw:
+                    # Move the shoulders with the chest before solving either wrist.
+                    # Keep feet and the blade's source orientation as comparison controls.
+                    chest = frame["UpperTorso"]
+                    yaw = chest_yaw * sin(pi * time / times[-1]) ** 2
+                    turned = Matrix(am.rot_y(yaw)) @ Matrix(am.from_euler_yxz(*chest[:3]))
+                    frame["UpperTorso"] = (*am.to_euler_yxz(turned), *chest[3:])
+                    fk = am.r15_forward(rig, parents, frame)
                 rotations = axe_fit.solve(fk, rig, {"Left": left_grip, "Right": right_grip},
-                                          offset, joint_point, elbow_solution, outward=axe_fit_mode == "outward")
+                                          offset, joint_point, elbow_solution,
+                                          outward=axe_fit_mode == "outward", source_fk=source_fk)
             else:
                 target = offhand_target(fk, right_grip, weapon, LEGACY_OFFHAND_SPACING)
                 angles = solve_offhand(rig, fk, target, left_grip)
@@ -322,8 +334,9 @@ def main():
         )
         if weapon["hands"] == 2:
             trials = {label: fit_rig(clip, frames, times, rig, parents, weapon, floor_offset,
-                                     right_grip, left_grip, axe_fit_mode=mode)
-                      for label, mode in (("bothArms", "source"), ("outwardElbows", "outward"))}
+                                     right_grip, left_grip, axe_fit_mode=mode, chest_yaw=yaw)
+                      for label, mode, yaw in (("bothArms", "source", 0), ("outwardElbows", "outward", 0),
+                                               ("chestLeft", "outward", 20), ("chestRight", "outward", -20))}
             data["axeGripComparison"] = {
                 label: axe_metrics(cv.reconstruct(source["keyframes"], parents, measurement_times), rig, parents,
                                    weapon, floor_offset, right_grip, left_grip, geometry)

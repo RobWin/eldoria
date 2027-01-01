@@ -55,24 +55,29 @@ def project(point, centres, radii):
     return circle + radial * max(0, ra**2 - along**2) ** 0.5
 
 
-def solve(fk, rig, grip, target_offset, joint_point, elbow_solution, outward=False):
+def solve(fk, rig, grip, target_offset, joint_point, elbow_solution, outward=False, source_fk=None):
     """Keep weapon orientation and move the right hand only as far as both arms require."""
     hands = {}
     torso = Matrix(fk["UpperTorso"][0])
+    source_fk = fk if source_fk is None else source_fk
     for side, attachment in grip.items():
         arm = tuple(side + part for part in ("UpperArm", "LowerArm", "Hand"))
         shoulder = joint_point(fk, rig, "UpperTorso", arm[0])
         elbow = joint_point(fk, rig, arm[0], arm[1])
         wrist = joint_point(fk, rig, arm[1], arm[2])
-        upper, lower, hand = (Matrix(fk[part][0]) for part in arm)
+        upper, lower = (Matrix(fk[part][0]) for part in arm[:2])
+        hand = Matrix(source_fk[arm[2]][0])
         lengths = (elbow - shoulder).length, (wrist - elbow).length
         offset = hand @ (attachment - Vector(rig[arm[2]]["c1"]))
         hands[side] = arm, shoulder, elbow, wrist, upper, lower, hand, lengths, offset
 
-    _, rsh, _, rw, _, _, _, rl, ro = hands["Right"]
+    _, rsh, _, _, _, _, _, rl, ro = hands["Right"]
     _, lsh, _, _, _, _, _, ll, lo = hands["Left"]
     # Consider a second fit with predictable outward elbow poles and extra front clearance.
-    desired = rw + ro + (torso @ Vector((0, 0, -0.38)) if outward else Vector((0, 0, 0)))
+    turn, centre = source_fk["RightHand"]
+    desired = Vector(centre) + Matrix(turn) @ grip["Right"]
+    if outward:
+        desired += torso @ Vector((0, 0, -0.38))
     right_palm = project(desired, (rsh + ro, lsh + lo - target_offset),
                          (sum(rl) - 0.025, sum(ll) - 0.025))
     rotations = {}
