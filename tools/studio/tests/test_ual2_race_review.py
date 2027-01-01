@@ -102,7 +102,17 @@ for _,result in results do
  assert(#result.floorTrace==result.samples and result.markerTimes.End>=.1)
  assert(result.maxTimeSkew==0 and result.feet.right.samples==result.samples)
 end
-print("PASS: measured blade/hilt bounds, synchronized release, markers, windows and cleanup")
+lastRelease = nil
+local c = rig()
+local d = rig()
+d.clip = {markers={End=.1},duration=.1}
+local variants=Review.measureTogether(builder,poseData,{markers={End=.1},duration=.1},{c,d})
+assert(calls==3 and #variants==2 and variants[2].counts.End==1 and variants[2].maxTimeSkew==0)
+local invalid = rig()
+invalid.clip = {markers={End=.09},duration=.1}
+local success, failure=pcall(Review.measureTogether,builder,poseData,{markers={End=.1},duration=.1},{invalid})
+assert(not success and string.find(failure,"Variant marker time must match",1,true))
+print("PASS: measured probe bounds, shared and variant synchronization, validated markers and cleanup")
 
 """
 

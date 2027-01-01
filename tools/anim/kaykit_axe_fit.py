@@ -15,7 +15,7 @@ def model(spec, weapon, spacing):
     scale = spec["length"]["studs"] / spec["length"]["metres"]
     centre = Vector(rendered["bboxCentre"]["studs"])
     head = spec["scaling"]["headStations"]
-    blade = [Vector((x * width, -station, spec["measure"]["bboxMin"][1] - head["yc"] - z)) * scale - centre
+    blade = [Vector((x * width, -station, -spec["measure"]["bboxMin"][1] - head["yc"] - z)) * scale - centre
              for station, top, bottom, width in head["stations"]
              for z in (bottom, (top + bottom) / 2, top) for x in (-1, 0, 1)]
     # Sample the real haft radii at the source stations.
@@ -24,6 +24,9 @@ def model(spec, weapon, spacing):
                                          y * radius, -height)) * scale
             for height, radius in profile
             for x, y in ((0, 0), (0, -1), (0, 1), (-1, 0), (1, 0))]
+    half = Vector(weapon["size"]) / 2
+    if any(abs(v) > extent + 0.002 for point in (*blade, *haft) for v, extent in zip(point, half)):
+        raise ValueError("Axe geometry probes lie outside the registered mesh bounds")
     return target, blade, haft
 
 

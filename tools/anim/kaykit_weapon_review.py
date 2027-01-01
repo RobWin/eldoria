@@ -290,7 +290,9 @@ def main():
                 bladeReachStuds=weapon["size"][2] / 2 + weapon["gripPosition"][2])
     bpy, arm = cv.blender_import(cv.source_path(source, source_job))
     bones = sorted({v["bone"] for v in profile["parts"].values()} | {profile["rootBone"], grip["bone"]})
-    duration, times, samples, rest, _, source_range = cv.sample_source(bpy, arm, action, FPS, bones)
+    # Blender 4.3 appends the imported GLB node name to these action names.
+    imported_action = action if action in bpy.data.actions else action + "_Rig_Medium"
+    duration, times, samples, rest, _, source_range = cv.sample_source(bpy, arm, imported_action, FPS, bones)
     if not 0.1 < duration < 6:
         raise ValueError(f"Unexpected {action} duration: {duration}")
     markers = {"End": round(duration, 4)}
@@ -311,6 +313,8 @@ def main():
         for pose in key["poses"].values():
             for i, field in enumerate(FIELDS):
                 pose[field] = round(pose[field], 2 if i < 3 else 3)
+    if args.case == "battle-axe":
+        (out / "battle-axe-poses.json").write_text(json.dumps(clip) + "\n", encoding="utf-8")
     frames = cv.reconstruct(keys, parents, times)
     report = {
         "weapon": weapon, "source": action, "archiveSha256": source["sha256"], "sourceRange": list(source_range),

@@ -199,6 +199,7 @@ local ok, result = pcall(function()
 		reseatGrip(rig)
 		table.insert(entries, {
 			rig = rig,
+			clip = raceClips[config.label],
 			handle = codeMesh,
 			tool = tool,
 			floorY = floorY,

@@ -415,3 +415,67 @@ deterministic measurement report and are excluded from the review
 exports. A subsequent fit must be allowed to change the weapon's route
 and orientation while keeping the same contact timing. Studio still
 needs to confirm actual armour, hands and visible clearance.
+
+### Original AxeOrcWar overhead chop
+
+The previous shared KayKit `Melee_2H_Attack_Chop` remains the before
+clip. The after clip is an original guide with a lift, accelerated
+overhead strike and braced follow-through. One guide drives the
+registered Human, Elf, Dwarf and Orc R15 definitions. Each bake solves
+both hands against that rig's attachment positions and the registered
+`AxeOrcWar` geometry. The 0.80-stud secondary grip stays inside the
+documented wrap. This is a standing review. There is no runtime
+registration or change to gameplay.
+
+The pilot uses the first production `axe2h` step's markers and timing.
+TrailOn is 0.09 s, Hit 0.15 s, TrailOff 0.30 s and End 0.52 s. The
+server step remains 0.55 s with a 0.15 s hit delay. The intended
+start and end hold uses identical guide coordinates.
+
+| Rig | Peak grip gap, before → after (studs) | Lowest foot box, before → after (studs) | Min shaft clearance, before → after (studs) | After wrist / elbow max step (°) | After peak tip speed (studs/s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Human | 2.9675 → 0.0352 | −0.0977 → +0.0080 | −0.0678 → +0.0484 | 19.973 / 14.958 | 94.30 |
+| Elf | 2.6698 → 0.0257 | −0.1121 → +0.0081 | −0.0582 → +0.0307 | 19.033 / 17.420 | 94.45 |
+| Dwarf | 3.0772 → 0.0263 | −0.1909 → +0.0079 | −0.0759 → +0.0406 | 17.509 / 17.965 | 94.82 |
+| Orc | 3.4901 → 0.0299 | −0.2354 → +0.0080 | +0.0462 → +0.1142 | 17.143 / 21.479 | 95.69 |
+
+These are 120 Hz forward-kinematics samples of the exported keyframes.
+The baseline has 197 samples per body. The 0.52 s overhead has 64.
+All four peak tip speeds occur at 0.125 s, between TrailOn and Hit.
+The after tip falls 4.11–4.22 studs from crest to follow-through.
+Shaft and head probes have zero body-box overlaps and the planted
+foot positions have zero measured drift in the after set. Wrist steps
+are faster than the shared KayKit clip's 10.257° peak. Native playback
+must confirm the transitions and hand orientation. The foot check is
+for a stationary braced base and does not cover locomotion blending.
+
+The axe head section conversion now includes the attachment-origin
+shift with the correct sign. A bounds gate rejects sample points
+outside the registered mesh extent. Both sets in the table were
+regenerated with that correction. The previous native Studio values
+for grip gaps and foot minima match the offline before set. Studio's
+older broad collision boxes and these point-to-box distances measure
+different things.
+
+```sh
+python3 -I tools/anim/fetch.py kaykit
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python tools/anim/kaykit_weapon_review.py -- battle-axe builds/overhead-baseline
+for out in builds/overhead-axe builds/overhead-axe-repeat; do
+  blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+    --python tools/anim/overhead_axe_review.py -- "$out"
+done
+python3 -I tools/anim/tests/verify_overhead_axe.py builds/overhead-axe \
+  builds/overhead-axe-repeat builds/overhead-baseline/battle-axe-review.json \
+  --compiler luau-compile
+python3 -I tools/studio/bundle_kaykit_weapon_review.py \
+  builds/overhead-axe/OverheadAxeReviewHuman.luau \
+  builds/overhead-axe/overhead-axe-review.json \
+  builds/overhead-axe/Studio-overhead-axe.luau --overhead-variants
+```
+
+The Studio payload loads each R15 bake but validates duration and marker
+parity before the tracks can play in sync. The local native fixture and
+the scripted client/server acceptance run remain separate. PC-Robert
+was offline. Normal pickup, two-client playback, interruption, live
+outcomes and equipment fit in Studio are pending.

@@ -259,16 +259,33 @@ end
 function Review.measureTogether(builder, poseData, clip, entries)
 	assert(RunService:IsStudio() and RunService:IsRunning() and game.PlaceId == 0 and game.GameId == 0)
 	assert(#entries > 0, "Provide one or more review rigs")
-	local sequence, order = buildSequence(builder, poseData, clip)
-	local animation = Instance.new("Animation")
-	local sessions, reports = {}, {}
+	local sessions, reports, resources = {}, {}, {}
+	local function nativeAnimation(variant)
+		local resource = resources[variant]
+		if resource then
+			return resource.animation, resource.order
+		end
+		local sequence, order = buildSequence(builder, poseData, variant)
+		local animation = Instance.new("Animation")
+		resources[variant] = { animation = animation, sequence = sequence, order = order }
+		animation.AnimationId = tostring(Provider:RegisterKeyframeSequence(sequence))
+		return animation, order
+	end
 
 	local ok, err = pcall(function()
-		animation.AnimationId = tostring(Provider:RegisterKeyframeSequence(sequence))
 		local seen = {}
 		for _, entry in ipairs(entries) do
 			assert(not seen[entry.rig], "Duplicate review rig")
 			seen[entry.rig] = true
+			local variant = entry.clip or clip
+			assert(variant.duration == clip.duration, "Variant duration must match the comparison clip")
+			for marker, time in pairs(clip.markers) do
+				assert(variant.markers[marker] == time, "Variant marker time must match the comparison clip")
+			end
+			for marker in pairs(variant.markers) do
+				assert(clip.markers[marker] ~= nil, "Unexpected marker in variant")
+			end
+			local animation, order = nativeAnimation(variant)
 			table.insert(sessions, prepare(entry, animation, order))
 		end
 		for _, session in ipairs(sessions) do
@@ -327,8 +344,10 @@ function Review.measureTogether(builder, poseData, clip, entries)
 		session.report.feet.right.anchor = nil
 		table.insert(reports, session.report)
 	end
-	animation:Destroy()
-	sequence:Destroy()
+	for _, resource in pairs(resources) do
+		resource.animation:Destroy()
+		resource.sequence:Destroy()
+	end
 	assert(ok, err)
 	for _, report in ipairs(reports) do
 		assert(report.samples > 0, "No native animation samples collected")

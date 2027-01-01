@@ -22,7 +22,7 @@ def function_source(path, name):
     return text[start:end]
 
 
-def make_payload(clip, report):
+def make_payload(clip, report, variants=None):
     weapon = report["weapon"]
     weapon_source = ("local weapon = { itemId = " + json.dumps(weapon["itemId"])
                      + ", meshId = " + json.dumps(weapon["meshId"])
@@ -70,6 +70,8 @@ def make_payload(clip, report):
         builder = builder.replace(reference, replacement)
     injected.append("local Builder = " + inline(builder))
     injected.append("local clip = " + inline(clip))
+    variant_fields = [f"{race} = {inline(source)}" for race, source in (variants or {}).items()]
+    injected.append("local raceClips = { " + ", ".join(variant_fields) + " }")
 
     server = "src/server/EldoriaServer.server.luau"
     injected.append(function_source(server, "gripRotation"))
@@ -85,13 +87,21 @@ def main():
     parser.add_argument("clip", type=Path)
     parser.add_argument("report", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--overhead-variants", action="store_true",
+                        help="load the three other original overhead exports beside the Human clip")
     args = parser.parse_args()
     output = args.output.resolve()
     if not output.is_relative_to(ROOT / "builds"):
         parser.error("output must be inside builds")
     clip = args.clip.read_text(encoding="utf-8")
     report = json.loads(args.report.read_text(encoding="utf-8"))
-    output.write_text(make_payload(clip, report), encoding="utf-8")
+    variants = None
+    if args.overhead_variants:
+        if args.clip.name != "OverheadAxeReviewHuman.luau" or report["weapon"]["itemId"] != "AxeOrcWar":
+            parser.error("--overhead-variants expects the original Human overhead clip and AxeOrcWar review")
+        variants = {race: args.clip.with_name(f"OverheadAxeReview{race}.luau").read_text(encoding="utf-8")
+                    for race in ("Elf", "Dwarf", "Orc")}
+    output.write_text(make_payload(clip, report, variants), encoding="utf-8")
 
 
 if __name__ == "__main__":
