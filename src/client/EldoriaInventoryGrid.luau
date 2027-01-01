@@ -45,7 +45,6 @@ Controls: Close button or Escape hides the panel. Click a stack to select it, T 
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -230,14 +229,8 @@ function Grid.init(opts)
 	end
 
 	local pilot = nil
-	if
-		RunService:IsStudio()
-		and workspace:GetAttribute("EldoriaInventoryPilot") == true
-		and EquipmentView
-		and ItemDefs
-	then
+	if opts.pilotRole and EquipmentView and ItemDefs then
 		local ok, result = pcall(function()
-			local place = loadShared("PlaceConfig")
 			return require(script.Parent.EldoriaInventoryPilot).new({
 				gui = gui,
 				kit = kit,
@@ -249,7 +242,9 @@ function Grid.init(opts)
 				core = loadShared("EquipmentCore"),
 				state = loadShared("InventoryPilotState"),
 				capacity = UiLayout.capacitySummary,
-				role = place.role(game.PlaceId, game.GameId),
+				footprintRect = UiLayout.footprintRect,
+				formatCount = UiLayout.formatCount,
+				role = opts.pilotRole,
 			})
 		end)
 		if ok then

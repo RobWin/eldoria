@@ -10,6 +10,11 @@ function State.selected(model: any, id: string?): any
 	return nil
 end
 
+-- Protocol snapshots already contain effective width and height, including rotated stacks.
+function State.stackRect(stack: any, footprintRect: any, cell: number, gap: number): any
+	return footprintRect(stack.x, stack.y, stack.w, stack.h, cell, gap)
+end
+
 function State.target(model: any, allowed: { string }): (string?, any)
 	for _, slot in ipairs(allowed) do
 		for _, worn in ipairs(model.equipment) do

@@ -9,6 +9,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
@@ -593,6 +594,10 @@ task.spawn(function()
 			gui = gui,
 			kit = UiKit,
 			onToast = pushNotification,
+			pilotRole = if RunService:IsStudio()
+					and workspace:GetAttribute("EldoriaInventoryPilot") == true
+				then PlaceConfig.role(game.PlaceId, game.GameId)
+				else nil,
 			onUse = function(itemId)
 				Remotes.UseItemRequest:FireServer(itemId)
 			end,

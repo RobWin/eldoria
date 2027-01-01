@@ -128,10 +128,16 @@ function Pilot.new(opts)
 	tabDetails.Position = UDim2.new(0.5, 0, 0, 64)
 
 	local grid = scroll(root)
-	local layout = make("UIGridLayout", grid, {
-		CellSize = UDim2.fromOffset(tokens.cell, tokens.cell),
-		CellPadding = UDim2.fromOffset(tokens.gap, tokens.gap),
-		SortOrder = Enum.SortOrder.LayoutOrder,
+	grid.AutomaticCanvasSize = Enum.AutomaticSize.None
+	grid.ScrollingDirection = Enum.ScrollingDirection.XY
+	local backing = make("Frame", grid, {
+		BackgroundColor3 = tokens.frame,
+		BorderSizePixel = 0,
+	})
+	local stackLayer = make("Frame", grid, {
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 2,
 	})
 	local empty = textObject("TextLabel", root, t("empty"))
 	local details = scroll(root)
@@ -181,7 +187,7 @@ function Pilot.new(opts)
 		local viewport = gui.AbsoluteSize
 		local landscape = viewport.X >= 500 and viewport.X > viewport.Y
 		local width =
-			math.max(0, math.min(viewport.X - 24, if landscape then viewport.X * 0.75 else 900, 900))
+			math.max(0, math.min(viewport.X - 24, if landscape then viewport.X * 0.60 else 900, 900))
 		root.AnchorPoint = Vector2.new(if landscape then 1 else 0.5, 0.5)
 		root.Position = if landscape then UDim2.new(1, -12, 0.5, 0) else UDim2.fromScale(0.5, 0.5)
 		local height = math.max(0, math.min(gui.AbsoluteSize.Y - 24, 540))
@@ -191,8 +197,6 @@ function Pilot.new(opts)
 		local gridWidth = if wide then width - detailWidth - 3 * tokens.pad else detailWidth
 		local contentHeight = math.max(0, height - header - tokens.pad)
 		root.Size = UDim2.fromOffset(width, height)
-		layout.FillDirectionMaxCells =
-			math.max(1, math.floor((gridWidth - 8 + tokens.gap) / (tokens.cell + tokens.gap)))
 		grid.Position = UDim2.fromOffset(tokens.pad, header)
 		grid.Size = UDim2.fromOffset(math.max(0, gridWidth), contentHeight)
 		empty.Position = grid.Position
@@ -269,6 +273,38 @@ function Pilot.new(opts)
 		layoutView()
 	end
 
+	local function drawGrid()
+		local bounds = opts.footprintRect(0, 0, model.cols, model.rows, tokens.cell, tokens.gap)
+		local inset = 8 -- leave room for both scrollbars
+		grid.CanvasSize = UDim2.fromOffset(bounds.w + inset, bounds.h + inset)
+		if backing.Size.X.Offset == bounds.w and backing.Size.Y.Offset == bounds.h then
+			return
+		end
+		backing.Size = UDim2.fromOffset(bounds.w, bounds.h)
+		stackLayer.Size = backing.Size
+		backing:ClearAllChildren()
+		for column = 1, model.cols - 1 do
+			local cell = opts.footprintRect(column, 0, 1, 1, tokens.cell, tokens.gap)
+			make("Frame", backing, {
+				Position = UDim2.fromOffset(cell.x - tokens.gap / 2, 0),
+				Size = UDim2.fromOffset(1, bounds.h),
+				BackgroundColor3 = tokens.steel,
+				BackgroundTransparency = 0.65,
+				BorderSizePixel = 0,
+			})
+		end
+		for row = 1, model.rows - 1 do
+			local cell = opts.footprintRect(0, row, 1, 1, tokens.cell, tokens.gap)
+			make("Frame", backing, {
+				Position = UDim2.fromOffset(0, cell.y - tokens.gap / 2),
+				Size = UDim2.fromOffset(bounds.w, 1),
+				BackgroundColor3 = tokens.steel,
+				BackgroundTransparency = 0.65,
+				BorderSizePixel = 0,
+			})
+		end
+	end
+
 	local function render()
 		stopEffects()
 		local focusId
@@ -288,26 +324,38 @@ function Pilot.new(opts)
 		if capacity.level == "full" then
 			title.Text ..= "  •  " .. t("full")
 		end
-		for order, stack in ipairs(model.stacks) do
+		drawGrid()
+		for _, stack in ipairs(model.stacks) do
 			local id = stack.instanceId
-			local tile = button(grid, "", tokens.cell)
+			local rect = state.stackRect(stack, opts.footprintRect, tokens.cell, tokens.gap)
+			local tile = button(stackLayer, "", rect.w)
+			tile.Position = UDim2.fromOffset(rect.x, rect.y)
+			tile.Size = UDim2.fromOffset(rect.w, rect.h)
+			tile.ClipsDescendants = true
+			make("UICorner", tile, { CornerRadius = UDim.new(0, 5) })
 			tiles[id] = tile
 			accents[id] = make(
 				"UIStroke",
 				tile,
 				{ ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = tokens.gold, Transparency = 1 }
 			)
-			tile.LayoutOrder = order
+			local side = math.min(rect.w, rect.h) - 10
 			local icon = make("Frame", tile, {
 				BackgroundTransparency = 1,
-				Size = UDim2.fromOffset(34, 34),
-				Position = UDim2.fromOffset(11, 2),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(side, side),
 			})
-			opts.kit.drawIcon(icon, stack.itemId)
+			if not pcall(opts.kit.drawIcon, icon, stack.itemId) then
+				local fallback = textObject("TextLabel", icon, name(stack.itemId), 12)
+				fallback.Size = UDim2.fromScale(1, 1)
+			end
 			local scale = make("UIScale", icon, { Scale = 1 })
-			local count = textObject("TextLabel", tile, "×" .. tostring(stack.quantity), 12)
-			count.Size = UDim2.new(1, -2, 0, 17)
-			count.Position = UDim2.fromOffset(1, 37)
+			local count = textObject("TextLabel", tile, opts.formatCount(stack.quantity), 12)
+			count.AnchorPoint = Vector2.new(1, 1)
+			count.Size = UDim2.fromOffset(46, 16)
+			count.Position = UDim2.new(1, -2, 1, -2)
+			count.TextXAlignment = Enum.TextXAlignment.Right
 			count.TextScaled = true
 			make("UITextSizeConstraint", count, { MaxTextSize = 12 })
 			tile.Activated:Connect(function()
