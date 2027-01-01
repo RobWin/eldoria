@@ -39,6 +39,11 @@ local function newInstance(s: any, className: string, name: string): any
 	for _, event in ipairs({ "ChildRemoved", "AncestryChanged" }) do
 		inst[event] = s.fakes.newSignal()
 	end
+	if className == "Trail" then
+		function inst.Clear(self: any)
+			self.clearCount = (self.clearCount or 0) + 1
+		end
+	end
 	function inst.IsA(_: any, class: string): boolean
 		return class == className or (class == "BasePart" and className == "Part")
 	end
@@ -488,7 +493,11 @@ local cases: { Case } = {
 			eq(world.signal:connectionCount(), 0, "no frame work left")
 			eq(animator.state.step, 0, "MeleeCombo not used")
 			animator:playRemote(tool, "sword", 1, writer)
+			local trail = animator.trail
+			local beforeCancel = trail.clearCount or 0
 			animator:cancel()
+			eq(trail.Enabled, false, "cancel disables the trail")
+			eq(trail.clearCount, beforeCancel + 1, "cancel clears pending trail segments")
 			eq(#writer.layers, 0, "cancel ends it")
 			eq(animator:playRemote(tool, "sword", 9, writer), false, "no such step")
 			eq(animator:playRemote(tool, "sword", 1, nil), false, "no writer")
