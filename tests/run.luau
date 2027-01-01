@@ -1516,6 +1516,13 @@ for _, case in ipairs(require("./shared/AvatarPortraitCases")) do
 			core = portraitEquipmentCore,
 			create = portraitEquipmentCore.create,
 			read = fs.readFile,
+			roblox = roblox,
+			loadVisual = function(source: string)
+				return luau.load(source, {
+					environment = { Instance = roblox.Instance },
+					injectGlobals = true,
+				})()
+			end,
 		},
 	})
 end
@@ -3657,6 +3664,19 @@ local equipmentView = luau.load(fs.readFile("src/shared/Eldoria/EquipmentView.lu
 	debugName = "EquipmentView",
 	injectGlobals = true,
 })()
+for _, case in ipairs(require("./shared/InventoryPilotCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			state = loadPure("src/shared/Eldoria/InventoryPilotState.luau", "InventoryPilotState"),
+			view = equipmentView,
+			core = equipmentCore,
+			layout = uiLayout,
+			protocol = inventoryProtocol,
+			defs = catalog.Items,
+		},
+	})
+end
 for _, case in ipairs(require("./shared/EquipmentViewCases")) do
 	table.insert(suites, {
 		case = case,

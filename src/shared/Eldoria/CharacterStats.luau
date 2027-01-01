@@ -17,6 +17,7 @@ export type Context = {
 	heldItemId: string?,
 	heldInstanceId: string?, -- the worn piece in the hand
 	condition: ((instanceId: string) -> any)?, -- its entry with `damage`, or nil
+	requiresCondition: ((itemId: string) -> boolean)?,
 	damageMult: any,
 	maxHealth: number?,
 	walkSpeedMult: number?,
@@ -63,6 +64,8 @@ local function attackOf(ctx: Context, itemId: any, instanceId: any): number?
 	local own = if ctx.condition and type(instanceId) == "string" then ctx.condition(instanceId) else nil
 	if own ~= nil and finite(own.damage) then
 		damage = own.damage
+	elseif ctx.requiresCondition and ctx.requiresCondition(itemId) then
+		return nil
 	end
 	if not finite(damage) then
 		return nil
@@ -88,7 +91,7 @@ end
 
 -- What taking the stack `instanceId` of `itemId` would change. nil for items that change nothing here or that the server would refuse
 -- (two-handed weapon and shield).
-function CharacterStats.compare(ctx: Context, itemId: any, instanceId: any): Delta?
+function CharacterStats.compare(ctx: Context, itemId: any, instanceId: any, slot: string?): Delta?
 	local def = defOf(ctx, itemId)
 	if def == nil then
 		return nil
@@ -99,7 +102,7 @@ function CharacterStats.compare(ctx: Context, itemId: any, instanceId: any): Del
 			state,
 			ctx.defs,
 			{ instanceId = "preview", itemId = itemId },
-			nil,
+			slot,
 			{ heldWeaponId = ctx.heldItemId }
 		)
 		if not plan then
@@ -116,7 +119,11 @@ function CharacterStats.compare(ctx: Context, itemId: any, instanceId: any): Del
 	if attack == nil then
 		return nil
 	end
-	return { attack = attack - (attackOf(ctx, ctx.heldItemId, ctx.heldInstanceId) or 0) }
+	local baseline = attackOf(ctx, ctx.heldItemId, ctx.heldInstanceId)
+	if baseline == nil and ctx.heldItemId ~= nil and ctx.requiresCondition then
+		return nil
+	end
+	return { attack = attack - (baseline or 0) }
 end
 
 return CharacterStats

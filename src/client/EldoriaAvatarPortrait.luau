@@ -64,8 +64,42 @@ local function rgb(values)
 	return Color3.fromRGB(values[1], values[2], values[3])
 end
 
+-- Move visual parts out of the already detached character clone before its Tools are destroyed.
+-- Keep the pose/grip CFrames, meshes and material data. No Tool, joint, script or interaction survives.
+local function keepHeldVisual(clone)
+	local tool = clone:FindFirstChildOfClass("Tool")
+	if not tool or type(tool:GetAttribute("ItemId")) ~= "string" then
+		return
+	end
+	local holder = Instance.new("Folder")
+	holder.Name = "HeldPreviewVisual"
+	for _, part in ipairs(tool:GetDescendants()) do
+		if part:IsA("BasePart") then
+			part.Parent = holder
+		end
+	end
+	for _, part in ipairs(holder:GetChildren()) do
+		for _, surface in ipairs(part:GetChildren()) do
+			if
+				surface:IsA("DataModelMesh")
+				or surface:IsA("Decal")
+				or surface:IsA("Texture")
+				or surface:IsA("SurfaceAppearance")
+			then
+				surface:ClearAllChildren()
+			else
+				surface:Destroy()
+			end
+		end
+		part.CanCollide = false
+		part.CanTouch = false
+		part.CanQuery = false
+	end
+	holder.Parent = clone
+end
+
 -- Clone of the character that is safe to show in a ViewportFrame, or nil if cloning is not possible.
-local function sanitisedClone(character)
+local function sanitisedClone(character, includeHeldVisual)
 	local clone = nil
 	local wasArchivable = character.Archivable
 	pcall(function()
@@ -76,6 +110,10 @@ local function sanitisedClone(character)
 		character.Archivable = wasArchivable
 	end)
 	if not clone then
+		return nil
+	end
+	if includeHeldVisual and not pcall(keepHeldVisual, clone) then
+		clone:Destroy()
 		return nil
 	end
 	local doomed = {}
@@ -102,6 +140,9 @@ end
 -- Returns { setTarget(target | nil), setActive(boolean), destroy() }; see setTarget.
 function Portrait.init(options)
 	local gui = options.gui
+	local unavailableText = options.unavailableText or UNAVAILABLE_TEXT
+	local loadingText = options.loadingText or LOADING_TEXT
+	local synchronizingText = options.synchronizingText or loadingText
 	local kit = options.kit
 	local player = Players.LocalPlayer
 
@@ -153,7 +194,7 @@ function Portrait.init(options)
 	placeholder.TextColor3 = rgb(palette.textDim)
 	placeholder.TextWrapped = true
 	placeholder.TextXAlignment = Enum.TextXAlignment.Center
-	placeholder.Text = UNAVAILABLE_TEXT
+	placeholder.Text = unavailableText
 	placeholder.Size = UDim2.new(1, -2 * INSET, 0, 40)
 	placeholder.Position = UDim2.fromOffset(INSET, 20)
 	placeholder.ZIndex = PORTRAIT_Z + 3
@@ -190,10 +231,18 @@ function Portrait.init(options)
 	end
 
 	local function buildUnsafe()
+		if options.canRefresh and not options.canRefresh() then
+			return
+		end
 		clearClone()
 		local character = player and player.Character
 		-- A half-loaded character (no appearance yet) is not cloned: show a text and wait for
 		-- CharacterAppearanceLoaded, which already schedules a rebuild.
+		if options.appearanceReady and not options.appearanceReady(character) then
+			placeholder.Text = synchronizingText
+			placeholder.Visible = true
+			return
+		end
 		local appearanceLoaded = true -- if the call itself fails, treat the appearance as loaded
 		if player and character then
 			local okCall, loaded = pcall(function()
@@ -204,12 +253,12 @@ function Portrait.init(options)
 			end
 		end
 		if not appearanceLoaded then
-			placeholder.Text = LOADING_TEXT
+			placeholder.Text = loadingText
 			placeholder.Visible = true
 			return
 		end
-		placeholder.Text = UNAVAILABLE_TEXT
-		local clone = character and sanitisedClone(character) or nil
+		placeholder.Text = unavailableText
+		local clone = character and sanitisedClone(character, options.includeHeldVisual) or nil
 		placeholder.Visible = clone == nil
 		if not clone then
 			return
@@ -228,8 +277,9 @@ function Portrait.init(options)
 			frameCamera()
 		end)
 		if not ok then
+			clone:Destroy()
 			clearClone()
-			placeholder.Text = UNAVAILABLE_TEXT
+			placeholder.Text = unavailableText
 			placeholder.Visible = true
 		end
 	end
@@ -238,7 +288,7 @@ function Portrait.init(options)
 	local function build()
 		if not pcall(buildUnsafe) then
 			pcall(clearClone)
-			placeholder.Text = UNAVAILABLE_TEXT
+			placeholder.Text = unavailableText
 			placeholder.Visible = true
 		end
 	end
@@ -279,7 +329,10 @@ function Portrait.init(options)
 		table.insert(
 			charConnections,
 			character.ChildAdded:Connect(function(child)
-				if child.Name == ARMOR_FOLDER and child:IsA("Folder") then
+				if
+					child.Name == ARMOR_FOLDER and child:IsA("Folder")
+					or (options.includeHeldVisual and child:IsA("Tool"))
+				then
 					scheduleRebuild()
 				end
 			end)
@@ -287,7 +340,7 @@ function Portrait.init(options)
 		table.insert(
 			charConnections,
 			character.ChildRemoved:Connect(function(child)
-				if child.Name == ARMOR_FOLDER then
+				if child.Name == ARMOR_FOLDER or (options.includeHeldVisual and child:IsA("Tool")) then
 					scheduleRebuild()
 				end
 			end)
@@ -349,7 +402,7 @@ function Portrait.init(options)
 
 	local function refresh()
 		if not pcall(refreshUnsafe) then
-			placeholder.Text = UNAVAILABLE_TEXT
+			placeholder.Text = unavailableText
 			placeholder.Visible = active and (dockHost ~= nil or rect ~= nil) -- docked: frame is hidden
 		end
 	end
@@ -418,6 +471,15 @@ function Portrait.init(options)
 		dockHost = newHost
 		rect = newRect
 		refresh()
+	end
+
+	function controller.refreshGear(immediate)
+		if immediate and wanted and not destroyed then
+			cancelRebuild()
+			build()
+		else
+			scheduleRebuild()
+		end
 	end
 
 	function controller.setActive(value)

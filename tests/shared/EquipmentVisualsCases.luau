@@ -250,6 +250,36 @@ end
 
 local cases: { Case } = {
 	{
+		name = "inventory pilot visual stamp identifies confirmed slots and exact weapon instance",
+		run = function(s)
+			local previewRig = s.roblox.Instance.new("Model")
+			local first = { slot = "weapon1", instanceId = "first", itemId = "IronSword" }
+			local second = { slot = "weapon1", instanceId = "second", itemId = "IronSword" }
+			local armor = { slot = "head", instanceId = "cap", itemId = "LeatherCap" }
+			local attribute = s.resolver.KEY_ATTRIBUTE
+			local current = s.visuals.apply(previewRig, { first, armor }, s.defs, s.resolver)
+			assert(current:GetAttribute(attribute) == nil, "legacy apply does not stamp")
+			current = s.visuals.apply(previewRig, { first, armor }, s.defs, s.resolver, nil, nil, true)
+			local before = current:GetAttribute(attribute)
+			assert(before == s.resolver.viewKey({ armor, first }), "order independent view identity")
+			assert(
+				s.resolver.matchesHand({ first }, "weapon1", "first", "IronSword"),
+				"correct held instance"
+			)
+			assert(
+				not s.resolver.matchesHand({ second }, "weapon1", "first", "IronSword"),
+				"old held instance while resolving"
+			)
+			current = s.visuals.apply(previewRig, { second, armor }, s.defs, s.resolver, nil, nil, true)
+			assert(
+				current:GetAttribute(attribute) == s.resolver.viewKey({ armor, second }),
+				"accept new view"
+			)
+			assert(current:GetAttribute(attribute) ~= before, "same catalog item still changed instance")
+			previewRig:Destroy()
+		end,
+	},
+	{
 		name = "S5b apply: slot models, welded massless parts sized by the limb, missing limb skipped",
 		run = function(s)
 			local char = character(s.roblox)

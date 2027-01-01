@@ -51,8 +51,10 @@ local function loadShared(name)
 end
 
 local EquipmentView = loadShared("EquipmentView")
+local EquipmentVisualResolver = loadShared("EquipmentVisualResolver")
 local EquipmentCore = loadShared("EquipmentCore")
 local ItemData = loadShared("ItemData")
+local Loc = loadShared("Loc")
 local UiLayout = loadShared("UiLayout")
 local UiTheme = loadShared("UiTheme")
 local CharacterStats = loadShared("CharacterStats")
@@ -70,6 +72,8 @@ local GAP = 6
 local PAD = 10
 local TITLE_H = 28
 local ARMOR_H = 80 -- footer: five value lines
+local RAIL_W = 54 -- 48 px interactive slot plus scroll gutter
+local HOST_STATS_H = 76
 local SIDE_GAP = 12 -- space between the grid frame and this panel
 local FIGURE_W, FIGURE_H = 190, 300 -- central figure area (an empty backdrop in slice 3a)
 local FIGURE_GAP = 8 -- space between a cell column and the figure
@@ -77,6 +81,21 @@ local VIGNETTE = 36 -- depth in px of the dark edge fade inside the figure area
 local VIGNETTE_ALPHA = 0.35 -- edge opacity at the very border (0 = opaque, 1 = invisible)
 
 local Panel = {}
+
+local SLOT_DE = {
+	head = "Kopf",
+	neck = "Hals",
+	chest = "Brust",
+	hands = "Hände",
+	legs = "Beine",
+	feet = "Füße",
+	offhand = "Nebenhand",
+	ring1 = "Ring 1",
+	ring2 = "Ring 2",
+	weapon1 = "Waffe 1",
+	weapon2 = "Waffe 2",
+	tool = "Werkzeug",
+}
 
 local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
@@ -92,6 +111,11 @@ function Panel.init(opts)
 	end
 	local onToast = opts.onToast or function() end
 	local skin = opts.skin
+	local hosted = opts.host ~= nil
+	local de = hosted and Loc.language(opts.locale) == "de"
+	local function language(en, german)
+		return if de then german else en
+	end
 
 	-- The kit colour of the race art, else the theme colour.
 	local function tone(kitName, fallback)
@@ -117,9 +141,11 @@ function Panel.init(opts)
 	local connections = {} -- init-time connections (CharacterAdded, CharacterRemoving)
 	local charConnections = {} -- per character (ChildAdded, ChildRemoved)
 	local ownModel = nil -- the grid's view model (a live table; read at click time)
-	local heldItemId, heldInstanceId = nil, nil
+	local heldItemId, heldInstanceId, heldSlot = nil, nil, nil
 	local shown = false
-	local rootFrame, cellLayer, statsLabel, figureHostFrame
+	local rootFrame, cellLayer, statsLabel, figureHostFrame, figureBackdrop
+	local rails = {}
+	local figureWidth, figureHeight = FIGURE_W, FIGURE_H
 	local scaleObj = nil -- UIScale child, only while the view is compact (small screens)
 	local curScale = 1
 	local baseZ = 1 -- ZIndex of the root frame outside compact mode
@@ -165,47 +191,70 @@ function Panel.init(opts)
 
 	-- ----- values -----
 
+	local function currentHeld()
+		if
+			not hosted
+			or EquipmentVisualResolver.matchesHand(equipmentList(), heldSlot, heldInstanceId, heldItemId)
+		then
+			return heldItemId, heldInstanceId
+		end
+		return nil, nil
+	end
+
 	local function statsContext()
 		local humanoid = currentCharacter and currentCharacter:FindFirstChildOfClass("Humanoid")
 		local raceId = currentCharacter and currentCharacter:GetAttribute("RaceId")
 		local race = if type(raceId) == "string" then RaceData.Get(raceId) else nil
+		local displayedItem, displayedInstance = currentHeld()
 		return {
 			core = core,
 			adapter = Adapter,
 			defs = ItemData.Items,
 			equipment = equipmentList(),
-			heldItemId = heldItemId,
-			heldInstanceId = heldInstanceId,
+			heldItemId = displayedItem,
+			heldInstanceId = displayedInstance,
+			requiresCondition = if hosted then ShieldDefs.isConditioned else nil,
 			condition = conditionClient and function(instanceId)
 				return (conditionClient.getStack(instanceId))
 			end,
 			damageMult = currentCharacter and currentCharacter:GetAttribute("DamageMult"),
 			maxHealth = humanoid and humanoid.MaxHealth,
-			walkSpeedMult = if race then race.WalkSpeedMult else 1,
+			walkSpeedMult = if race then race.WalkSpeedMult elseif hosted and not humanoid then nil else 1,
 		}
 	end
 
-	-- Item id and stack id of the stack selected in the grid.
-	local function selectedStack()
-		if not ownModel or not ownModel.selectedId or type(ownModel.stacks) ~= "table" then
-			return nil, nil
+	-- Hosted view owns only selection. The accepted snapshot is still the grid's live table.
+	local function selectedId()
+		if hosted and opts.selection then
+			return opts.selection()
 		end
-		for _, stack in ipairs(ownModel.stacks) do
-			if stack.instanceId == ownModel.selectedId then
-				return stack.itemId, stack.instanceId
+		return ownModel and ownModel.selectedId, nil
+	end
+
+	local function selectedStack()
+		local id, slot = selectedId()
+		if ownModel and id then
+			for _, stack in ipairs(ownModel.stacks) do
+				if
+					stack.instanceId == id
+					and (not hosted or EquipmentView.isEquippable(stack, ItemData.Items))
+				then
+					return stack.itemId, id, slot
+				end
 			end
 		end
-		return nil, nil
+		return nil, nil, nil
 	end
 
 	-- Panel slots (with a kind) the item selected in the grid can be worn in; the same test as the slot click.
 	local function fittingSlots()
 		local set = {}
-		if not ownModel or not ownModel.selectedId or type(ownModel.stacks) ~= "table" then
+		local id = selectedId()
+		if not ownModel or not id or type(ownModel.stacks) ~= "table" then
 			return set
 		end
 		for _, stack in ipairs(ownModel.stacks) do
-			if stack.instanceId == ownModel.selectedId then
+			if stack.instanceId == id then
 				if EquipmentView.isEquippable(stack, ItemData.Items) then
 					for _, slot in ipairs(SlotKinds.panelSlotsFor(ItemData.Items[stack.itemId], core)) do
 						set[slot] = true
@@ -307,30 +356,41 @@ function Panel.init(opts)
 		local stats = CharacterStats.compute(ctx)
 		local delta = CharacterStats.compare(ctx, selectedStack()) or {}
 		return table.concat({
-			"Attack " .. number(stats.attack) .. change(delta.attack),
+			language("Attack ", "Angriff ") .. number(stats.attack) .. change(delta.attack),
 			string.format(
-				"Defense %s (-%d%%)",
+				language("Defense %s (-%d%%)", "Abwehr %s (-%d%%)"),
 				number(stats.defense),
 				math.floor(stats.reduction * 100 + 0.5)
 			) .. change(delta.defense),
-			"Health " .. number(stats.health),
-			"Stamina " .. number(stats.stamina),
-			"Speed " .. number(stats.speed),
+			language("Health ", "Leben ") .. number(stats.health),
+			language("Stamina ", "Ausdauer ") .. number(stats.stamina),
+			language("Speed ", "Tempo ") .. number(stats.speed),
 		}, "\n")
 	end
 
 	-- ----- drawing (event-driven: snapshot, held item change; at most twelve cells) -----
 
 	local function redraw()
-		if not rootFrame then
+		if not rootFrame or (opts.frozen and opts.frozen()) then
 			return
 		end
 		-- The cells are built anew: a gamepad selection on one goes to the new cell of the same slot.
 		local object = GuiService.SelectedObject
-		local selectedName = if shown and object and object.Parent == cellLayer then object.Name else nil
-		clearChildren(cellLayer)
+		local selectedParent = object and object.Parent
+		local selectedName = if shown
+				and object
+				and (selectedParent == cellLayer or selectedParent == rails[1] or selectedParent == rails[2])
+			then object.Name
+			else nil
+		if hosted then
+			for _, rail in ipairs(rails) do
+				clearChildren(rail)
+			end
+		else
+			clearChildren(cellLayer)
+		end
 		local equipment = equipmentList()
-		local views = EquipmentView.slotsView(equipment, core, ItemData.Items, heldItemId)
+		local views = EquipmentView.slotsView(equipment, core, ItemData.Items, currentHeld())
 		local fits = fittingSlots()
 		for _, v in ipairs(views) do
 			local c = cellRects[v.slot]
@@ -338,8 +398,10 @@ function Panel.init(opts)
 				local dim = v.disabled ~= nil
 				local b = Instance.new("TextButton")
 				b.Name = "Slot_" .. v.slot
-				b.Position = UDim2.fromOffset(c.x, c.y)
-				b.Size = UDim2.fromOffset(c.w, c.h)
+				b.Position = if hosted
+					then UDim2.fromOffset(0, (c.row - 1) * RAIL_W)
+					else UDim2.fromOffset(c.x, c.y)
+				b.Size = if hosted then UDim2.fromOffset(48, 48) else UDim2.fromOffset(c.w, c.h)
 				b.BackgroundColor3 = rgb(if v.empty then palette.backgroundDeep else palette.panel)
 				b.BackgroundTransparency = if dim then 0.5 else 0
 				b.BorderSizePixel = 0
@@ -353,7 +415,11 @@ function Panel.init(opts)
 				b.TextTransparency = if dim then 0.6 else 0
 				-- Empty cells keep their slot label as text; an item is drawn like in the inventory grid (icon plus a
 				-- small name label), so the button text stays empty.
-				b.Text = if v.empty or v.itemId == nil then v.label else ""
+				local slotLabel = (de and SLOT_DE[v.slot]) or v.label
+				b.Text = if dim and hosted
+					then language("Blocked", "Gesperrt")
+					elseif v.empty or v.itemId == nil then slotLabel
+					else ""
 				b.ZIndex = 1
 				if skin then
 					skin.text(b, if v.empty then "textDim" else "text")
@@ -368,8 +434,8 @@ function Panel.init(opts)
 					state = cellState,
 					empty = v.empty or v.itemId == nil,
 					dim = dim,
-					width = c.w,
-					height = c.h,
+					width = b.Size.X.Offset,
+					height = b.Size.Y.Offset,
 				}
 				if v.empty or v.itemId == nil then
 					kit.styleCell(b, "Common", cellState, { corner = 5 })
@@ -394,7 +460,7 @@ function Panel.init(opts)
 				if v.itemId ~= nil and not v.empty then
 					-- Same icon as the inventory grid. Z 2 (below kind bar, kind icon, rings and wear bar); a square box
 					-- under the name line and above the wear bar; neither object takes clicks (Active false).
-					local side = math.max(c.h - 24, 16)
+					local side = math.max(b.Size.Y.Offset - 24, 16)
 					local iconBox = Instance.new("Frame")
 					iconBox.Name = "Icon"
 					iconBox.AnchorPoint = Vector2.new(0.5, 0)
@@ -422,7 +488,9 @@ function Panel.init(opts)
 					nameLabel.TextColor3 = rgb(palette.text)
 					nameLabel.TextStrokeTransparency = 0.5
 					nameLabel.TextTransparency = if dim then 0.6 else 0
-					nameLabel.Text = v.name or v.itemId
+					nameLabel.Text = if hosted
+						then Loc.itemName(v.itemId, v.name or v.itemId, opts.locale)
+						else v.name or v.itemId
 					nameLabel.ZIndex = 5
 					if skin then
 						skin.text(nameLabel)
@@ -431,16 +499,24 @@ function Panel.init(opts)
 				end
 				local slot = v.slot
 				markKind(b, slot, v.empty or v.itemId == nil, fits[slot] == true and not dim)
-				b.MouseButton1Click:Connect(function()
-					controller.clickSlot(slot)
-				end)
-				b.Parent = cellLayer
+				if hosted then
+					b.Activated:Connect(function()
+						if shown and opts.onInspect then
+							opts.onInspect(slotLabel, v.itemId, dim)
+						end
+					end)
+				else
+					b.MouseButton1Click:Connect(function()
+						controller.clickSlot(slot)
+					end)
+				end
+				b.Parent = if hosted then rails[c.col] else cellLayer
 				if skin then
 					skin.cell(b, art)
 				end
 			end
 		end
-		local again = selectedName and cellLayer:FindFirstChild(selectedName)
+		local again = selectedName and selectedParent:FindFirstChild(selectedName)
 		if again then
 			GuiService.SelectedObject = again
 		end
@@ -499,19 +575,26 @@ function Panel.init(opts)
 		host.Parent = backdrop
 		figureHostFrame = host
 		backdrop.Parent = parent
+		figureBackdrop = backdrop
 	end
 
 	local function build()
 		rootFrame = kit.panel({
-			parent = gui,
-			name = "EquipmentPanel",
-			title = "Equipment",
+			parent = opts.host or gui,
+			name = if hosted then "InventoryPilotEquipment" else "EquipmentPanel",
+			title = if hosted then nil else "Equipment",
 			size = UDim2.fromOffset(layout.w, layout.h),
 			position = UDim2.fromOffset(16 + 560, 100),
 			anchorPoint = Vector2.new(0, 0),
 			visible = shown,
 		})
-		CollectionService:AddTag(rootFrame, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
+		if hosted then
+			rootFrame.Size = UDim2.fromScale(1, 1)
+			rootFrame.Position = UDim2.fromOffset(0, 0)
+			rootFrame.ClipsDescendants = true
+		else
+			CollectionService:AddTag(rootFrame, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
+		end
 		-- kit.panel returns the panel and its content frame; only the panel is used, children sit in it.
 		buildFigure(rootFrame) -- created first: the cells above it are drawn later and sit on top
 		cellLayer = Instance.new("Frame")
@@ -520,6 +603,28 @@ function Panel.init(opts)
 		cellLayer.Position = UDim2.fromOffset(0, 0)
 		cellLayer.Size = UDim2.fromOffset(layout.w, layout.h)
 		cellLayer.Parent = rootFrame
+		if hosted then
+			for side = 1, 2 do
+				local rail = Instance.new("ScrollingFrame")
+				rail.Name = if side == 1 then "LeftSlots" else "RightSlots"
+				rail.BackgroundTransparency = 1
+				rail.BorderSizePixel = 0
+				rail.ScrollBarThickness = 4
+				rail.ScrollingDirection = Enum.ScrollingDirection.Y
+				rail.Selectable = false
+				rail.Size = UDim2.new(0, RAIL_W, 1, 0)
+				rail.Position = if side == 1 then UDim2.fromOffset(0, 0) else UDim2.new(1, -RAIL_W, 0, 0)
+				local rows = 0
+				for _, cell in ipairs(layout.cells) do
+					if cell.col == side then
+						rows = math.max(rows, cell.row)
+					end
+				end
+				rail.CanvasSize = UDim2.fromOffset(0, rows * RAIL_W)
+				rail.Parent = rootFrame
+				rails[side] = rail
+			end
+		end
 
 		statsLabel = Instance.new("TextLabel")
 		statsLabel.Name = "Stats"
@@ -536,7 +641,7 @@ function Panel.init(opts)
 			skin.text(statsLabel, "textDim")
 		end
 		statsLabel.Parent = rootFrame
-		if skin then
+		if skin and not hosted then
 			skin.panel(rootFrame, layout.w, layout.h)
 		end
 	end
@@ -551,7 +656,7 @@ function Panel.init(opts)
 		local tool = character and character:FindFirstChildOfClass("Tool")
 		local id = tool and tool:GetAttribute("ItemId")
 		if type(id) == "string" then
-			return id, tool:GetAttribute("InstanceId")
+			return id, tool:GetAttribute("InstanceId"), tool:GetAttribute("HandSlot")
 		end
 		return nil, nil
 	end
@@ -569,7 +674,7 @@ function Panel.init(opts)
 		currentCharacter = character
 		local watched = nil -- the Humanoid whose MaxHealth is connected
 		local function recompute()
-			heldItemId, heldInstanceId = heldOf(character)
+			heldItemId, heldInstanceId, heldSlot = heldOf(character)
 			local humanoid = character:FindFirstChildOfClass("Humanoid")
 			if humanoid and humanoid ~= watched then
 				watched = humanoid
@@ -592,7 +697,7 @@ function Panel.init(opts)
 			connections,
 			player.CharacterRemoving:Connect(function()
 				unhookCharacter()
-				heldItemId, heldInstanceId = nil, nil
+				heldItemId, heldInstanceId, heldSlot = nil, nil, nil
 				redraw()
 			end)
 		)
@@ -698,11 +803,26 @@ function Panel.init(opts)
 
 	-- Read-only: the preview host Frame inside the figure area and the figure size (layout pixels), or nil
 	-- once destroyed. The caller must undock before destroy().
+	function controller.fitHost(width, height)
+		if not hosted then
+			return
+		end
+		figureWidth = math.max(1, width - 2 * RAIL_W)
+		figureHeight = math.max(1, height - HOST_STATS_H)
+		figureBackdrop.Position = UDim2.fromOffset(RAIL_W, 0)
+		figureBackdrop.Size = UDim2.fromOffset(figureWidth, figureHeight)
+		for _, rail in ipairs(rails) do
+			rail.Size = UDim2.fromOffset(RAIL_W, figureHeight)
+		end
+		statsLabel.Position = UDim2.fromOffset(0, figureHeight)
+		statsLabel.Size = UDim2.fromOffset(width, HOST_STATS_H)
+	end
+
 	function controller.figureHost()
 		if not (rootFrame and figureHostFrame) then
 			return nil
 		end
-		return figureHostFrame, layout.figure.w, layout.figure.h
+		return figureHostFrame, figureWidth, figureHeight
 	end
 
 	function controller.destroy()
