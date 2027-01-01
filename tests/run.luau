@@ -3657,6 +3657,19 @@ local equipmentView = luau.load(fs.readFile("src/shared/Eldoria/EquipmentView.lu
 	debugName = "EquipmentView",
 	injectGlobals = true,
 })()
+for _, case in ipairs(require("./shared/InventoryPilotCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			state = loadPure("src/shared/Eldoria/InventoryPilotState.luau", "InventoryPilotState"),
+			view = equipmentView,
+			core = equipmentCore,
+			layout = uiLayout,
+			protocol = inventoryProtocol,
+			defs = catalog.Items,
+		},
+	})
+end
 for _, case in ipairs(require("./shared/EquipmentViewCases")) do
 	table.insert(suites, {
 		case = case,

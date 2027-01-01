@@ -1,0 +1,61 @@
+--!strict
+local State = {}
+
+function State.selected(model: any, id: string?): any
+	for _, stack in ipairs(model.stacks) do
+		if stack.instanceId == id then
+			return stack
+		end
+	end
+	return nil
+end
+
+function State.target(model: any, allowed: { string }): (string?, any)
+	for _, slot in ipairs(allowed) do
+		for _, worn in ipairs(model.equipment) do
+			if worn.slot == slot then
+				return slot, worn
+			end
+		end
+	end
+	return allowed[1], nil
+end
+
+function State.ownership(reserved: boolean, role: string): string
+	if reserved then
+		return "reserved" -- The protocol flag restricts the stack. It is not an extraction receipt.
+	elseif role == "realm" then
+		return "carried"
+	elseif role == "hub" then
+		return "hub"
+	end
+	return "backpack"
+end
+
+-- Revalidate the displayed stable ID and explicit comparison slot against the current view.
+function State.planEquip(
+	model: any,
+	id: string?,
+	slot: string?,
+	open: boolean,
+	waiting: boolean,
+	requiredRevision: number,
+	view: any,
+	defs: any,
+	categories: any
+): any
+	if not open or waiting or model.rev < requiredRevision then
+		return nil
+	end
+	local stack = State.selected(model, id)
+	if not view.isEquippable(stack, defs) then
+		return nil
+	end
+	local allowed = categories[defs[stack.itemId].equipSlot]
+	if slot == nil or allowed == nil or slot ~= State.target(model, allowed) then
+		return nil
+	end
+	return view.equipCmd(model, stack, slot)
+end
+
+return State

@@ -45,6 +45,7 @@ Controls: Close button or Escape hides the panel. Click a stack to select it, T 
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -225,6 +226,36 @@ function Grid.init(opts)
 			skin = result
 		else
 			warn("[InventoryGrid] race art unavailable: " .. tostring(result))
+		end
+	end
+
+	local pilot = nil
+	if
+		RunService:IsStudio()
+		and workspace:GetAttribute("EldoriaInventoryPilot") == true
+		and EquipmentView
+		and ItemDefs
+	then
+		local ok, result = pcall(function()
+			local place = loadShared("PlaceConfig")
+			return require(script.Parent.EldoriaInventoryPilot).new({
+				gui = gui,
+				kit = kit,
+				loc = Loc,
+				model = model,
+				send = send,
+				defs = ItemDefs,
+				equipment = EquipmentView,
+				core = loadShared("EquipmentCore"),
+				state = loadShared("InventoryPilotState"),
+				capacity = UiLayout.capacitySummary,
+				role = place.role(game.PlaceId, game.GameId),
+			})
+		end)
+		if ok then
+			pilot = result
+		else
+			warn("[InventoryGrid] pilot unavailable: " .. tostring(result))
 		end
 	end
 
@@ -1003,6 +1034,9 @@ function Grid.init(opts)
 
 	-- ButtonX: use or equip the selected stack; in the loot window take one of the selected entry.
 	function controller.padUse()
+		if pilot and pilot.isVisible() then
+			return
+		end
 		if padOnLoot() then
 			lootPanel.takeOneSelected()
 		else
@@ -1012,6 +1046,9 @@ function Grid.init(opts)
 
 	-- ButtonY: rotate the selected stack; in the loot window take all.
 	function controller.padRotate()
+		if pilot and pilot.isVisible() then
+			return
+		end
 		if padOnLoot() then
 			lootPanel.takeAll()
 		else
@@ -1047,6 +1084,9 @@ function Grid.init(opts)
 				end
 			end
 			redrawStacks()
+			if pilot then
+				pilot.onSnapshot()
+			end
 			if lootPanel then
 				lootPanel.onOwnModel(model)
 			end
@@ -1060,6 +1100,9 @@ function Grid.init(opts)
 				cb()
 			end
 		elseif msg.t == "reject" then
+			if pilot then
+				pilot.onReject(msg)
+			end
 			if msg.code == "stale" then
 				return -- a fresh snapshot follows
 			end
@@ -1080,6 +1123,9 @@ function Grid.init(opts)
 				onToast(text, "red")
 			end
 		elseif msg.t == "loot" then
+			if pilot then
+				pilot.setVisible(false)
+			end
 			if lootPanel then
 				lootPanel.onLoot(msg)
 			end
@@ -1097,10 +1143,19 @@ function Grid.init(opts)
 	end
 
 	function controller.isVisible()
+		if pilot and pilot.isVisible() then
+			return true
+		end
 		return rootFrame ~= nil and rootFrame.Visible
 	end
 
 	function controller.setVisible(v)
+		if pilot then
+			if not v or not (lootPanel and lootPanel.isOpen()) then
+				pilot.setVisible(v)
+				v = false
+			end
+		end
 		if rootFrame then
 			rootFrame.Visible = v
 		end
@@ -1108,10 +1163,7 @@ function Grid.init(opts)
 	end
 
 	function controller.toggle()
-		if rootFrame then
-			rootFrame.Visible = not rootFrame.Visible
-		end
-		syncEquip()
+		controller.setVisible(not controller.isVisible())
 	end
 
 	table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncEquip))
@@ -1141,7 +1193,7 @@ function Grid.init(opts)
 	table.insert(
 		connections,
 		UserInputService.InputBegan:Connect(function(input, processed)
-			if processed or not controller.isVisible() then
+			if processed or (pilot and pilot.isVisible()) or not controller.isVisible() then
 				return
 			end
 			if input.KeyCode == Enum.KeyCode.T then
@@ -1188,6 +1240,10 @@ function Grid.init(opts)
 
 	function controller.destroy()
 		destroyed = true
+		if pilot then
+			pilot.destroy()
+			pilot = nil
+		end
 		if savedDisplayOrder ~= nil then
 			gui.DisplayOrder = savedDisplayOrder
 			savedDisplayOrder = nil

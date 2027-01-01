@@ -294,7 +294,11 @@ end
 local function inventoryVisible(): boolean
 	for _, panel in ipairs(CollectionService:GetTagged("EldoriaCursorPanel")) do
 		if
-			(panel.Name == "InventoryGridPanel" or panel.Name == "InventoryListPanel")
+			(
+				panel.Name == "InventoryGridPanel"
+				or panel.Name == "InventoryListPanel"
+				or panel.Name == "InventoryPilotPanel"
+			)
 			and panel:IsA("GuiObject")
 			and panel.Visible
 		then
