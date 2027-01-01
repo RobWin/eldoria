@@ -13,6 +13,7 @@ def main():
     parser.add_argument("repeat", type=Path)
     parser.add_argument("baseline", type=Path)
     parser.add_argument("--compiler", required=True)
+    parser.add_argument("--mesh-reports", nargs=2, type=Path, metavar=("BEFORE", "AFTER"))
     args = parser.parse_args()
     files = ("overhead-axe-review.json", "overhead-axe-poses.json",
              *(f"OverheadAxeReview{name}.luau" for name in RACES))
@@ -24,6 +25,7 @@ def main():
     assert data["markers"] == {"TrailOn": .09, "Hit": .15, "TrailOff": .30, "End": .52}
     assert data["serverDuration"] == .55 and data["offhandSpacingStuds"] == .8
     assert tuple(data["races"]) == RACES and data["sampleCount"] == 64
+    mesh_reports = [json.loads(path.read_text()) for path in (args.mesh_reports or ())]
     for name, result in data["races"].items():
         before = baseline["races"][name]["axeGripComparison"]["shared"]
         assert result["offhandMaxStuds"] <= .06 < before["offhandMaxStuds"], name
@@ -35,6 +37,11 @@ def main():
         assert result["wristMaxStepDeg"] < 24 and result["elbowMaxStepDeg"] < 24, name
         assert .09 < result["tipPeakTime"] <= data["markers"]["Hit"], name
         assert result["tipApexToLowYStuds"] > 3 and result["tipRecoveryXZStuds"] < .005, name
+        if mesh_reports:
+            old_mesh, new_mesh = (report[name] for report in mesh_reports)
+            assert old_mesh["sampleCount"] == baseline["axeGripComparisonSampleCount"], name
+            assert old_mesh["contacts"], name
+            assert new_mesh["sampleCount"] == data["sampleCount"] and not new_mesh["contacts"], name
         subprocess.run([args.compiler, str(args.first / f"OverheadAxeReview{name}.luau")],
                        stdout=subprocess.DEVNULL, check=True)
     print("PASS: four deterministic R15 overhead exports, original markers, grip, clearance, footing and timing")

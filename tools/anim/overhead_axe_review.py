@@ -1,7 +1,7 @@
 """Bake the original AxeOrcWar overhead study against the four Robelior R15 manifests."""
 import argparse
 import json
-from math import hypot
+from math import hypot, pi, sin
 from pathlib import Path
 import re
 import sys
@@ -30,6 +30,15 @@ GUIDE = (
     (0.520, 0.20, -0.33, 1.18,  68, 25, -42,   0,  0),
 )
 NEUTRAL = (0, 0, 0, 0, 0, 0)
+
+# Small guide-space corrections measured against the registered armor meshes.
+# Palm offsets are right/up/forward, and the blade angles are pitch/yaw/roll.
+ARMOR_FIT = {
+    "Human": ((.0084, -.472, .2022), (1.693, 17.202, 1.3954), .2239, -.078),
+    "Dwarf": ((-.273, .087, .166), (9.58, 9.27, 4.11), 1.0, -.188),
+    "Orc": ((-.175, .108, .350), (1.96, 8.02, -6.59), .064, -.220),
+}
+
 
 
 def timings():
@@ -66,8 +75,14 @@ def sample(time):
                  for j in range(1, len(a)))
 
 
-def fit_frame(time, rig, parents, grips, weapon, feet_lift):
+def fit_frame(time, rig, parents, grips, weapon, feet_lift, armor_fit=None):
     x, y, z, pitch, yaw, roll, chest_pitch, chest_yaw = sample(time)
+    if armor_fit:
+        (dx, dy, dz), (dp, dw, dr), chest, follow_palm = armor_fit
+        follow = sin(pi * min(1, max(0, (time - .135) / .315))) ** 2
+        x, y, z = x + dx, y + dy + follow * follow_palm, z + dz
+        pitch, yaw, roll = pitch + dp + follow * 8 * chest, yaw + dw, roll + dr
+        chest_pitch -= follow * 7 * chest
     frame = {part: NEUTRAL for part in parents}
     frame["LowerTorso"] = (0, 0, 0, 0, feet_lift, 0)
     frame["UpperTorso"] = (chest_pitch, chest_yaw, 0, 0, 0, 0)
@@ -108,7 +123,7 @@ def fit_frame(time, rig, parents, grips, weapon, feet_lift):
     return frame
 
 
-def bake(rig, parents, grips, weapon, floor_offset, markers):
+def bake(rig, parents, grips, weapon, floor_offset, markers, armor_fit=None):
     rest = am.r15_forward(rig, parents, {})
     base = min(am.foot_sole_height(rig, rest, name)[0] for name in ("LeftFoot", "RightFoot"))
     feet_lift = 0.008 - base - floor_offset
@@ -117,7 +132,7 @@ def bake(rig, parents, grips, weapon, floor_offset, markers):
     keys = []
     for time in times:
         poses = {}
-        for part, values in fit_frame(time, rig, parents, grips, weapon, feet_lift).items():
+        for part, values in fit_frame(time, rig, parents, grips, weapon, feet_lift, armor_fit).items():
             angle = am.unwrap_euler(previous[part], values[:3]) if part in previous else values[:3]
             previous[part] = angle
             poses[part] = dict(zip(review.FIELDS, (round(v, 2 if i < 3 else 3)
@@ -164,7 +179,7 @@ def main():
               "nativeStudio": "not run", "races": {}}
     exports = {}
     for name, rig, floor, right, left in review.race_rigs(parents):
-        keys = bake(rig, parents, {"Right": right, "Left": left}, weapon, floor, markers)
+        keys = bake(rig, parents, {"Right": right, "Left": left}, weapon, floor, markers, ARMOR_FIT.get(name))
         frames = cv.reconstruct(keys, parents, times)
         metrics = review.axe_metrics(frames, rig, parents, weapon, floor, right, left, shape)
         metrics.update(cadence(frames, times, rig, parents, right, weapon, head))

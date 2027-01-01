@@ -423,7 +423,8 @@ clip. The after clip is an original guide with a lift, accelerated
 overhead strike and braced follow-through. One guide drives the
 registered Human, Elf, Dwarf and Orc R15 definitions. Each bake solves
 both hands against that rig's attachment positions and the registered
-`AxeOrcWar` geometry. The 0.80-stud secondary grip stays inside the
+`AxeOrcWar` geometry. The final bake adds measured armor-space offsets for Human, Dwarf and Orc.
+The 0.80-stud secondary grip stays inside the
 documented wrap. This is a standing review. There is no runtime
 registration or change to gameplay.
 
@@ -434,20 +435,42 @@ start and end hold uses identical guide coordinates.
 
 | Rig | Peak grip gap, before → after (studs) | Lowest foot box, before → after (studs) | Min shaft clearance, before → after (studs) | After wrist / elbow max step (°) | After peak tip speed (studs/s) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Human | 2.9675 → 0.0352 | −0.0977 → +0.0080 | −0.0678 → +0.0484 | 19.973 / 14.958 | 94.30 |
+| Human | 2.9675 → 0.0248 | −0.0977 → +0.0080 | −0.0678 → +0.0335 | 19.408 / 17.385 | 93.42 |
 | Elf | 2.6698 → 0.0257 | −0.1121 → +0.0081 | −0.0582 → +0.0307 | 19.033 / 17.420 | 94.45 |
-| Dwarf | 3.0772 → 0.0263 | −0.1909 → +0.0079 | −0.0759 → +0.0406 | 17.509 / 17.965 | 94.82 |
-| Orc | 3.4901 → 0.0299 | −0.2354 → +0.0080 | +0.0462 → +0.1142 | 17.143 / 21.479 | 95.69 |
+| Dwarf | 3.0772 → 0.0179 | −0.1909 → +0.0079 | −0.0759 → +0.0578 | 19.288 / 18.236 | 92.45 |
+| Orc | 3.4901 → 0.0234 | −0.2354 → +0.0080 | +0.0462 → +0.0962 | 17.405 / 19.207 | 94.06 |
 
 These are 120 Hz forward-kinematics samples of the exported keyframes.
 The baseline has 197 samples per body. The 0.52 s overhead has 64.
 All four peak tip speeds occur at 0.125 s, between TrailOn and Hit.
-The after tip falls 4.11–4.22 studs from crest to follow-through.
+The after tip falls 3.34–4.21 studs from crest to follow-through.
 Shaft and head probes have zero body-box overlaps and the planted
 foot positions have zero measured drift in the after set. Wrist steps
 are faster than the shared KayKit clip's 10.257° peak. Native playback
 must confirm the transitions and hand orientation. The foot check is
 for a stationary braced base and does not cover locomotion blending.
+
+The first overhead bake cleared the core boxes but still intersected
+assembled figure meshes. Clearance corrections to the same motion guide
+gave these counts for the whole axe against the non-hand mesh surfaces:
+
+| Rig | KayKit before (of 197) | First overhead (of 64) | Corrected overhead (of 64) |
+| --- | ---: | ---: | ---: |
+| Human | 70 | 14 | 0 |
+| Elf | 30 | 0 | 0 |
+| Dwarf | 109 | 58 | 0 |
+| Orc | 30 | 52 | 0 |
+
+These checks used the project character generators with the lion knight
+and the Robelior race presets. The Workbench comparison uses their
+vertex colors and the rigid capes from the sources. Blender 4.3.2
+regenerated the axe from the registered first-party mesh generator,
+verified its bounds and triangle counts against the spec, and used
+per-material median colors recorded in that spec. This is an offline
+geometry review. It does not test native cloth, finger closure,
+production tool setup or rendered material response. The counts detect
+triangle intersections at the measured samples. Grip contact with both
+hands is intentional and is measured separately.
 
 The axe head section conversion now includes the attachment-origin
 shift with the correct sign. A bounds gate rejects sample points
@@ -473,6 +496,30 @@ python3 -I tools/studio/bundle_kaykit_weapon_review.py \
   builds/overhead-axe/overhead-axe-review.json \
   builds/overhead-axe/Studio-overhead-axe.luau --overhead-variants
 ```
+
+For a matched Blender comparison, generate the candidate scene first.
+Use the resulting scene as the baseline template so the equipment,
+character geometry, framing and lighting stay identical:
+
+```sh
+review=builds/overhead-axe
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python tools/anim/preview_overhead_axe.py -- \
+  "$review/overhead-axe-poses.json" "$review/after" --probe-meshes --render
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python tools/anim/preview_overhead_axe.py -- \
+  builds/overhead-baseline/battle-axe-poses.json "$review/before" \
+  --template "$review/after/R15-Axe-Review.blend" --probe-meshes --render
+python3 -I tools/anim/tests/verify_overhead_axe.py "$review" \
+  builds/overhead-axe-repeat builds/overhead-baseline/battle-axe-review.json \
+  --compiler luau-compile --mesh-reports \
+  "$review/before/mesh-intersections.json" "$review/after/mesh-intersections.json"
+```
+
+The two editable scenes are named `R15-Axe-Review.blend`. The full-speed
+comparison starts both clips together. The shorter after clip holds its
+last frame through the end of the KayKit clip. The 0.25× comparison
+repeats frames and preserves the timing ratio. Both are offline.
 
 The Studio payload loads each R15 bake but validates duration and marker
 parity before the tracks can play in sync. The local native fixture and
