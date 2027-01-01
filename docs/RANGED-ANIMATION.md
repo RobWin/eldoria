@@ -492,6 +492,41 @@ Tests: `tests/shared/BowIKCases.luau` (16) on the bodies of `tests/shared/BowRig
 `BowStanceCases`, and the string, pitch and reticle cases of `BowClientCases`. **Not verified**: everything in the engine, in particular the look of wrists and
 elbows with real meshes and armour, the arrow over a real hand, the feel of the pitch and its smoothing, and the frame cost with eight archers.
 
+
+### Robelior four-race bow measurements
+
+The Lune check in `BowIKCases.luau` reads the registered Robelior kits
+for the male Human and modular Orc and the registered Elf and Dwarf
+figures. Every figure draws `Shortbow`, `BowElfYew` and `BowOrcHorn`
+using their registered grip and resting string position. It samples 31
+poses from nock to full draw at 60 Hz and 13 aim pitches from −30° to
++30°. The table takes the worst result across the three bows per race.
+
+| Race | Max. fingers to cheek anchor (studs) | Max. arrow angle to aim | Shortest full draw (studs) | Min. arrow centre to bow hand (studs) | Min. arrow centre to full / 70% forearm box (studs) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Human | 0.0141 | 0.028° | 1.4991 | +0.0600 | −0.0520 / +0.0184 |
+| Elf | 0.0000 | 0.028° | 1.4114 | +0.0600 | −0.0326 / +0.0402 |
+| Dwarf | 0.1400 | 0.034° | 1.6405 | +0.0600 | −0.0884 / +0.0422 |
+| Orc | 0.1400 | 0.028° | 1.3849 | +0.0600 | −0.0758 / +0.0289 |
+
+The wide-hand offset accounts for the 0.14 studs at the Dwarf and Orc
+cheek. The arrow centreline clears the bow hand and the reduced forearm
+box, but enters the full forearm box for every rig. The trace measures
+2.6 studs of the arrow axis at 0.05-stud intervals and does not include
+the arrow radius, the visible forearm shape or armour. The test freezes
+the measured full-box overlap as a regression limit. Studio is required
+to judge visible clipping.
+
+**Studio check.** Use a disposable game-enabled place with the normal
+race assembly and the Studio-only bow test kit. Start with the same
+Shortbow on all four figures. Confirm the equipped figure and model,
+then capture side and three-quarter views from nock through release
+at level, up and down aim. Compare the arrow, bow hand and arm armour
+first on Dwarf and Orc. Repeat for the registered Elf and Orc bows.
+With a second client, check the observer view at level aim and arrow
+release separately. The existing camera pitch is local to the archer.
+This check exercises the actual Tool and the running bow client.
+
 ### Slice 3d status (bow client, Studio test runs only)
 
 Implemented; evidence is Lune only. **Nothing was seen in Studio.** SC-03 stays open.

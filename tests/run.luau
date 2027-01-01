@@ -1081,7 +1081,14 @@ for _, case in ipairs(require("./shared/SpellPoseCases")) do
 		},
 	})
 end
--- The bow draw fitted to five measured bodies.
+-- The bow draw fitted to measured bodies and the registered Robelior figures.
+local robeliorBowRigs = require("./shared/BowRobeliorRigs").new(
+	loadPure("src/server/KitManifestRobeliorHumanM.luau", "KitManifestRobeliorHumanM"),
+	loadPure("src/server/KitManifestRobeliorOrc.luau", "KitManifestRobeliorOrc"),
+	loadPure("src/server/RobeliorRaceFigureManifest.luau", "RobeliorRaceFigureManifest"),
+	loadPure("src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau", "CodeWeaponMeshes"),
+	weaponGrips
+)
 for _, case in ipairs(require("./shared/BowIKCases")) do
 	table.insert(suites, {
 		case = case,
@@ -1091,6 +1098,7 @@ for _, case in ipairs(require("./shared/BowIKCases")) do
 			data = rangedPoseData,
 			sample = poseSample,
 			guard = raceGuard,
+			robelior = robeliorBowRigs,
 			CFrame = roblox.CFrame,
 			Vector3 = roblox.Vector3,
 		},
