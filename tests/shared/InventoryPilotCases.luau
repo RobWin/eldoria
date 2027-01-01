@@ -34,6 +34,23 @@ end
 
 return {
 	{
+		name = "inventory pilot fits the figure and comparison into supported safe landscape widths",
+		run = function(s: any)
+			for _, width in { 364, 448, 768 } do
+				local wide = width >= 740
+				local grid, figure, compare, figureH, stacked =
+					s.state.characterLayout(width, 186, wide, 10, 6)
+				assert(
+					not stacked and figure - 108 >= 64 and figureH == 186,
+					"visible figure between slot rails"
+				)
+				assert(compare >= 48 and grid >= 48, "space for full-sized actions and cells")
+				local occupied = figure + compare + 6 + (if wide then grid + 6 else 0)
+				assert(occupied == width - 20, "side-by-side views share safe content width")
+			end
+		end,
+	},
+	{
 		name = "inventory pilot renders different and rotated footprints at authoritative cells",
 		run = function(s: any)
 			local model = s.layout.invNewModel()

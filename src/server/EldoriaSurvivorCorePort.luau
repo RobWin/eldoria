@@ -2633,6 +2633,7 @@ function Port.startEquipment(worldDeps)
 		local EquipmentVisuals = require(script.Parent.EquipmentVisuals)
 		equipmentVisuals = EquipmentVisuals.start({
 			view = owned.view,
+			stampPreview = RunService:IsStudio() and workspace:GetAttribute("EldoriaInventoryPilot") == true,
 			warn = worldDeps.warn,
 			mesh = worldDeps.visualMesh,
 			-- Kit headgear of a worn dwarf helmet: read at rebuild time, display only (EquipmentVisuals header). Gives

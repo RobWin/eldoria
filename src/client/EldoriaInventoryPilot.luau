@@ -1,6 +1,7 @@
 -- Presentation over EldoriaInventoryGrid's validated model and command sender.
 local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local LocalizationService = game:GetService("LocalizationService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -27,7 +28,12 @@ local strings = {
 	title = { "Backpack", "Rucksack" },
 	close = { "Close", "Schließen" },
 	items = { "Items", "Gegenstände" },
-	compare = { "Compare", "Vergleichen" },
+	compare = { "Equipment", "Ausrüstung" },
+	previewLoading = { "Loading character…", "Figur lädt…" },
+	previewUnavailable = { "Preview unavailable", "Vorschau nicht verfügbar" },
+	previewSync = { "Updating equipment…", "Ausrüstung wird aktualisiert…" },
+	blocked = { "Offhand blocked by a two-handed weapon.", "Nebenhand durch Zweihandwaffe gesperrt." },
+	weaponHint = { "Attack preview applies when held.", "Angriffsvorschau gilt für die gezogene Waffe." },
 	pick = { "Select an item.", "Wähle einen Gegenstand." },
 	empty = { "Backpack is empty.", "Der Rucksack ist leer." },
 	full = { "Full", "Voll" },
@@ -151,6 +157,7 @@ function Pilot.new(opts)
 		return result
 	end
 	local description = paragraph(1)
+	local equipmentHost = make("Frame", root, { BackgroundTransparency = 1, Visible = false })
 	local action = button(root, t("equip"), 134)
 	local press = make(
 		"UIStroke",
@@ -163,7 +170,54 @@ function Pilot.new(opts)
 	local ctl = {}
 	local selectedId, pending, targetSlot, tween
 	local requiredRevision = 0
+	local visualResolver = opts.visualResolver
+	local gearKey = visualResolver.viewKey(model.equipment)
 	local tab = "items"
+	local raceWatch
+	local characterPanel = opts.makeEquipment({
+		gui = gui,
+		host = equipmentHost,
+		kit = opts.kit,
+		skin = opts.skin,
+		locale = locale,
+		frozen = function()
+			return pending ~= nil
+		end,
+		selection = function()
+			return selectedId, targetSlot
+		end,
+		onInspect = function(slot, itemId, blocked)
+			status.Text = if blocked
+				then t("blocked")
+				else slot .. " · " .. (if itemId then name(itemId) else t("free"))
+		end,
+	})
+	characterPanel.onOwnModel(model)
+	local portrait = opts.makePortrait({
+		gui = gui,
+		kit = opts.kit,
+		includeHeldVisual = true,
+		unavailableText = t("previewUnavailable"),
+		loadingText = t("previewLoading"),
+		synchronizingText = t("previewSync"),
+		canRefresh = function()
+			return pending == nil and model.rev >= requiredRevision
+		end,
+		appearanceReady = function(character)
+			local armor = character and character:FindFirstChild("EldoriaArmor")
+			if not armor or armor:GetAttribute(visualResolver.KEY_ATTRIBUTE) ~= gearKey then
+				return false
+			end
+			local tool = character:FindFirstChildOfClass("Tool")
+			return not tool
+				or visualResolver.matchesHand(
+					model.equipment,
+					tool:GetAttribute("HandSlot"),
+					tool:GetAttribute("InstanceId"),
+					tool:GetAttribute("ItemId")
+				)
+		end,
+	})
 	local tiles = {}
 	local accents = {}
 	local selectTween, pressTween, activeScale
@@ -193,22 +247,35 @@ function Pilot.new(opts)
 		local height = math.max(0, math.min(gui.AbsoluteSize.Y - 24, 540))
 		local wide = width >= tokens.wide
 		local header = if wide then 64 else 120
-		local detailWidth = if wide then 300 else width - 2 * tokens.pad
-		local gridWidth = if wide then width - detailWidth - 3 * tokens.pad else detailWidth
 		local contentHeight = math.max(0, height - header - tokens.pad)
+		local gridWidth, equipmentWidth, detailWidth, equipmentHeight, stacked =
+			state.characterLayout(width, contentHeight, wide, tokens.pad, tokens.gap)
 		root.Size = UDim2.fromOffset(width, height)
 		grid.Position = UDim2.fromOffset(tokens.pad, header)
 		grid.Size = UDim2.fromOffset(math.max(0, gridWidth), contentHeight)
 		empty.Position = grid.Position
 		empty.Size = UDim2.fromOffset(math.max(0, gridWidth), tokens.target)
-		details.Position =
-			UDim2.fromOffset(if wide then width - detailWidth - tokens.pad else tokens.pad, header)
+		local equipmentX = if wide then tokens.pad + gridWidth + tokens.gap else tokens.pad
+		local detailX = if stacked then equipmentX else equipmentX + equipmentWidth + tokens.gap
+		local detailY = if stacked then header + equipmentHeight + tokens.gap else header
+		local detailHeight = math.max(0, header + contentHeight - detailY)
+		equipmentHost.Position = UDim2.fromOffset(equipmentX, header)
+		equipmentHost.Size = UDim2.fromOffset(equipmentWidth, equipmentHeight)
+		local showingEquipment = wide or tab == "details"
+		characterPanel.fitHost(equipmentWidth, equipmentHeight)
+		equipmentHost.Visible = showingEquipment
+		characterPanel.setShown(showingEquipment and root.Visible)
+		local host, figureW, figureH = characterPanel.figureHost()
+		portrait.setTarget({ host = host, w = figureW, h = figureH })
+		portrait.setActive(showingEquipment and root.Visible)
+		details.Position = UDim2.fromOffset(detailX, detailY)
 		local footer = if targetSlot ~= nil
 				and opts.equipment.isEquippable(state.selected(model, selectedId), opts.defs)
 			then tokens.target + tokens.gap
 			else 0
-		details.Size = UDim2.fromOffset(math.max(0, detailWidth), math.max(0, contentHeight - footer))
-		action.Position = UDim2.fromOffset(details.Position.X.Offset, header + contentHeight - tokens.target)
+		details.Size = UDim2.fromOffset(math.max(0, detailWidth), math.max(0, detailHeight - footer))
+		action.Size = UDim2.fromOffset(math.min(134, detailWidth), tokens.target)
+		action.Position = UDim2.fromOffset(detailX, header + contentHeight - tokens.target)
 		action.Visible = (wide or tab == "details")
 			and targetSlot ~= nil
 			and opts.equipment.isEquippable(state.selected(model, selectedId), opts.defs)
@@ -224,6 +291,7 @@ function Pilot.new(opts)
 		if root.Visible and focus and focus:IsDescendantOf(root) then
 			if
 				(focus:IsDescendantOf(grid) and not grid.Visible)
+				or (focus:IsDescendantOf(equipmentHost) and not equipmentHost.Visible)
 				or (focus == action and (not details.Visible or not action.Selectable))
 				or (wide and (focus == tabItems or focus == tabDetails))
 			then
@@ -257,6 +325,9 @@ function Pilot.new(opts)
 					table.insert(lines, t("armor") .. " " .. tostring(wornDef.armor))
 				end
 			end
+			if allowed and def.Type == "Tool" then
+				table.insert(lines, t("weaponHint"))
+			end
 			if opts.role == "hub" then
 				table.insert(lines, t("stash"))
 			end
@@ -270,6 +341,7 @@ function Pilot.new(opts)
 			tile.BackgroundColor3 = if id == selectedId then tokens.selected else tokens.surface
 			accents[id].Transparency = if id == selectedId then 0 else 1
 		end
+		characterPanel.onSelection()
 		layoutView()
 	end
 
@@ -404,13 +476,30 @@ function Pilot.new(opts)
 			tween:Cancel()
 			tween = nil
 		end
+		if raceWatch then
+			raceWatch:Disconnect()
+			raceWatch = nil
+		end
 		if visible then
+			local current = Players.LocalPlayer.Character
+			if current then
+				raceWatch = current:GetAttributeChangedSignal("RaceId"):Connect(function()
+					ctl.setVisible(false)
+				end)
+			end
 			tab = "items"
 			render()
 		end
 		stopEffects()
 		root.BackgroundTransparency = 0.06
 		root.Visible = visible
+		if not visible then
+			selectedId = nil
+			targetSlot = nil
+			status.Text = ""
+			characterPanel.onSelection()
+		end
+		layoutView()
 		if visible and not GuiService.ReducedMotionEnabled then
 			root.BackgroundTransparency = 0.35
 			tween =
@@ -420,6 +509,9 @@ function Pilot.new(opts)
 	end
 
 	function ctl.onSnapshot()
+		local previousKey = gearKey
+		local hadPending = pending ~= nil
+		gearKey = visualResolver.viewKey(model.equipment)
 		if pending and model.rev > pending.rev then
 			status.Text = ""
 			for _, worn in ipairs(model.equipment) do
@@ -432,6 +524,9 @@ function Pilot.new(opts)
 		end
 		if root.Visible then
 			render()
+			if previousKey ~= gearKey or (hadPending and not pending) then
+				portrait.refreshGear(previousKey ~= gearKey)
+			end
 		end
 	end
 
@@ -439,6 +534,7 @@ function Pilot.new(opts)
 		if pending and message.rev >= pending.rev then
 			pending = nil
 			requiredRevision = math.max(requiredRevision, message.rev)
+			portrait.refreshGear()
 			if message.code == "stale" then
 				status.Text = t("stale")
 			elseif message.code == "full" then
@@ -481,6 +577,7 @@ function Pilot.new(opts)
 		task.delay(3, function()
 			if pending == command then
 				pending = nil
+				portrait.refreshGear()
 				status.Text = t("retry")
 				showDetail()
 			end
@@ -496,6 +593,9 @@ function Pilot.new(opts)
 	tabDetails.Activated:Connect(function()
 		tab = "details"
 		layoutView()
+	end)
+	local resetPreview = Players.LocalPlayer.CharacterRemoving:Connect(function()
+		ctl.setVisible(false)
 	end)
 	local resize = gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutView)
 	local motion = GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(function()
@@ -524,8 +624,15 @@ function Pilot.new(opts)
 		if tween then
 			tween:Cancel()
 		end
+		if raceWatch then
+			raceWatch:Disconnect()
+			raceWatch = nil
+		end
+		resetPreview:Disconnect()
 		resize:Disconnect()
 		motion:Disconnect()
+		portrait.destroy()
+		characterPanel.destroy()
 		registration.Disconnect()
 		root:Destroy()
 	end

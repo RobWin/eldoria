@@ -278,10 +278,57 @@ local cases: { Case } = {
 			assert(not has(text, 'Instance.new("ScreenGui")'), "creates no ScreenGui")
 			for name in string.gmatch(text, 'Instance%.new%("(%w+)"') do
 				assert(
-					name == "ViewportFrame" or name == "Camera" or name == "TextLabel" or name == "UICorner",
+					name == "ViewportFrame"
+						or name == "Camera"
+						or name == "TextLabel"
+						or name == "UICorner"
+						or name == "Folder",
 					"class not expected: " .. name
 				)
 			end
+		end,
+	},
+	{
+		name = "portrait held gear retains only inert visual parts of the actual Tool",
+		run = function(s)
+			local text = s.read(PORTRAIT)
+			local first =
+				assert(string.find(text, "local function keepHeldVisual", 1, true), "visual extraction")
+			local finish =
+				assert(string.find(text, "local function sanitisedClone", first, true), "clone boundary")
+			local keep = s.loadVisual(string.sub(text, first, finish - 1) .. "\nreturn keepHeldVisual")
+			local new = s.roblox.Instance.new
+			local host = new("Folder")
+			local avatar = new("Model")
+			avatar.Name = "PreviewAvatar"
+			avatar.Parent = host
+			local tool = new("Tool")
+			tool:SetAttribute("ItemId", "IronSword")
+			tool.Parent = avatar
+			local handle = new("Part")
+			handle.Parent = tool
+			local decoration = new("SpecialMesh")
+			decoration.Parent = handle
+			local scriptInstance = new("Script")
+			scriptInstance.Parent = handle
+			local prompt = new("ProximityPrompt")
+			prompt.Parent = handle
+			keep(avatar)
+			local holder = assert(avatar:FindFirstChild("HeldPreviewVisual"), "visual holder")
+			assert(handle.Parent == holder and decoration.Parent == handle, "preserve the existing mesh")
+			assert(
+				not handle.CanCollide and not handle.CanTouch and not handle.CanQuery,
+				"no physical interaction"
+			)
+			assert(
+				scriptInstance.Parent == nil and prompt.Parent == nil,
+				"exclude executable and interactive children"
+			)
+			tool:Destroy()
+			assert(handle.Parent == holder, "held look survives removal of the cloned Tool")
+			avatar:Destroy()
+			assert(host:FindFirstChild("PreviewAvatar") == nil, "destroy preview subtree")
+			host:Destroy()
 		end,
 	},
 	{

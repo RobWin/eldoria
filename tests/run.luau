@@ -1516,6 +1516,13 @@ for _, case in ipairs(require("./shared/AvatarPortraitCases")) do
 			core = portraitEquipmentCore,
 			create = portraitEquipmentCore.create,
 			read = fs.readFile,
+			roblox = roblox,
+			loadVisual = function(source: string)
+				return luau.load(source, {
+					environment = { Instance = roblox.Instance },
+					injectGlobals = true,
+				})()
+			end,
 		},
 	})
 end

@@ -312,7 +312,8 @@ function EquipmentVisuals.apply(
 	defs: any,
 	resolver: any,
 	kit: any?,
-	meshOf: any?
+	meshOf: any?,
+	stampPreview: boolean?
 ): any
 	restoreHidden(character, defs)
 	local old = character:FindFirstChild(FOLDER_NAME)
@@ -380,6 +381,9 @@ function EquipmentVisuals.apply(
 		for _, part in kitHeadParts(character, HEAD_LAYERS[figureId]) do
 			hidePart(part, "head")
 		end
+	end
+	if stampPreview then
+		folder:SetAttribute(resolver.KEY_ATTRIBUTE, resolver.viewKey(list))
 	end
 	folder.Parent = character -- built off-tree, parented once
 	return folder
@@ -472,7 +476,8 @@ function EquipmentVisuals.start(deps: any): Controller
 				kit = found
 			end
 		end
-		local ok, err = pcall(EquipmentVisuals.apply, character, list, defs, resolver, kit, deps.mesh)
+		local ok, err =
+			pcall(EquipmentVisuals.apply, character, list, defs, resolver, kit, deps.mesh, deps.stampPreview)
 		if not ok then
 			report("rebuild failed: " .. tostring(err))
 		end

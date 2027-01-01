@@ -33,6 +33,34 @@ end
 
 local cases: { Case } = {
 	{
+		name = "character stats: pilot shows unknown rolled attack until its exact instance arrives",
+		run = function(s)
+			local records: any = { old = { damage = 9 } }
+			local ctx = context(s, {
+				heldItemId = "OldSword",
+				heldInstanceId = "old",
+				damageMult = 1,
+				condition = function(id: string): any
+					return records[id]
+				end,
+				requiresCondition = function(): boolean
+					return true
+				end,
+			})
+			eq(s.stats.compute(ctx).attack, 9, "current held calculation")
+			eq(
+				s.stats.compare(ctx, "OldSword", "candidate", "weapon1"),
+				nil,
+				"do not substitute the catalog roll"
+			)
+			records.candidate = { damage = 22 }
+			eq(s.stats.compare(ctx, "OldSword", "candidate", "weapon1").attack, 13, "exact owned candidate")
+			eq(s.stats.compute(ctx).attack, 9, "preview has no changing effect")
+			ctx.heldInstanceId = "candidate"
+			eq(s.stats.compute(ctx).attack, 22, "after actual hold changes")
+		end,
+	},
+	{
 		name = "character stats: parity with EquipmentCore and scaleDamage",
 		run = function(s)
 			local equipment = { worn("head", "IronHelm"), worn("chest", "LeatherJerkin") }

@@ -11,6 +11,30 @@
 
 local Resolver = {}
 
+-- Cosmetic readiness token only. The existing owners still decide which gear is equipped.
+Resolver.KEY_ATTRIBUTE = "EldoriaEquipmentVisualKey"
+
+function Resolver.viewKey(view: any): string
+	local parts: { string } = {}
+	for _, entry in ipairs(view) do
+		table.insert(parts, string.format("%q/%q/%q", entry.slot, entry.instanceId, entry.itemId))
+	end
+	table.sort(parts)
+	return table.concat(parts, ";")
+end
+
+function Resolver.matchesHand(view: any, slot: any, instanceId: any, itemId: any): boolean
+	if slot == nil then
+		return instanceId == nil -- legacy/non-slotted tool may still be held in the world
+	end
+	for _, entry in ipairs(view) do
+		if entry.slot == slot then
+			return entry.instanceId == instanceId and entry.itemId == itemId
+		end
+	end
+	return false
+end
+
 export type Result = {
 	build: { { slot: string, itemId: string, spec: any } },
 	hide: { { token: string, bySlot: string } },

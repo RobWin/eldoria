@@ -231,6 +231,8 @@ function Grid.init(opts)
 	local pilot = nil
 	if opts.pilotRole and EquipmentView and ItemDefs then
 		local ok, result = pcall(function()
+			local equip = require(waitSibling("EldoriaEquipmentPanel"))
+			local avatar = require(waitSibling("EldoriaAvatarPortrait"))
 			return require(script.Parent.EldoriaInventoryPilot).new({
 				gui = gui,
 				kit = kit,
@@ -241,10 +243,14 @@ function Grid.init(opts)
 				equipment = EquipmentView,
 				core = loadShared("EquipmentCore"),
 				state = loadShared("InventoryPilotState"),
+				visualResolver = loadShared("EquipmentVisualResolver"),
 				capacity = UiLayout.capacitySummary,
 				footprintRect = UiLayout.footprintRect,
 				formatCount = UiLayout.formatCount,
 				role = opts.pilotRole,
+				makeEquipment = equip.init,
+				makePortrait = avatar.init,
+				skin = skin,
 			})
 		end)
 		if ok then
