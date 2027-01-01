@@ -6,13 +6,16 @@ local Review = {}
 
 local function lowY(part)
 	local frame, half = part.CFrame, part.Size / 2
-	return frame.Position.Y - math.abs(frame.RightVector.Y * half.X)
-		- math.abs(frame.UpVector.Y * half.Y) - math.abs(frame.LookVector.Y * half.Z)
+	return frame.Position.Y
+		- math.abs(frame.RightVector.Y * half.X)
+		- math.abs(frame.UpVector.Y * half.Y)
+		- math.abs(frame.LookVector.Y * half.Z)
 end
 
 -- Metres in build_longsword_v3.py's Blender frame. Handle local -Z is
 -- toward the tip. Adjacent blade boxes enclose successively thinner rings.
 local ironSwordMesh = "rbxassetid://140629651417842"
+local warAxeMesh = "rbxassetid://121498115759447"
 local pommelY, tipY = -0.240, 1.075
 local bands = {
 	{ "hilt", pommelY, 0.240, 0.095, 0.447815 },
@@ -36,6 +39,15 @@ function Review.ironSwordBands(handleSize)
 		})
 	end
 	return result
+end
+
+-- Conservative head and shaft bounds from the registered axe source. These are collision probes,
+-- not a per-triangle visible-mesh test. The shaft excludes the intentional off-hand grip.
+local function warAxeBands()
+	return {
+		{ kind = "blade", y = 0, z = -1.25, size = Vector3.new(0.154, 1.334, 1.34) },
+		{ kind = "hilt", y = 0.113, z = 0.2625, size = Vector3.new(0.154, 0.154, 3.375) },
+	}
 end
 
 local function recordContact(region, elapsed, touching)
@@ -83,7 +95,8 @@ local function sampleSupport(part, support, floorY)
 		support.anchor = position
 	else
 		local delta = position - support.anchor
-		support.maxHorizontalDrift = math.max(support.maxHorizontalDrift, Vector2.new(delta.X, delta.Z).Magnitude)
+		support.maxHorizontalDrift =
+			math.max(support.maxHorizontalDrift, Vector2.new(delta.X, delta.Z).Magnitude)
 	end
 	return y
 end
@@ -99,9 +112,18 @@ local function prepare(entry, animation, order)
 	track.Looped = false
 
 	local report = {
-		counts = {}, markerTimes = {}, samples = 0, contactSamples = 0, minFootY = math.huge,
-		maxGripJointError = 0, maxTimeSkew = 0, contacted = {},
-		feet = { left = { samples = 0, maxHorizontalDrift = 0 }, right = { samples = 0, maxHorizontalDrift = 0 } },
+		counts = {},
+		markerTimes = {},
+		samples = 0,
+		contactSamples = 0,
+		minFootY = math.huge,
+		maxGripJointError = 0,
+		maxTimeSkew = 0,
+		contacted = {},
+		feet = {
+			left = { samples = 0, maxHorizontalDrift = 0 },
+			right = { samples = 0, maxHorizontalDrift = 0 },
+		},
 		minFootYBefore = math.min(lowY(rig.RightFoot), lowY(rig.LeftFoot)),
 	}
 	if entry.captureFloor then
@@ -117,16 +139,35 @@ local function prepare(entry, animation, order)
 	report.minWorkingTipY = math.huge
 	local session = { track = track, report = report, listeners = {}, previousQuery = {}, probes = {} }
 	for _, name in ipairs(order) do
-		table.insert(session.listeners, track:GetMarkerReachedSignal(name):Connect(function()
-			report.counts[name] = (report.counts[name] or 0) + 1
-			report.markerTimes[name] = track.TimePosition
-		end))
+		table.insert(
+			session.listeners,
+			track:GetMarkerReachedSignal(name):Connect(function()
+				report.counts[name] = (report.counts[name] or 0) + 1
+				report.markerTimes[name] = track.TimePosition
+				if entry.trail then
+					entry.trail.Enabled = entry.trailState(entry.trail.Enabled, name)
+				end
+			end)
+		)
+	end
+
+	if entry.trail then
+		table.insert(
+			session.listeners,
+			track.Stopped:Connect(function()
+				entry.trail.Enabled = false
+			end)
+		)
 	end
 
 	local targets = {}
 	for _, part in ipairs(rig:GetDescendants()) do
-		if part:IsA("MeshPart") and not part:FindFirstAncestorOfClass("Tool")
-			and not part.Name:find("RightHand", 1, true) and not part:FindFirstChildWhichIsA("Bone", true) then
+		if
+			part:IsA("MeshPart")
+			and not part:FindFirstAncestorOfClass("Tool")
+			and not part.Name:find("RightHand", 1, true)
+			and not part:FindFirstChildWhichIsA("Bone", true)
+		then
 			targets[#targets + 1] = part
 			session.previousQuery[part] = part.CanQuery
 			part.CanQuery = true
@@ -136,12 +177,16 @@ local function prepare(entry, animation, order)
 	options.FilterType = Enum.RaycastFilterType.Include
 	options.FilterDescendantsInstances = targets
 
-	if handle.MeshId == ironSwordMesh then
+	local probeBands = if handle.MeshId == ironSwordMesh
+		then Review.ironSwordBands(handle.Size)
+		elseif handle.MeshId == warAxeMesh then warAxeBands()
+		else nil
+	if probeBands then
 		report.weaponRegions = {
 			blade = { samples = 0, windows = {} },
 			hilt = { samples = 0, windows = {} },
 		}
-		for _, band in ipairs(Review.ironSwordBands(handle.Size)) do
+		for _, band in ipairs(probeBands) do
 			local part = Instance.new("Part")
 			part.Name = "SwordReviewProbe"
 			part.Size = band.size
@@ -179,9 +224,14 @@ local function prepare(entry, animation, order)
 		if report.weaponRegions then
 			local contacts = { blade = {}, hilt = {} }
 			for _, probe in ipairs(session.probes) do
-				probe.part.CFrame = handle.CFrame * CFrame.new(0, 0, probe.band.z)
+				probe.part.CFrame = handle.CFrame * CFrame.new(0, probe.band.y or 0, probe.band.z)
 				for _, part in ipairs(workspace:GetPartsInPart(probe.part, options)) do
-					contacts[probe.band.kind][part.Name] = true
+					local gripHand = handle.MeshId == warAxeMesh
+						and probe.band.kind == "hilt"
+						and string.find(part.Name, "LeftHand", 1, true)
+					if not gripHand then
+						contacts[probe.band.kind][part.Name] = true
+					end
 				end
 			end
 			for region, hits in pairs(contacts) do
@@ -310,24 +360,24 @@ function Review.liftPelvis(clip, studs)
 end
 
 function Review.adjustArm(clip, shoulderRoll, wristPitch)
- local clone=table.clone(clip)
- clone.keyframes={}
- for i, key in clip.keyframes do
-  local t=math.clamp(math.min(key.time,clip.duration-key.time)/0.3,0,1)
-  local weight=t*t*(3-2*t)
-  local k=table.clone(key)
-  k.poses=table.clone(key.poses)
-  if k.poses.RightUpperArm then
-   k.poses.RightUpperArm=table.clone(k.poses.RightUpperArm)
-   k.poses.RightUpperArm.rz=(k.poses.RightUpperArm.rz or 0)+shoulderRoll*weight
-  end
-  if k.poses.RightHand then
-   k.poses.RightHand=table.clone(k.poses.RightHand)
-   k.poses.RightHand.rx=(k.poses.RightHand.rx or 0)+wristPitch*weight
-  end
-  clone.keyframes[i]=k
- end
- return clone
+	local clone = table.clone(clip)
+	clone.keyframes = {}
+	for i, key in clip.keyframes do
+		local t = math.clamp(math.min(key.time, clip.duration - key.time) / 0.3, 0, 1)
+		local weight = t * t * (3 - 2 * t)
+		local k = table.clone(key)
+		k.poses = table.clone(key.poses)
+		if k.poses.RightUpperArm then
+			k.poses.RightUpperArm = table.clone(k.poses.RightUpperArm)
+			k.poses.RightUpperArm.rz = (k.poses.RightUpperArm.rz or 0) + shoulderRoll * weight
+		end
+		if k.poses.RightHand then
+			k.poses.RightHand = table.clone(k.poses.RightHand)
+			k.poses.RightHand.rx = (k.poses.RightHand.rx or 0) + wristPitch * weight
+		end
+		clone.keyframes[i] = k
+	end
+	return clone
 end
 
 -- Use the native run's time-stamped foot bounds to raise the pelvis only

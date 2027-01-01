@@ -176,40 +176,18 @@ function MeleeAnimator:_trailEvent(event)
 end
 
 -- Optional trail on the tool's 'Blade' part (or its Handle). Created once per tool, off by default.
+local TRAIL_API = {
+	Instance = Instance,
+	Vector3 = Vector3,
+	Color3 = Color3,
+	ColorSequence = ColorSequence,
+	NumberSequence = NumberSequence,
+}
+
 function MeleeAnimator:_prepareTrail(tool)
-	self.trail = nil
-	local part = tool:FindFirstChild("Blade") or tool:FindFirstChild("Handle")
-	if not part or not part:IsA("BasePart") then
-		return
-	end
-	local existing = part:FindFirstChild("EldoriaMeleeTrail")
-	if existing and existing:IsA("Trail") then
-		self.trail = existing
-		return
-	end
-	-- Blade direction in part space: -Z, or +Y on a turned template Handle (attribute set by the server).
-	local alongY = part.Name == "Handle" and tool:GetAttribute("BladeAlongHandleY") == true
-	local blade = if alongY then Vector3.new(0, 1, 0) else Vector3.new(0, 0, -1)
-	local base, tip = TrailMarkers.bladeSpan(if alongY then part.Size.Y else part.Size.Z)
-	local a0 = Instance.new("Attachment")
-	a0.Name = "EldoriaTrailTip"
-	a0.Position = blade * tip
-	a0.Parent = part
-	local a1 = Instance.new("Attachment")
-	a1.Name = "EldoriaTrailBase"
-	a1.Position = blade * base
-	a1.Parent = part
-	local trail = Instance.new("Trail")
-	trail.Name = "EldoriaMeleeTrail"
-	trail.Attachment0 = a0
-	trail.Attachment1 = a1
-	trail.Lifetime = 0.12
-	trail.Color = ColorSequence.new(Color3.fromRGB(150, 158, 168)) -- muted steel
-	trail.Transparency = NumberSequence.new(0.5, 1)
-	trail.WidthScale = NumberSequence.new(1, 0.15)
-	trail.Enabled = false
-	trail.Parent = part
-	self.trail = trail
+	self.trail = if tool
+		then TrailMarkers.attach(tool, tool:GetAttribute("ItemId") == "IronSword", TRAIL_API)
+		else nil
 end
 
 -- Loads (once per id) and returns the track, or nil when the id is empty or loading failed.
@@ -826,6 +804,10 @@ function MeleeAnimator:cancel()
 	end
 	if not self:cancelDirectional() then
 		self:_stopProcedural()
+	end
+	if self.trail then
+		self.trail.Enabled = false
+		self.trail:Clear()
 	end
 end
 

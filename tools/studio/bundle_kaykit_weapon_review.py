@@ -27,6 +27,8 @@ def make_payload(clip, report):
     weapon_source = ("local weapon = { itemId = " + json.dumps(weapon["itemId"])
                      + ", meshId = " + json.dumps(weapon["meshId"])
                      + f", pitch = {weapon['pitch']}, hands = {weapon['hands']}")
+    if report.get("stageForCapture"):
+        weapon_source += ", stageForCapture = true"
     if "offhandSpacingStuds" in report:
         weapon_source += f", offhandSpacing = {report['offhandSpacingStuds']}"
     for field, values in (("size", weapon["size"]), ("position", weapon["gripPosition"])):
@@ -51,6 +53,7 @@ def make_payload(clip, report):
         "CodeWeaponVisual": "src/server/CodeWeaponVisual.luau",
         "CodeWeaponMeshes": "src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau",
         "PoseData": "src/shared/Eldoria/MeleePoseData.luau",
+        "TrailMarkers": "src/shared/Eldoria/TrailMarkers.luau",
         "Review": "tools/studio/ual2-race-review.luau",
     }
     for name, path in paths.items():

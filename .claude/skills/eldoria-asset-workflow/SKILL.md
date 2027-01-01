@@ -50,3 +50,22 @@ block, damage and combo eligibility server-authoritative.
    hit, block, miss, interruption and chains through the normal controls
    where supported. Record offline measurements and native evidence
    separately. Apply the Studio publication and upload rules above.
+
+### R15 combat effects
+
+Use the existing animation markers and confirmed combat outcome. Plan a
+readable anticipation, a blade-attached cue during the strike, a confirmed
+impact and a short decay. Assign one restrained colour family to the swipe
+and reserve the strongest contrast for impact. Derive trail attachments
+from the equipped blade. Keep block feedback distinct and show no hit spark
+for a miss or rejected action. Let a finished trail decay, and clear it on
+cancellation or removal. Use server-owned outcomes and existing approved
+audio cues. Keep the effect profile and its source close to the animation.
+
+Record the baseline and candidate at matching timings and cameras on the
+real R15 rigs. Review at full speed and at the marked moments. Change one
+specific parameter after review and rerun the same evidence. Track quality
+and viewport checks separately from native gameplay and observer tests.
+Use the [free Story Method](https://flare.klerbuilds.com/guides/story-method/)
+for staging and the [blade-tracking reference](https://youtu.be/yKWhr8zvkQg?t=77)
+for the sweep. Use Roblox's existing Trail and feedback systems.
