@@ -178,7 +178,12 @@ function Pilot.new(opts)
 	end
 
 	local function layoutView()
-		local width = math.max(0, math.min(gui.AbsoluteSize.X - 24, 900))
+		local viewport = gui.AbsoluteSize
+		local landscape = viewport.X >= 500 and viewport.X > viewport.Y
+		local width =
+			math.max(0, math.min(viewport.X - 24, if landscape then viewport.X * 0.75 else 900, 900))
+		root.AnchorPoint = Vector2.new(if landscape then 1 else 0.5, 0.5)
+		root.Position = if landscape then UDim2.new(1, -12, 0.5, 0) else UDim2.fromScale(0.5, 0.5)
 		local height = math.max(0, math.min(gui.AbsoluteSize.Y - 24, 540))
 		local wide = width >= tokens.wide
 		local header = if wide then 64 else 120
