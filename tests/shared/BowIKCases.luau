@@ -5,7 +5,6 @@
 type Case = { name: string, run: (any) -> () }
 
 local RIGS = require("./BowRigs")
-local Robelior = require("./BowRobeliorRigs")
 local TYPES = { "bow", "bow/Orc" }
 local RACES = { "Human", "Elf", "Dwarf", "Orc" }
 local ARMS = { "UpperArm", "LowerArm", "Hand" }
@@ -504,8 +503,8 @@ case("Robelior: three bows preserve nock, cheek, aim and arrow clearance on ever
 	for _, race in ipairs(RACES) do
 		local id = s.data.forRace("bow", race)
 		local below = ready(s, race)
-		for _, bow in Robelior.bows do
-			local body = Robelior.build(race, bow, s.grips)
+		for _, bow in s.robelior.bows do
+			local body = s.robelior.build(race, bow)
 			local rig = assert(s.ik.rig(measured(s, body)), race .. " " .. bow)
 			local miss, off, draw, hand, forearm, core = 0, 0, math.huge, math.huge, math.huge, math.huge
 			for pitch = -30, 30, 5 do
