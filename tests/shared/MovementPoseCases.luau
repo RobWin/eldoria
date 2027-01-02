@@ -181,6 +181,9 @@ local function newInstance(className: string, name: string): any
 	function inst.WaitForChild(_: any, childName: string): any
 		return inst:FindFirstChild(childName)
 	end
+	function inst.GetAttribute(_: any, _key: string): any
+		return nil
+	end
 	local changed: any = {}
 	function inst.GetAttributeChangedSignal(_: any, attribute: string): any
 		changed[attribute] = changed[attribute] or newSignal()

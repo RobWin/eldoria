@@ -3800,6 +3800,7 @@ end
 local weaponLoot = loadPure("src/server/WeaponLoot.luau", "WeaponLoot")
 local weaponLootSubject = {
 	loot = weaponLoot,
+	core = equipmentCore,
 	ranged = rangedWeapon,
 	defs = weaponDefs,
 	items = catalog,

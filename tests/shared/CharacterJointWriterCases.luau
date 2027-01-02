@@ -57,6 +57,14 @@ local function newInstance(className: string, name: string, classes: { string }?
 		isA[extra] = true
 	end
 	local inst: any = { ClassName = className, Name = name, children = {}, isA = isA }
+	function inst.GetAttribute(_: any, _key: string): any
+		return nil
+	end
+	if className == "Trail" then
+		function inst.Clear(self: any)
+			self.clearCount = (self.clearCount or 0) + 1
+		end
+	end
 	function inst.IsA(self: any, class: string): boolean
 		return self.isA[class] == true
 	end

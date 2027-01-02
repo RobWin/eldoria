@@ -670,6 +670,11 @@ local function newInstance(s: any, className: string, name: string): any
 	for _, event in ipairs({ "ChildAdded", "ChildRemoved", "DescendantAdded", "AncestryChanged" }) do
 		inst[event] = s.fakes.newSignal()
 	end
+	if className == "Trail" then
+		function inst.Clear(self: any)
+			self.clearCount = (self.clearCount or 0) + 1
+		end
+	end
 	function inst.IsA(_: any, class: string): boolean
 		return class == className or (class == "BasePart" and className == "Part")
 	end

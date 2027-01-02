@@ -1,7 +1,7 @@
 --!strict
 -- Tests for src/server/WeaponLoot.luau (server-only weapon drops) and source pins of its two call sites.
 -- subject = { loot, ranged (RangedWeapon), defs (WeaponDefs), items (ItemData), visual (CodeWeaponVisual),
--- meshes (CodeWeaponMeshes), read }. Chances and weights are placeholders.
+-- meshes (CodeWeaponMeshes), core (EquipmentCore), read }. Chances and weights are placeholders.
 type Case = { name: string, run: (any) -> () }
 
 local SERVER = "src/server/EldoriaServer.server.luau"
@@ -52,6 +52,26 @@ local ROWS = {
 }
 
 local cases: { Case } = {
+	{
+		name = "weaponloot: every loot weapon fits both player weapon slots regardless of origin",
+		run = function(s)
+			for _, row in ipairs(s.defs.rows) do
+				eq(s.loot.rollChestWeapon({ row }, 0), row.id, "chest eligibility " .. row.id)
+				local item = s.items.Get(row.id)
+				check(item ~= nil, "missing item " .. row.id)
+				eq(item.people, row.people, "retain origin " .. row.id)
+				local entry = { instanceId = "loot-" .. row.id, itemId = row.id, quantity = 1 }
+				for _, slot in ipairs({ "weapon1", "weapon2" }) do
+					local plan, code = s.core.planEquip(s.core.new(), { [row.id] = item }, entry, slot)
+					check(type(plan) == "table", row.id .. " equip: " .. tostring(code))
+					eq(plan.state.slots[slot].itemId, row.id, slot)
+				end
+			end
+			local axe = s.defs.byId.AxeOrcWar
+			eq(s.loot.rollEnemyDrop("OrcRaider", { axe }, 0, 0), axe.id, "Orc Raider drop eligibility")
+			eq(s.items.Get(axe.id).twoHanded, true, "battle axe keeps its two-handed definition")
+		end,
+	},
 	{
 		name = "weaponloot template map: exactly goblin, bandit, skeleton, kobold, the figures and the toy enemies, every pool non-empty",
 		run = function(s)
