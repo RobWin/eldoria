@@ -3809,7 +3809,10 @@ local cases: { Case } = {
 		run = function(s)
 			local markers = s.modules.TrailMarkers
 			local base, tip = markers.ironSwordSpan(4.696)
-			assert(math.abs(base - -0.9017034221) < 1e-6 and math.abs(tip - 2.348) < 1e-9)
+			assert(
+				math.abs(base - -0.9017034221) < 1e-6 and math.abs(tip - 2.348) < 1e-9,
+				"IronSword trail spans the registered blade from guard to tip"
+			)
 			local on = markers.next(false, "TrailOn")
 			assert(on and markers.next(on, "Hit"), "Hit preserves the same trail")
 			assert(not markers.next(on, "TrailOff") and not markers.next(on, "Stopped"), "stop closes window")
